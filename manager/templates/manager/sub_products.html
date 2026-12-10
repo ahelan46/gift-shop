@@ -79,12 +79,32 @@
   <div class="panel-header">
     <span class="panel-title">All Sub Products ({{ sub_products.count }})</span>
   </div>
+
+  <!-- Bulk Action Bar -->
+  <div id="bulkActionBar" class="bulk-action-bar">
+    <div class="bulk-action-left">
+      <span class="bulk-selected-pill"><span id="bulkSelectedCount">0</span> selected</span>
+      <button type="button" id="bulkClearBtn" class="btn btn-sm btn-outline btn-outline-purple">Clear</button>
+    </div>
+    <div class="bulk-action-right">
+      <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">
+        <i class="fa fa-trash-can"></i> Delete Selected (0)
+      </button>
+    </div>
+  </div>
+  <form id="bulkDeleteForm" action="{% url 'manager:sub_products_bulk_delete' %}" method="POST" style="display:none;">
+    {% csrf_token %}
+    <input type="hidden" name="q" value="{{ query|default:'' }}">
+  </form>
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
+          <th style="width:44px;">
+            <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all sub products" title="Select all">
+          </th>
           <th>#</th>
           <th>Image</th>
           <th>Sub Product Name</th>
@@ -97,6 +117,9 @@
       <tbody>
         {% for sp in sub_products %}
         <tr>
+          <td>
+            <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ sp.id }}" aria-label="Select {{ sp.name }}">
+          </td>
           <td>{{ sp.id }}</td>
           <td>
             {% if sp.image %}
@@ -135,7 +158,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">No sub products found.</td>
+          <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No sub products found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -144,9 +167,20 @@
   
   <!-- Grid View -->
   <div id="gridView" class="view-container" style="padding: 24px;">
+    {% if sub_products %}
+    <div class="bulk-grid-toolbar">
+      <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all sub products">
+        <span>Select All</span>
+      </label>
+    </div>
+    {% endif %}
     <div class="products-grid-view">
       {% for sp in sub_products %}
-      <div class="prod-card">
+      <div class="prod-card bulk-card">
+        <label class="bulk-card-check" title="Select {{ sp.name }}">
+          <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ sp.id }}" aria-label="Select {{ sp.name }}">
+        </label>
         {% if sp.image %}
         <img src="{{ sp.image.url }}" class="prod-card-img" alt="{{ sp.name }}">
         {% else %}
@@ -285,6 +319,11 @@
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('subProductsViewPref') || 'table';
     switchView(pref);
+    initBulkDelete({
+      formId: 'bulkDeleteForm',
+      itemLabelSingular: 'sub-product',
+      itemLabelPlural: 'sub-products'
+    });
   });
 
   // Drawer Logic
