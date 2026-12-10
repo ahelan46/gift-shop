@@ -1,0 +1,330 @@
+{% extends 'manager/base.html' %}
+{% block title %}Categories – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}📂 Categories{% endblock %}
+
+{% block topbar_actions %}
+{% endblock %}
+
+{% block content %}
+<style>
+  /* Drawer Overlay */
+  .drawer-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.4);
+    z-index: 1040;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  .drawer-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Right Drawer */
+  .category-drawer {
+    position: fixed;
+    top: 0;
+    right: -450px;
+    width: 400px;
+    height: 100vh;
+    background: #fff;
+    z-index: 1050;
+    box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+    transition: right 0.3s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .category-drawer.open {
+    right: 0;
+  }
+  .drawer-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .drawer-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-dark);
+  }
+  .drawer-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-muted);
+  }
+  .drawer-body {
+    padding: 24px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  
+  /* Drag and Drop Zone */
+  .drop-zone {
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: #f9f9fc;
+    transition: all 0.3s ease;
+  }
+  .drop-zone.dragover {
+    border-color: var(--gold);
+    background: #fffdf5;
+  }
+
+  /* Views */
+  .view-container { display: none; }
+  .view-container.active { display: block; }
+  
+  /* Grid Styles */
+  .categories-grid-view {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 24px;
+    padding: 24px;
+  }
+  .category-card {
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .category-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+  }
+  .category-card-img {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    background: #f9f9fc;
+    border-bottom: 1px solid var(--border-color);
+  }
+</style>
+
+<div style="display:block;">
+
+  <!-- Category List -->
+  <div class="panel">
+    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <span class="panel-title">All Categories ({{ categories.count }})</span>
+      <div style="display:flex;gap:15px;align-items:center;">
+        <!-- View Toggles -->
+        <div style="display:flex;gap:5px;background:var(--bg);border:1px solid var(--border-color);border-radius:8px;padding:4px;">
+          <button class="btn btn-sm view-btn active" id="btnTableView" onclick="switchView('table')" style="background:transparent;border:none;color:var(--text-primary);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-list"></i> Table</button>
+          <button class="btn btn-sm view-btn" id="btnGridView" onclick="switchView('grid')" style="background:transparent;border:none;color:var(--text-muted);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-th-large"></i> Grid</button>
+        </div>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openCategoryDrawer()">
+          <i class="fa fa-plus"></i> Add Category
+        </button>
+      </div>
+    </div>
+    
+    <!-- Table View -->
+    <div id="tableView" class="view-container active" style="overflow-x:auto;">
+      <table class="mgr-table" style="width: 100%;">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Image</th>
+            <th>Name</th>
+            <th>Products</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in categories %}
+          <tr>
+            <td>{{ cat.id }}</td>
+            <td>
+              {% if cat.image %}
+                <img src="{{ cat.image.url }}" alt="{{ cat.name }}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">
+              {% else %}
+                <span style="color:var(--text-muted); font-size: 0.8rem;">No Image</span>
+              {% endif %}
+            </td>
+            <td><strong>{{ cat.name }}</strong></td>
+            <td><span class="badge badge-purple">{{ cat.product_count }}</span></td>
+            <td style="text-align: right;">
+              <form action="{% url 'manager:category_delete' cat.id %}" method="POST"
+                    onsubmit="return confirm('Remove category {{ cat.name }}? This cannot be undone.');"
+                    style="display: inline-block;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No categories yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Grid View -->
+    <div id="gridView" class="view-container">
+      <div class="categories-grid-view">
+      {% for cat in categories %}
+      <div class="category-card">
+        {% if cat.image %}
+          <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="category-card-img">
+        {% else %}
+          <div class="category-card-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">📂</div>
+        {% endif %}
+        <div style="padding: 16px;">
+          <h4 style="margin: 0 0 12px 0; color: var(--text-dark); font-size: 1.1rem; text-align: center; font-weight: 600;">{{ cat.name }}</h4>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f0f0f0; padding-top: 12px;">
+            <span class="badge badge-purple" style="font-size: 0.8rem;">{{ cat.product_count }} Products</span>
+            <form action="{% url 'manager:category_delete' cat.id %}" method="POST"
+                  onsubmit="return confirm('Remove category {{ cat.name }}? This cannot be undone.');"
+                  style="margin: 0;">
+              {% csrf_token %}
+              <button type="submit" style="border: none; background: transparent; color: #ff4d4f; cursor: pointer; padding: 4px; font-size: 1.1rem;" title="Remove Category">
+                <i class="fa fa-trash-can"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div style="grid-column: 1 / -1; text-align:center;padding:40px;color:var(--text-muted);background:#fff;border-radius:8px;border:1px dashed var(--border-color);">
+        <i class="fa fa-folder-open" style="font-size: 2rem; margin-bottom: 10px; color: #ccc;"></i><br>
+        No categories yet.
+      </div>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Overlay -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeCategoryDrawer()"></div>
+
+  <!-- Add Category Drawer -->
+  <div class="category-drawer" id="categoryDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">➕ Add Category</div>
+      <button type="button" class="drawer-close" onclick="closeCategoryDrawer()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <form method="POST" action="{% url 'manager:category_add' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Category Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Photo Frames" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Category Image</label>
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('imageInput').click()">
+            <div id="dropZoneText">
+              <i class="fa fa-cloud-upload-alt" style="font-size:32px; color:var(--text-muted); margin-bottom:8px;"></i><br>
+              <span style="color:var(--text-muted); font-size: 0.9rem;">Drag & Drop image here or click to browse</span>
+            </div>
+            <img id="imagePreview" style="display:none; max-width:100%; max-height:200px; object-fit:contain; border-radius:8px; margin: 0 auto;">
+          </div>
+          <input type="file" name="image" id="imageInput" class="form-control" accept="image/*" style="display:none;" onchange="previewImage(this)">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px; margin-top: 10px;">
+          Save Category
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openCategoryDrawer() {
+    document.getElementById('categoryDrawer').classList.add('open');
+    document.getElementById('drawerOverlay').classList.add('active');
+  }
+  function closeCategoryDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('active');
+    document.getElementById('categoryDrawer').classList.remove('open');
+  }
+
+  // View Toggle Logic
+  function switchView(view) {
+    document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.view-btn').forEach(el => {
+      el.style.background = 'transparent';
+      el.style.color = 'var(--text-muted)';
+    });
+    
+    if (view === 'table') {
+      document.getElementById('tableView').classList.add('active');
+      let btn = document.getElementById('btnTableView');
+      btn.style.background = 'rgba(255,255,255,0.1)';
+      btn.style.color = 'var(--text-primary)';
+    } else {
+      document.getElementById('gridView').classList.add('active');
+      let btn = document.getElementById('btnGridView');
+      btn.style.background = 'rgba(255,255,255,0.1)';
+      btn.style.color = 'var(--text-primary)';
+    }
+    // Save preference
+    localStorage.setItem('categoriesViewPref', view);
+  }
+
+  // Init view pref
+  document.addEventListener('DOMContentLoaded', () => {
+    let pref = localStorage.getItem('categoriesViewPref') || 'table';
+    switchView(pref);
+  });
+
+  // Drag and drop image preview logic
+  const dropZone = document.getElementById('dropZone');
+  const imageInput = document.getElementById('imageInput');
+  const imagePreview = document.getElementById('imagePreview');
+  const dropZoneText = document.getElementById('dropZoneText');
+
+  function previewImage(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imagePreview.src = e.target.result;
+        imagePreview.style.display = 'block';
+        dropZoneText.style.display = 'none';
+      }
+      reader.readAsDataURL(input.files[0]);
+    } else {
+      imagePreview.style.display = 'none';
+      dropZoneText.style.display = 'block';
+    }
+  }
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      imageInput.files = e.dataTransfer.files;
+      previewImage(imageInput);
+    }
+  });
+</script>
+{% endblock %}

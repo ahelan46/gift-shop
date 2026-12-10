@@ -1,0 +1,69 @@
+{% load i18n %}
+<div class="product-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; transition: transform 0.3s ease;">
+    <div class="product-image-container" style="border-radius: 8px; overflow: hidden; position: relative; width: 100%; aspect-ratio: 1/1; box-shadow: 0 4px 15px rgba(0,0,0,0.05); background: #FFF;">
+        <!-- Wishlist Heart Toggle -->
+        {% if request.user.is_authenticated %}
+            <button class="wishlist-btn-toggle {% if product.id in user_wishlist_ids or in_wishlist %}active{% endif %}" 
+                    onclick="event.preventDefault(); toggleWishlist(this, {{ product.id }})" 
+                    title="Add to Wishlist"
+                    style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.8); border: none; border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 5; color: {% if product.id in user_wishlist_ids or in_wishlist %}var(--accent-gold){% else %}#888{% endif %}; transition: all 0.3s ease;">
+                <i class="fa-{% if product.id in user_wishlist_ids or in_wishlist %}solid{% else %}regular{% endif %} fa-heart"></i>
+            </button>
+        {% else %}
+            <a href="{% url 'customer:login' %}" class="wishlist-btn-toggle" title="Login to save to Wishlist"
+               style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.8); border: none; border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 5; color: #888; transition: all 0.3s ease;">
+                <i class="fa-regular fa-heart"></i>
+            </a>
+        {% endif %}
+
+        <a href="{% url 'customer:product_details' product.slug %}" style="display: block; width: 100%; height: 100%;">
+        {% if product.image_1 %}
+            <img src="/media/{{ product.image_1 }}" alt="{{ product.name }}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+        {% else %}
+            <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #F5F5F5;">
+                <i class="fa fa-image" style="font-size: 3rem; color: #CCC;"></i>
+            </div>
+        {% endif %}
+        </a>
+    </div>
+    
+    <div style="padding-top: 5px;">
+        <a href="{% url 'customer:product_details' product.slug %}" style="text-decoration: none;">
+            <h3 style="font-family: 'Quicksand', sans-serif; font-size: 1.05rem; font-weight: 600; color: var(--text-primary); margin-bottom: 5px;">{{ product.name }}</h3>
+        </a>
+        <div style="font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--text-primary);">
+            {% if product.discount_price %}
+                <span style="font-size: 1.1rem;">₹{{ product.discount_price }}</span>
+                <span style="font-size: 0.9rem; text-decoration: line-through; color: var(--text-muted); margin-left: 5px;">₹{{ product.price }}</span>
+            {% else %}
+                <span style="font-size: 1.1rem;">₹{{ product.price }}</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- AJAX Wishlist Toggle Helper (Only injects once if inside a loop) -->
+<script>
+    if (typeof toggleWishlist === 'undefined') {
+        function toggleWishlist(element, productId) {
+            fetch(`/wishlist/toggle/${productId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message === 'Success') {
+                    if (data.in_wishlist) {
+                        element.classList.add('active');
+                    } else {
+                        element.classList.remove('active');
+                    }
+                }
+            })
+            .catch(error => console.error('Error toggling wishlist:', error));
+        }
+    }
+</script>

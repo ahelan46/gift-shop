@@ -1,0 +1,102 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% load custom_filters %}
+{% block title %}Gift Reminders - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-clock-rotate-left" style="margin-right: 15px;"></i>{% trans "Gift Reminders" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Never forget a special day. Save key dates and get reminder suggestions ahead of time." %}</p>
+
+    <div class="reminders-dashboard">
+        <!-- Add Reminder Column -->
+        <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--accent-gold);"><i class="fa fa-calendar-plus" style="margin-right: 10px;"></i>{% trans "Add Reminder" %}</h3>
+            
+            <form action="{% url 'customer:add_reminder' %}" method="POST">
+                {% csrf_token %}
+                
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="name">{% trans "Recipient Name" %}</label>
+                    <input type="text" name="name" id="name" required placeholder="{% trans 'e.g. Sneha' %}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="relationship">{% trans "Relationship" %}</label>
+                    <select name="relationship" id="relationship" required>
+                        <option value="Spouse">{% trans "Spouse / Partner" %}</option>
+                        <option value="Parent">{% trans "Parent" %}</option>
+                        <option value="Sibling">{% trans "Sibling" %}</option>
+                        <option value="Friend">{% trans "Friend" %}</option>
+                        <option value="Colleague">{% trans "Colleague / Boss" %}</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="occasion">{% trans "Occasion" %}</label>
+                    <select name="occasion" id="occasion" required>
+                        <option value="Birthday Reminder">{% trans "Birthday" %}</option>
+                        <option value="Anniversary Reminder">{% trans "Anniversary" %}</option>
+                        <option value="Mother's Day Reminder">{% trans "Mother's Day" %}</option>
+                        <option value="Father's Day Reminder">{% trans "Father's Day" %}</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label for="date">{% trans "Date" %}</label>
+                    <input type="date" name="date" id="date" required style="background-color: rgba(11, 12, 16, 0.7); border: 1px solid var(--border-color); color: white; padding: 12px; border-radius: 8px;">
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 12px;"><i class="fa fa-bell" style="margin-right: 8px;"></i>{% trans "Set Reminder" %}</button>
+            </form>
+        </div>
+
+        <!-- Reminders List Column -->
+        <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--accent-gold);"><i class="fa fa-list-check" style="margin-right: 10px;"></i>{% trans "Active Date Trackers" %}</h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                {% for rem in reminders %}
+                <div class="glass-card" style="padding: 15px 20px; background: rgba(31, 40, 51, 0.45); display: flex; justify-content: space-between; align-items: center; border-color: rgba(255,255,255,0.05);">
+                    <div>
+                        <h4 style="font-size: 1.1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+                            {{ rem.name }} 
+                            <span style="font-size: 0.75rem; background: rgba(197, 160, 89, 0.15); border: 1px solid var(--border-color); color: var(--accent-gold); padding: 2px 8px; border-radius: 12px; font-weight: normal;">
+                                {{ rem.relationship }}
+                            </span>
+                        </h4>
+                        
+                        <p style="font-size: 0.9rem; color: #e5e5e5;">
+                            {% if "Birthday" in rem.occasion %}🎂{% elif "Anniversary" in rem.occasion %}🎉{% else %}🎁{% endif %}
+                            {{ rem.occasion }} • <span class="text-gold">{{ rem.date|date:"M d" }}</span>
+                        </p>
+                        
+                        <!-- Days Until countdown -->
+                        {% with rem.date|days_until as days %}
+                        <p style="font-size: 0.85rem; margin-top: 8px;">
+                            {% if days <= 0 %}
+                                <span style="color: #2ed573; font-weight: bold;"><i class="fa fa-circle-check"></i>{% trans "Today is the Day!" %}</span>
+                            {% elif days <= 15 %}
+                                <span style="color: var(--accent-rose); font-weight: bold;"><i class="fa fa-triangle-exclamation"></i> Only {{ days }} days left! <a href="{% url 'customer:shop' %}?occasion={{ rem.occasion|cut:' Reminder' }}" style="color: var(--accent-gold); text-decoration: underline; margin-left: 8px;">{% trans "Shop Gift Now" %}</a></span>
+                            {% else %}
+                                <span style="color: var(--text-muted);">{{ days }} days remaining</span>
+                            {% endif %}
+                        </p>
+                        {% endwith %}
+                    </div>
+                    
+                    <a href="{% url 'customer:delete_reminder' rem.id %}" style="color: #ff4757; font-size: 1.1rem;" title="Delete Reminder" onclick="return confirm('Delete this reminder?')">
+                        <i class="fa fa-trash"></i>
+                    </a>
+                </div>
+                {% empty %}
+                <div style="text-align: center; padding: 40px 0; color: var(--text-muted);">
+                    <i class="fa fa-bell-slash" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                    <p>{% trans "No reminders set. Save dates for your friends and parents!" %}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

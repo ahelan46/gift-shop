@@ -1,0 +1,178 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Manager Dashboard – Kavs Gift Studio{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'manager/css/manager.css' %}?v=2.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+{% if messages %}
+<div class="mgr-alerts" id="mgrAlerts">
+  {% for msg in messages %}
+  <div class="mgr-alert {{ msg.tags }}">{{ msg }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="mgr-shell">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+  <aside class="mgr-sidebar">
+    <div class="mgr-sidebar-logo">
+      <img src="{% static 'manager/img/kavs-logo.png' %}" alt="KAVS Gift Studio" onerror="this.outerHTML='<div class=\'logo-text\' style=\'font-size: 2.2rem; font-weight: 800; text-align: center; width: 100%; letter-spacing: 1px; color: var(--purple);\'>KAVS</div>'" style="max-width: 64px; border-radius: 14px; box-shadow: var(--shadow-sm);">
+      <div class="logo-subtext">Kavs Studio</div>
+    </div>
+
+    <nav class="mgr-nav">
+      <a href="{% url 'manager:dashboard' %}" title="Dashboard"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:dashboard' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">🏠</span> <span class="text">Dashboard</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+
+      <div class="mgr-nav-section">Catalogue</div>
+      <a href="{% url 'manager:products' %}" title="Products"
+         class="mgr-nav-item {% if 'products' in request.resolver_match.view_name %}active{% endif %}">
+        <div class="icon-text"><span class="icon">📦</span> <span class="text">Products</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <div class="mgr-nav-sub">
+        <a href="{% url 'manager:sub_products' %}" class="mgr-nav-item {% if 'sub_products' in request.resolver_match.view_name %}active{% endif %}">Sub Product</a>
+        <a href="{% url 'manager:categories' %}" class="mgr-nav-item">Categories</a>
+        <a href="{% url 'manager:items' %}" class="mgr-nav-item {% if 'items' in request.resolver_match.view_name %}active{% endif %}">Items</a>
+      </div>
+
+      <div class="mgr-nav-section">Orders</div>
+      <a href="{% url 'manager:orders' %}" title="All Orders"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:orders' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">🛒</span> <span class="text">All Orders</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <div class="mgr-nav-sub">
+        <a href="{% url 'manager:orders' %}?status=Order+Confirmed" class="mgr-nav-item">Pending</a>
+        <a href="{% url 'manager:orders' %}?status=Customization+Started" class="mgr-nav-item">Processing</a>
+        <a href="{% url 'manager:orders' %}?status=Delivered" class="mgr-nav-item">Completed</a>
+      </div>
+      <a href="{% url 'manager:custom_orders' %}" title="Custom Orders"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:custom_orders' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">🎨</span> <span class="text">Custom Orders</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+
+      <div class="mgr-nav-section">Business</div>
+      <a href="{% url 'manager:customers' %}" title="Customers"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:customers' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">👥</span> <span class="text">Customers</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <a href="{% url 'manager:inventory' %}" title="Inventory"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:inventory' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">📦</span> <span class="text">Inventory</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <a href="{% url 'manager:reviews' %}" title="Reviews"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:reviews' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">⭐</span> <span class="text">Reviews</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <a href="{% url 'manager:coupons' %}" title="Coupons"
+         class="mgr-nav-item {% if request.resolver_match.view_name == 'manager:coupons' %}active{% endif %}">
+        <div class="icon-text"><span class="icon">🎁</span> <span class="text">Coupons</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <a href="{% url 'manager:hero_banners' %}" title="Hero Banners"
+         class="mgr-nav-item {% if 'hero_banner' in request.resolver_match.view_name %}active{% endif %}">
+        <div class="icon-text"><span class="icon">🖼️</span> <span class="text">Hero Banners</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+
+      <div class="mgr-nav-section">Account</div>
+      <a href="/" class="mgr-nav-item" title="View Store" target="_blank">
+        <div class="icon-text"><span class="icon">🌐</span> <span class="text">View Store</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <a href="{% url 'manager:logout' %}" class="mgr-nav-item" title="Logout" style="color: var(--danger);">
+        <div class="icon-text"><span class="icon">🚪</span> <span class="text">Logout</span></div>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- ── Main ───────────────────────────────────────────────────────────── -->
+  <div class="mgr-main">
+    <header class="mgr-topbar">
+      <div class="mgr-topbar-title">
+        <i class="fa fa-bars" id="menuToggle" style="cursor:pointer; font-size: 1.25rem;"></i>
+        <div style="display: flex; align-items: baseline; gap: 8px;">
+          <span style="background: linear-gradient(135deg, var(--purple), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Kavs Gift Studio</span>
+          <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; font-weight: 700;">Manager</span>
+        </div>
+      </div>
+      <div class="mgr-topbar-actions">
+        {% block topbar_actions %}
+        {% endblock %}
+        <div class="mgr-admin-badge" id="adminBadge" style="position: relative;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="mgr-admin-avatar">{{ request.user.username|first|upper }}</div>
+            <span class="mgr-admin-name">{{ request.user.username|title }}</span>
+          </div>
+          <!-- Dropdown Menu -->
+          <div class="profile-menu" id="profileMenu">
+            <div class="profile-info">
+              <div class="mgr-admin-avatar" style="margin: 0 auto 8px; width:40px; height:40px; font-size:1.1rem;">{{ request.user.username|first|upper }}</div>
+              <p><strong>{{ request.user.username|title }}</strong></p>
+            </div>
+            <a href="/" target="_blank">🌐 View Store</a>
+            <a href="{% url 'manager:logout' %}" class="logout">🚪 Logout</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="mgr-content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('menuToggle').addEventListener('click', function() {
+    const sidebar = document.querySelector('.mgr-sidebar');
+    const main = document.querySelector('.mgr-main');
+    
+    if (window.innerWidth <= 768) {
+      sidebar.classList.toggle('show');
+    } else {
+      sidebar.classList.toggle('collapsed');
+      main.classList.toggle('full');
+    }
+  });
+
+  // Profile Dropdown Toggle
+  const adminBadge = document.getElementById('adminBadge');
+  const profileMenu = document.getElementById('profileMenu');
+  
+  adminBadge.addEventListener('click', function(e) {
+    e.stopPropagation();
+    profileMenu.style.display = profileMenu.style.display === 'block' ? 'none' : 'block';
+  });
+
+  // Close dropdown when clicking outside
+  window.addEventListener('click', function(e) {
+    if (!adminBadge.contains(e.target)) {
+      profileMenu.style.display = 'none';
+    }
+  });
+
+  // Auto-hide alerts
+  setTimeout(() => {
+    const alerts = document.getElementById('mgrAlerts');
+    if (alerts) alerts.style.display = 'none';
+  }, 4000);
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,355 @@
+{% extends 'customer/base.html' %}
+{% load static i18n %}
+{% load custom_filters %}
+
+{% block title %}{{ product.name }} - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <!-- Breadcrumbs -->
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;">
+        <a href="{% url 'customer:home' %}" style="color: var(--text-muted); text-decoration: none;">{% trans "Home" %}</a> / 
+        <a href="{% url 'customer:shop' %}?category={{ product.category.slug }}" style="color: var(--text-muted); text-decoration: none;">{{ product.category.name }}</a> / 
+        <span class="text-gold">{{ product.name }}</span>
+    </p>
+
+    <!-- Amazon 3-Column Layout -->
+    <div class="amz-layout-grid" style="position: relative; left: -35px;">
+        
+        <!-- Zoom Pane (Hidden by default, displayed over middle column on hover) -->
+        <div id="zoomPane" class="zoom-pane"></div>
+
+        <!-- Left Column: Gallery (Vertical Thumbnails + Main Image) -->
+        <div style="display: flex; gap: 15px;">
+            <!-- Vertical Thumbnails -->
+            <div style="display: flex; flex-direction: column; gap: 10px; width: 60px;">
+                <div class="gallery-thumb active" onmouseenter="switchImage('/media/{{ product.image_1 }}', this)">
+                    <img src="/media/{{ product.image_1 }}" alt="Thumbnail 1">
+                </div>
+                {% if product.image_2 %}
+                <div class="gallery-thumb" onmouseenter="switchImage('/media/{{ product.image_2 }}', this)">
+                    <img src="/media/{{ product.image_2 }}" alt="Thumbnail 2">
+                </div>
+                {% endif %}
+                {% if product.image_3 %}
+                <div class="gallery-thumb" onmouseenter="switchImage('/media/{{ product.image_3 }}', this)">
+                    <img src="/media/{{ product.image_3 }}" alt="Thumbnail 3">
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Main Image Display -->
+            <div style="flex: 1; border-radius: 12px; overflow: hidden; position: relative; border: 1px solid var(--border-color); background: #fff; cursor: crosshair; height: fit-content;" id="mainImageContainer">
+                <div id="zoomLens" style="position: absolute; border: 1px solid #007185; background: rgba(0, 113, 133, 0.2); display: none; pointer-events: none; width: 150px; height: 150px; z-index: 10;"></div>
+                <img id="primaryImg" src="/media/{{ product.image_1 }}" alt="{{ product.name }}" style="width: 100%; aspect-ratio: 1/1; object-fit: contain;">
+            </div>
+        </div>
+
+        <!-- Middle Column: Content Details -->
+        <div>
+            <span style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); font-size: 0.8rem; padding: 4px 12px; border-radius: 20px; text-transform: uppercase;">{{ product.category.name }}</span>
+            <h1 style="font-size: 2.1rem; margin-top: 15px; margin-bottom: 10px; line-height: 1.2;">{{ product.name }}</h1>
+            
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                <div class="rating-stars" style="font-size: 1.1rem; margin-bottom: 0;">
+                    ★★★★★ <span style="color: var(--text-primary); font-size: 0.9rem;">(4.8 ★)</span>
+                </div>
+                <a href="#reviewsSection" style="color: var(--text-muted); font-size: 0.9rem; text-decoration: none;">{{ reviews.count }} Reviews</a>
+            </div>
+
+            <!-- Price & Offers -->
+            <div style="margin-bottom: 25px;">
+                {% if product.discount_price %}
+                    <div style="font-size: 1.1rem; color: #cc0c39; font-weight: bold;">-{% widthratio product.price|subtract:product.discount_price product.price 100 %}% <span style="font-size: 2.2rem; color: var(--text-primary); font-weight: 500;">₹{{ product.discount_price }}</span></div>
+                    <div style="font-size: 0.9rem; color: var(--text-muted);">{% trans "M.R.P.:" %}<span style="text-decoration: line-through;">₹{{ product.price }}</span></div>
+                {% else %}
+                    <div style="font-size: 2.2rem; color: var(--text-primary); font-weight: 500;">₹{{ product.price }}</div>
+                {% endif %}
+                <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 5px;">{% trans "Inclusive of all taxes" %}</div>
+            </div>
+
+            <!-- About this item -->
+            <h3 style="font-size: 1.1rem; margin-bottom: 10px; color: var(--text-primary); font-weight: bold;">{% trans "About this item" %}</h3>
+            <ul style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; padding-left: 20px; margin-bottom: 30px;">
+                <li style="margin-bottom: 8px;">{{ product.description }}</li>
+                {% if product.is_customizable %}
+                <li style="margin-bottom: 8px;"><strong>{% trans "Customizable:" %}</strong>{% trans "Add your own personal touch, name, or photos to this gift." %}</li>
+                {% endif %}
+                {% if product.occasion %}
+                <li style="margin-bottom: 8px;"><strong>{% trans "Perfect For:" %}</strong> {{ product.occasion }} celebrations.</li>
+                {% endif %}
+                {% if product.color %}
+                <li style="margin-bottom: 8px;"><strong>{% trans "Color Theme:" %}</strong> {{ product.color }}.</li>
+                {% endif %}
+                <li style="margin-bottom: 8px;"><strong>{% trans "Premium Quality:" %}</strong>{% trans "Carefully hand-picked and beautifully arranged." %}</li>
+            </ul>
+
+            <!-- Sub Products / Options -->
+            {% if sub_products %}
+                <h3 style="font-size: 1.1rem; margin-bottom: 10px; color: var(--text-primary); font-weight: bold;">{% trans "Available Options" %}</h3>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    {% for sp in sub_products %}
+                    <div class="glass-card" style="display: flex; gap: 15px; padding: 15px; border-radius: 8px; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                        <div style="width: 60px; height: 60px; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: #fff;">
+                            {% if sp.image %}
+                                <img src="{{ sp.image.url }}" style="width: 100%; height: 100%; object-fit: contain;">
+                            {% else %}
+                                <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background: #333;">
+                                    <i class="fa fa-box text-muted" style="font-size: 1.2rem;"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div style="flex: 1;">
+                            <h4 style="margin: 0 0 4px 0; font-size: 1rem; color: var(--text-primary);">{{ sp.name }}</h4>
+                            <div style="margin-bottom: 4px;">
+                                {% if sp.discount_price %}
+                                    <span style="font-size: 1.1rem; font-weight: 700; color: #cc0c39;">₹{{ sp.discount_price }}</span>
+                                {% else %}
+                                    <span style="font-size: 1.1rem; font-weight: 700; color: #cc0c39;">₹{{ sp.price }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div>
+                            {% if sp.stock > 0 %}
+                            <form action="{% url 'customer:add_to_cart' product.id %}" method="POST" style="margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="subproduct_id" value="{{ sp.id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn-primary" style="padding: 8px 15px; font-size: 0.85rem; border-radius: 20px; background-color: #ffd814; color: #0f1111;">{% trans "Add to Cart" %}</button>
+                            </form>
+                            {% else %}
+                                <button disabled class="btn-secondary" style="opacity: 0.5; padding: 8px 15px; font-size: 0.85rem; border-radius: 20px;">{% trans "Out of Stock" %}</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Buy Box -->
+        <div style="max-width: 280px; margin-left: auto;">
+            <div class="glass-card" style="padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-secondary); position: sticky; top: 120px;">
+                <div style="font-size: 1.6rem; color: var(--text-primary); font-weight: 500; margin-bottom: 10px;">
+                    ₹{% if product.discount_price %}{{ product.discount_price }}{% else %}{{ product.price }}{% endif %}
+                </div>
+                
+                <div style="margin-bottom: 10px;">
+                    <span style="color: #007185; font-size: 0.85rem; cursor: pointer;">{% trans "FREE delivery" %}</span>
+                    <span style="font-weight: bold; font-size: 0.9rem;">{{ est_delivery|date:"l, d F" }}</span>.
+                </div>
+
+                <div style="margin-bottom: 10px; font-size: 0.85rem;">
+                    <i class="fa fa-map-marker-alt" style="margin-right: 5px;"></i>
+                    <a href="#" style="color: #007185; text-decoration: none;">{% trans "Deliver to Customer" %}</a>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    {% if product.stock > 0 %}
+                        <h4 style="color: #007600; font-size: 1rem; margin: 0 0 5px 0;">{% trans "In stock" %}</h4>
+                    {% else %}
+                        <h4 style="color: #B12704; font-size: 1rem; margin: 0 0 5px 0;">{% trans "Out of Stock" %}</h4>
+                    {% endif %}
+                </div>
+
+                {% if product.stock > 0 %}
+                <form action="{% url 'customer:add_to_cart' product.id %}" method="POST" id="purchaseForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div style="margin-bottom: 15px;">
+                        <select name="quantity" style="width: 100%; padding: 6px; border-radius: 8px; background: var(--bg); color: var(--text-primary); border: 1px solid var(--border-color);">
+                            <option value="1">{% trans "Quantity: 1" %}</option>
+                            <option value="2">{% trans "Quantity: 2" %}</option>
+                            <option value="3">{% trans "Quantity: 3" %}</option>
+                            <option value="4">{% trans "Quantity: 4" %}</option>
+                            <option value="5">{% trans "Quantity: 5" %}</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
+                        <button type="submit" class="btn-primary" style="width: 100%; padding: 10px; border-radius: 20px; background-color: #ffd814; color: #0f1111; border: none; font-size: 0.9rem;">{% trans "Add to Cart" %}</button>
+                        
+                        {% if product.is_customizable %}
+                            <a href="{% url 'customer:customize_gift' product.slug %}" class="btn-primary" style="text-align: center; width: 100%; padding: 10px; border-radius: 20px; background-color: #ffa41c; color: #0f1111; border: none; font-size: 0.9rem; text-decoration: none;">{% trans "Personalize & Buy" %}</a>
+                        {% else %}
+                            <button type="button" class="btn-primary" style="width: 100%; padding: 10px; border-radius: 20px; background-color: #ffa41c; color: #0f1111; border: none; font-size: 0.9rem;">{% trans "Buy Now" %}</button>
+                        {% endif %}
+                    </div>
+                </form>
+                {% endif %}
+
+                <!-- Wishlist Toggle inside Buy Box -->
+                <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; text-align: center;">
+                    {% if request.user.is_authenticated %}
+                        <a href="{% url 'customer:toggle_wishlist' product.id %}" class="btn-secondary" style="display: inline-block; width: 100%; text-align: left; padding: 8px; background: transparent; border: 1px solid var(--border-color); border-radius: 8px; text-decoration: none; color: var(--text-primary); font-size: 0.85rem;">
+                            <i class="{% if in_wishlist %}fa-solid fa-heart{% else %}fa-regular fa-heart{% endif %}" style="margin-right: 8px; color: {% if in_wishlist %}var(--accent-rose){% else %}var(--text-muted){% endif %};"></i>
+                            {% if in_wishlist %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}
+                        </a>
+                    {% else %}
+                        <a href="{% url 'customer:login' %}" class="btn-secondary" style="display: inline-block; width: 100%; text-align: left; padding: 8px; background: transparent; border: 1px solid var(--border-color); border-radius: 8px; text-decoration: none; color: var(--text-primary); font-size: 0.85rem;">
+                            <i class="fa-regular fa-heart" style="margin-right: 8px;"></i>{% trans "Add to Wishlist" %}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Panels / Reviews Section -->
+    <section id="reviewsSection" style="margin-top: 60px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <h2 style="font-size: 1.5rem; margin-bottom: 25px;">{% trans "Customer Reviews" %}</h2>
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 50px; align-items: start;">
+            <!-- Review Summary -->
+            <div>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="rating-stars" style="font-size: 1.5rem; margin: 0;">★★★★★</div>
+                    <span style="font-size: 1.2rem; font-weight: bold;">{% trans "4.8 out of 5" %}</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">{{ reviews.count }} global ratings</p>
+                <div style="margin-top: 20px;">
+                    <a href="#" style="color: #007185; text-decoration: none; font-size: 0.9rem;">{% trans "Write a customer review" %}</a>
+                </div>
+            </div>
+            
+            <!-- Reviews List -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                {% for rev in reviews %}
+                <div style="padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                        <i class="fa fa-user-circle" style="color: var(--text-muted); font-size: 1.5rem;"></i>
+                        <span style="font-weight: 600;">{{ rev.user.username }}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                        <span class="rating-stars" style="font-size: 0.9rem;">
+                            {% if rev.rating == 5 %}★★★★★{% else %}★★★★☆{% endif %}
+                        </span>
+                        <span style="font-weight: bold; font-size: 0.95rem; color: var(--text-primary);">{% trans "Verified Purchase" %}</span>
+                    </div>
+                    <span style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 10px;">Reviewed on {{ rev.created_at|date:"d F Y" }}</span>
+                    <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.5;">{{ rev.comment }}</p>
+                    {% if rev.store_review.manager_reply %}
+                    <div style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.02); border-left: 3px solid var(--accent-gold); border-radius: 4px;">
+                        <span style="font-size: 0.85rem; color: var(--accent-gold); font-weight: bold; display: block; margin-bottom: 5px;">Manager Reply:</span>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">{{ rev.store_review.manager_reply }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div style="padding: 40px; text-align: center;">
+                    <p style="color: var(--text-muted);">{% trans "No reviews written for this product yet." %}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Similar Products -->
+    {% if similar_products %}
+    <section style="margin-top: 60px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <h2 style="font-size: 1.5rem; margin-bottom: 25px;">{% trans "Products related to this item" %}</h2>
+        <div class="amz-scroller">
+            {% for prod in similar_products %}
+                <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                    {% if prod.image_1 %}
+                    <img src="{{ prod.image_1.url }}" class="amz-item-img" alt="{{ prod.name }}">
+                    {% else %}
+                    <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                    {% endif %}
+                    <div style="font-size: 13px; color: var(--amz-link); margin-bottom: 5px; height: 36px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                        {{ prod.name }}
+                    </div>
+                    <div class="rating-stars" style="font-size: 11px; margin-bottom: 5px;">★★★★★ 4.8</div>
+                    <div style="font-size: 17px; color: #cc0c39; font-weight: bold; margin-bottom: 5px;">₹{{ prod.final_price }}</div>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+<!-- External Zoom Script -->
+<script>
+    function switchImage(src, thumbElement) {
+        const primaryImg = document.getElementById('primaryImg');
+        primaryImg.src = src;
+        
+        // Pre-load the zoom pane image background to avoid flickering
+        document.getElementById('zoomPane').style.backgroundImage = `url(${src})`;
+
+        const thumbs = document.querySelectorAll('.gallery-thumb');
+        thumbs.forEach(t => t.classList.remove('active'));
+        thumbElement.classList.add('active');
+    }
+
+    const container = document.getElementById('mainImageContainer');
+    const primaryImg = document.getElementById('primaryImg');
+    const zoomPane = document.getElementById('zoomPane');
+    const zoomLens = document.getElementById('zoomLens');
+
+    container.addEventListener('mouseenter', () => {
+        zoomPane.style.display = 'block';
+        zoomLens.style.display = 'block';
+        zoomPane.style.backgroundImage = `url(${primaryImg.src})`;
+        // The background size dictates how much it's zoomed
+        zoomPane.style.backgroundSize = `${primaryImg.width * 2.5}px ${primaryImg.height * 2.5}px`;
+    });
+
+    container.addEventListener('mousemove', (e) => {
+        const rect = container.getBoundingClientRect();
+        
+        let x = e.clientX - rect.left;
+        let y = e.clientY - rect.top;
+
+        // Calculate lens position to keep mouse in center
+        let lensWidth = zoomLens.offsetWidth;
+        let lensHeight = zoomLens.offsetHeight;
+        let lensX = x - (lensWidth / 2);
+        let lensY = y - (lensHeight / 2);
+
+        // Prevent lens from going outside the image
+        if (lensX < 0) lensX = 0;
+        if (lensY < 0) lensY = 0;
+        if (lensX > rect.width - lensWidth) lensX = rect.width - lensWidth;
+        if (lensY > rect.height - lensHeight) lensY = rect.height - lensHeight;
+
+        zoomLens.style.left = lensX + 'px';
+        zoomLens.style.top = lensY + 'px';
+
+        // Calculate background position based on lens position
+        const xPercent = lensX / (rect.width - lensWidth);
+        const yPercent = lensY / (rect.height - lensHeight);
+
+        zoomPane.style.backgroundPosition = `${xPercent * 100}% ${yPercent * 100}%`;
+    });
+
+    container.addEventListener('mouseleave', () => {
+        zoomPane.style.display = 'none';
+        zoomLens.style.display = 'none';
+    });
+</script>
+
+<style>
+    .gallery-thumb {
+        width: 60px;
+        height: 60px;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        padding: 4px;
+        background: #fff;
+    }
+    .gallery-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    .gallery-thumb:hover {
+        border-color: #007185;
+        box-shadow: 0 0 3px rgba(0, 113, 133, 0.5);
+    }
+    .gallery-thumb.active {
+        border-color: #007185;
+        box-shadow: 0 0 5px rgba(0, 113, 133, 0.8);
+    }
+</style>
+{% endblock %}

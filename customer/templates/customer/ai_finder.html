@@ -1,0 +1,159 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}AI Gift Finder - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <div style="text-align: center; margin-bottom: 50px;">
+        <h1 class="gradient-text" style="font-size: 3rem; margin-bottom: 10px;"><i class="fa fa-wand-magic-sparkles" style="margin-right: 15px;"></i>{% trans "AI Gift Finder" %}</h1>
+        <p style="color: var(--text-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto;">{% trans "Skip browsing hundreds of items. Answer a few questions and our algorithm will suggest the perfect handcrafted gift." %}</p>
+    </div>
+
+    {% if quiz_completed %}
+    <!-- Recommendations Results -->
+    <div class="glass-card" style="padding: 40px; margin-bottom: 40px; text-align: center; background: radial-gradient(circle, rgba(197,160,89,0.1) 0%, rgba(15,15,20,0.9) 100%);">
+        <h2 style="font-size: 2rem; margin-bottom: 10px; color: var(--accent-gold);">{% trans "Recommended For You" %}</h2>
+        <p style="color: var(--text-muted); margin-bottom: 30px;">Based on your answers (Occasion: {{ occasion|title }}, Budget: {{ budget|title }}), we selected these premium items:</p>
+        
+        <div class="products-grid" style="text-align: left;">
+            {% for prod in recommended_products %}
+                {% include 'customer/product_card_partial.html' with product=prod %}
+            {% empty %}
+                <p style="grid-column: span 3; color: var(--text-muted); text-align: center; padding: 40px;">{% trans "No exact recommendations found. Try adjusting your preferences!" %}</p>
+            {% endfor %}
+        </div>
+        
+        <div style="margin-top: 30px;">
+            <a href="{% url 'customer:ai_gift_finder' %}" class="btn-secondary"><i class="fa fa-rotate-left" style="margin-right: 8px;"></i>{% trans "Retake Quiz" %}</a>
+            <a href="{% url 'customer:shop' %}" class="btn-primary" style="margin-left: 15px;">{% trans "Explore All Products" %}</a>
+        </div>
+    </div>
+    {% else %}
+    <!-- Interactive Quiz Wizard -->
+    <div class="glass-card ai-finder-box" style="padding: 45px 35px;">
+        <!-- Progress bar -->
+        <div class="quiz-progress-bar">
+            <div class="quiz-progress-fill" id="quizProgress"></div>
+        </div>
+
+        <form action="{% url 'customer:ai_gift_finder' %}" method="GET" id="quizForm">
+            <!-- Hidden inputs to hold selected parameters -->
+            <input type="hidden" name="occasion" id="inputOccasion" value="">
+            <input type="hidden" name="relationship" id="inputRelationship" value="">
+            <input type="hidden" name="budget" id="inputBudget" value="">
+            <input type="hidden" name="interests" id="inputInterests" value="">
+
+            <!-- STEP 1: Occasion -->
+            <div class="finder-step active" id="step1">
+                <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">{% trans "1. What is the occasion?" %}</h3>
+                <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">{% trans "Select the celebration event." %}</p>
+                <div class="option-buttons-grid">
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('occasion', 'birthday', 1)"><span style="font-size: 2rem;">🎂</span>{% trans "Birthday" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('occasion', 'anniversary', 1)"><span style="font-size: 2rem;">🎉</span>{% trans "Anniversary" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('occasion', 'wedding', 1)"><span style="font-size: 2rem;">💍</span>{% trans "Wedding" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('occasion', 'corporate', 1)"><span style="font-size: 2rem;">🎁</span>{% trans "Corporate Event" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('occasion', 'festival', 1)"><span style="font-size: 2rem;">🎄</span>{% trans "Festival" %}</button>
+                </div>
+            </div>
+
+            <!-- STEP 2: Relationship -->
+            <div class="finder-step" id="step2">
+                <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">{% trans "2. Who is the gift for?" %}</h3>
+                <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">{% trans "Select your relationship to the recipient." %}</p>
+                <div class="option-buttons-grid">
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('relationship', 'partner', 2)"><span style="font-size: 2rem;">👩‍❤️‍👨</span>{% trans "Partner / Spouse" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('relationship', 'friend', 2)"><span style="font-size: 2rem;">🤝</span>{% trans "Close Friend" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('relationship', 'parent', 2)"><span style="font-size: 2rem;">❤️</span>{% trans "Parent / Family" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('relationship', 'colleague', 2)"><span style="font-size: 2rem;">💼</span>{% trans "Colleague / Boss" %}</button>
+                </div>
+                <button type="button" class="btn-secondary" style="margin-top: 30px; width: 100%;" onclick="prevStep(1)">{% trans "Back" %}</button>
+            </div>
+
+            <!-- STEP 3: Budget -->
+            <div class="finder-step" id="step3">
+                <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">{% trans "3. What is your budget?" %}</h3>
+                <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">{% trans "Filter by pricing ranges." %}</p>
+                <div class="option-buttons-grid">
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('budget', 'under-500', 3)"><span style="font-size: 1.8rem; color: var(--accent-gold-light); font-weight: bold;">₹</span>{% trans "Under ₹500" %}</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('budget', '500-1000', 3)"><span style="font-size: 1.8rem; color: var(--accent-gold-light); font-weight: bold;">₹₹</span>₹500 - ₹1000</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('budget', '1000-2000', 3)"><span style="font-size: 1.8rem; color: var(--accent-gold-light); font-weight: bold;">₹₹₹</span>₹1000 - ₹2000</button>
+                    <button type="button" class="quiz-option-btn" onclick="selectOption('budget', 'above-2000', 3)"><span style="font-size: 1.8rem; color: var(--accent-gold-light); font-weight: bold;">₹+</span>{% trans "Above ₹2000" %}</button>
+                </div>
+                <button type="button" class="btn-secondary" style="margin-top: 30px; width: 100%;" onclick="prevStep(2)">{% trans "Back" %}</button>
+            </div>
+
+            <!-- STEP 4: Interests -->
+            <div class="finder-step" id="step4">
+                <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">{% trans "4. What are their interests?" %}</h3>
+                <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">{% trans "Select themes to customize recommendation keywords." %}</p>
+                
+                <div class="form-group" style="margin-top: 25px; margin-bottom: 25px;">
+                    <select id="selectInterest" onchange="document.getElementById('inputInterests').value = this.value" style="width: 100%;">
+                        <option value="">{% trans "Any Interests" %}</option>
+                        <option value="gaming">{% trans "Gaming & Tech" %}</option>
+                        <option value="art">{% trans "Art & Home Decor" %}</option>
+                        <option value="music">{% trans "Music & Creativity" %}</option>
+                        <option value="travel">{% trans "Travel & Adventures" %}</option>
+                        <option value="flowers">{% trans "Flowers & Arrangements" %}</option>
+                    </select>
+                </div>
+                
+                <div style="display: flex; gap: 15px; margin-top: 30px;">
+                    <button type="button" class="btn-secondary" style="flex: 1;" onclick="prevStep(3)">{% trans "Back" %}</button>
+                    <button type="submit" class="btn-primary" style="flex: 1.5;"><i class="fa fa-magnifying-glass-chart" style="margin-right: 8px;"></i>{% trans "Generate Gift Recommendations" %}</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Wizard Logic -->
+<script>
+    let currentStep = 1;
+    const totalSteps = 4;
+    
+    updateProgressBar();
+
+    function selectOption(field, value, step) {
+        // Set hidden input
+        if (field === 'occasion') document.getElementById('inputOccasion').value = value;
+        if (field === 'relationship') document.getElementById('inputRelationship').value = value;
+        if (field === 'budget') document.getElementById('inputBudget').value = value;
+        
+        // Highlight active choices in current step container
+        const stepContainer = document.getElementById(`step${step}`);
+        const btns = stepContainer.querySelectorAll('.quiz-option-btn');
+        btns.forEach(b => b.classList.remove('selected'));
+        
+        // Find which button was clicked and add select class
+        event.currentTarget.classList.add('selected');
+
+        // Proceed to next step automatically with transition
+        setTimeout(() => {
+            nextStep(step + 1);
+        }, 300);
+    }
+
+    function nextStep(step) {
+        if (step <= totalSteps) {
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            document.getElementById(`step${step}`).classList.add('active');
+            currentStep = step;
+            updateProgressBar();
+        }
+    }
+
+    function prevStep(step) {
+        document.getElementById(`step${currentStep}`).classList.remove('active');
+        document.getElementById(`step${step}`).classList.add('active');
+        currentStep = step;
+        updateProgressBar();
+    }
+
+    function updateProgressBar() {
+        const percent = ((currentStep - 1) / (totalSteps - 1)) * 100;
+        document.getElementById('quizProgress').style.width = `${percent}%`;
+    }
+</script>
+{% endblock %}

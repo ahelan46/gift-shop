@@ -1,0 +1,110 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}My Orders - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-box-open" style="margin-right: 15px;"></i>{% trans "My Orders" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Manage your active custom projects and view past purchase receipts." %}</p>
+
+    <div style="display: grid; grid-template-columns: 280px 1fr; gap: 40px; align-items: start;">
+        <!-- Left Sidebar: User summary -->
+        <div class="glass-card" style="padding: 20px;">
+            <div style="text-align: center; margin-bottom: 25px;">
+                <i class="fa fa-user-circle" style="font-size: 4rem; color: var(--accent-gold); margin-bottom: 15px;"></i>
+                <h3 style="font-family: 'Outfit'; font-size: 1.25rem; text-transform: capitalize;">{{ request.user.username }}</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">{% trans "Joined Kavs Studio" %}</p>
+            </div>
+            
+            <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 20px; display: flex; flex-direction: column; gap: 15px; font-size: 0.95rem;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">{% trans "Total Orders:" %}</span>
+                    <strong style="color: white;">{{ total_orders }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">{% trans "Loyalty Points:" %}</span>
+                    <strong class="text-gold">{{ reward_points }} pts</strong>
+                </div>
+            </div>
+            
+            <div style="margin-top: 30px;">
+                <a href="{% url 'customer:profile' %}" class="btn-secondary" style="width: 100%; font-size: 0.9rem; padding: 10px;">{% trans "Edit Profile" %}</a>
+            </div>
+        </div>
+
+        <!-- Orders Lists -->
+        <div>
+
+            <!-- Tabs -->
+            <div style="display: flex; gap: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px;">
+                <a href="?tab=active" class="tab-link {% if tab != 'past' %}active{% endif %}" style="padding-bottom: 10px; color: {% if tab != 'past' %}var(--accent-gold){% else %}var(--text-muted){% endif %}; font-weight: bold; text-decoration: none; border-bottom: {% if tab != 'past' %}2px solid var(--accent-gold){% else %}none{% endif %};">{% trans "Active Projects" %}</a>
+                <a href="?tab=past" class="tab-link {% if tab == 'past' %}active{% endif %}" style="padding-bottom: 10px; color: {% if tab == 'past' %}var(--accent-gold){% else %}var(--text-muted){% endif %}; font-weight: bold; text-decoration: none; border-bottom: {% if tab == 'past' %}2px solid var(--accent-gold){% else %}none{% endif %};">{% trans "Past Orders" %}</a>
+            </div>
+
+            <!-- Active Orders -->
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; color: var(--accent-gold);"><i class="fa fa-spinner" style="margin-right: 10px;"></i>{% trans "Active Orders" %}</h3>
+            <div style="display: flex; flex-direction: column; gap: 20px; margin-bottom: 50px;">
+                {% for order in active_orders %}
+                <div class="glass-card" style="padding: 20px; border-left: 4px solid var(--accent-rose);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; margin-bottom: 15px;">
+                        <div>
+                            <span style="font-weight: bold; font-size: 1.1rem; color: var(--accent-gold-light);">{% trans "Order #" %}{{ order.id }}</span>
+                            <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 15px;">{% trans "Placed:" %} {{ order.created_at|date:"M d, Y" }}</span>
+                        </div>
+                        <span style="background-color: rgba(255,117,151,0.15); color: var(--accent-rose); font-size: 0.85rem; padding: 4px 12px; border-radius: 20px; font-weight: bold;">{% trans order.status %}</span>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <p style="font-size: 0.95rem;"><strong>{% trans "Est. Delivery:" %}</strong> <span class="text-gold">{{ order.estimated_delivery|date:"M d, Y"|default:"3-5 Business Days" }}</span></p>
+                            <p style="font-size: 0.95rem; margin-top: 5px;"><strong>{% trans "Total Paid:" %}</strong> ₹{{ order.total_price }}</p>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <a href="{% url 'customer:order_tracking' order.id %}" class="btn-primary" style="padding: 8px 18px; font-size: 0.85rem;"><i class="fa fa-magnifying-glass-location" style="margin-right: 6px;"></i>{% trans "Track Order" %}</a>
+                            {% if order.status == 'Order Confirmed' or order.status == 'Customization Started' %}
+                                <a href="{% url 'customer:cancel_order' order.id %}" class="btn-secondary" style="padding: 8px 18px; font-size: 0.85rem; border-color: #ff4757; color: #ff4757;" onclick="return confirm('Are you sure you want to cancel this order?')"><i class="fa fa-times" style="margin-right: 6px;"></i>{% trans "Cancel" %}</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card" style="padding: 30px; text-align: center; color: var(--text-muted);">
+                    <p>{% trans "No active orders at the moment. Need a customized gift?" %}</p>
+                    <a href="{% url 'customer:shop' %}" class="btn-primary" style="margin-top: 15px; padding: 8px 18px; font-size: 0.85rem;">{% trans "Browse Custom Collection" %}</a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Past Orders -->
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; color: var(--accent-gold);"><i class="fa fa-history" style="margin-right: 10px;"></i>{% trans "Previous Orders" %}</h3>
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                {% for order in past_orders %}
+                <div class="glass-card" style="padding: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; margin-bottom: 15px;">
+                        <div>
+                            <span style="font-weight: bold; font-size: 1.1rem; color: white;">{% trans "Order #" %}{{ order.id }}</span>
+                            <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 15px;">{% trans "Date:" %} {{ order.created_at|date:"M d, Y" }}</span>
+                        </div>
+                        <span style="background-color: rgba(46, 213, 115, 0.15); color: #2ed573; font-size: 0.85rem; padding: 4px 12px; border-radius: 20px; font-weight: bold;"><i class="fa fa-circle-check" style="margin-right: 6px;"></i>{% trans "Delivered" %}</span>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <p style="font-size: 0.95rem;"><strong>{% trans "Total Price:" %}</strong> ₹{{ order.total_price }}</p>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <a href="{% url 'customer:order_tracking' order.id %}" class="btn-secondary" style="padding: 8px 18px; font-size: 0.85rem;">{% trans "View Order details" %}</a>
+                            <button onclick="window.print()" class="btn-secondary" style="padding: 8px 18px; font-size: 0.85rem;"><i class="fa fa-download" style="margin-right: 6px;"></i>{% trans "Invoice" %}</button>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card" style="padding: 30px; text-align: center; color: var(--text-muted);">
+                    <p>{% trans "No past delivered orders found." %}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

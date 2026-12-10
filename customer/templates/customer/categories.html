@@ -1,0 +1,44 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}Gift Categories - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-layer-group" style="margin-right: 15px;"></i>{% trans "Gift Categories" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Select an occasion or specific gift category to view handcrafted product collections." %}</p>
+
+    <!-- Large Category Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px;">
+        {% for cat in categories %}
+        <div class="glass-card" style="padding: 0; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative;">
+            <div style="height: 180px; position: relative; overflow: hidden;">
+                {% if cat.image %}
+                    <img src="/media/{{ cat.image }}" alt="{{ cat.name }}" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85); transition: var(--transition-smooth);" class="cat-card-img">
+                {% else %}
+                    <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #23232c;">
+                        <i class="fa fa-image" style="font-size: 3rem; color: var(--text-muted);"></i>
+                    </div>
+                {% endif %}
+                
+                <!-- Floating icon -->
+                <span style="position: absolute; bottom: 15px; right: 15px; font-size: 2rem; background: rgba(11,12,16,0.85); border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color);">
+                    {{ cat.icon }}
+                </span>
+            </div>
+            
+            <div style="padding: 20px;">
+                <h3 style="font-family: 'Outfit'; font-size: 1.3rem; margin-bottom: 8px;">{{ cat.name }}</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Find the best handcrafted designs customized for {{ cat.name|lower }}.</p>
+                <a href="{% url 'customer:shop' %}?category={{ cat.slug }}" class="btn-secondary" style="width: 100%;">{% trans "Browse Collection" %}</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .cat-card-img:hover {
+        transform: scale(1.05);
+    }
+</style>
+{% endblock %}

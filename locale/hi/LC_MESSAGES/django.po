@@ -1,0 +1,647 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: 1.0\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Your Wishlist is Empty"
+msgstr "Your Wishlist is Empty"
+
+msgid "Help & Settings"
+msgstr "Help & Settings"
+
+msgid "Save products you love to keep an eye on them or customize them later."
+msgstr ""
+"Save products you love to keep an eye on them or customize them later."
+
+msgid "Bestsellers in Gifts"
+msgstr "Bestsellers in Gifts"
+
+msgid "Select your relationship to the recipient."
+msgstr "Select your relationship to the recipient."
+
+msgid "Looks like you haven't added any beautiful gifts to your cart yet."
+msgstr "Looks like you haven't added any beautiful gifts to your cart yet."
+
+msgid "My Account"
+msgstr "My Account"
+
+msgid "Tracking ID"
+msgstr "Tracking ID"
+
+msgid "Customization Details"
+msgstr "Customization Details"
+
+msgid "Customer Login"
+msgstr "Customer Login"
+
+msgid "Wishlist Items"
+msgstr "Wishlist Items"
+
+msgid ""
+"Skip browsing hundreds of items. Answer a few questions and our algorithm "
+"will suggest the perfect handcrafted gift."
+msgstr ""
+"Skip browsing hundreds of items. Answer a few questions and our algorithm "
+"will suggest the perfect handcrafted gift."
+
+msgid "First Name"
+msgstr "First Name"
+
+msgid "Redeem Loyalty Points"
+msgstr "Redeem Loyalty Points"
+
+msgid "Keep shopping for"
+msgstr "Keep shopping for"
+
+msgid "Your Location"
+msgstr "Your Location"
+
+msgid "Deal of the Day"
+msgstr "Deal of the Day"
+
+msgid "No reviews written for this product yet."
+msgstr "No reviews written for this product yet."
+
+msgid "View all categories"
+msgstr "View all categories"
+
+msgid "About this item"
+msgstr "About this item"
+
+msgid "Register Here"
+msgstr "Register Here"
+
+msgid "Go premium today"
+msgstr "Go premium today"
+
+msgid "Shop by Category"
+msgstr "Shop by Category"
+
+msgid "In stock"
+msgstr "In stock"
+
+msgid "Additional Item"
+msgstr "Additional Item"
+
+msgid "Product Details"
+msgstr "Product Details"
+
+msgid ""
+"Find quick answers regarding customization, processing timelines, express "
+"shipping, and payment setups."
+msgstr ""
+"Find quick answers regarding customization, processing timelines, express "
+"shipping, and payment setups."
+
+msgid "No past delivered orders found."
+msgstr "No past delivered orders found."
+
+msgid "Sign Out"
+msgstr "Sign Out"
+
+msgid "Price"
+msgstr "Price"
+
+msgid "Manage your active custom projects and view past purchase receipts."
+msgstr "Manage your active custom projects and view past purchase receipts."
+
+msgid ""
+"Never forget a special day. Save key dates and get reminder suggestions "
+"ahead of time."
+msgstr ""
+"Never forget a special day. Save key dates and get reminder suggestions "
+"ahead of time."
+
+msgid "Full Name"
+msgstr "Full Name"
+
+msgid "Out of Stock"
+msgstr "Out of Stock"
+
+msgid "Date"
+msgstr "Date"
+
+msgid ""
+"Join the Kavs Gift Studio Loyalty Club to earn reward points and track "
+"custom frames."
+msgstr ""
+"Join the Kavs Gift Studio Loyalty Club to earn reward points and track "
+"custom frames."
+
+msgid "Sub Products & Additional Items"
+msgstr "Sub Products & Additional Items"
+
+msgid "Your Name"
+msgstr "Your Name"
+
+msgid "Send Us a Message"
+msgstr "Send Us a Message"
+
+msgid "Products related to this item"
+msgstr "Products related to this item"
+
+msgid "Requested Delivery Date"
+msgstr "Requested Delivery Date"
+
+msgid ""
+"Have questions about design customizations or bulk corporate orders? Get in "
+"touch with our design team."
+msgstr ""
+"Have questions about design customizations or bulk corporate orders? Get in "
+"touch with our design team."
+
+msgid ""
+"Log in to access your orders, wishlist, date reminders, and reward points."
+msgstr ""
+"Log in to access your orders, wishlist, date reminders, and reward points."
+
+msgid "Courier Partner"
+msgstr "Courier Partner"
+
+msgid "Add"
+msgstr "Add"
+
+msgid "Standard Item"
+msgstr "Standard Item"
+
+msgid "Username"
+msgstr "Username"
+
+msgid "Store Location & Route"
+msgstr "Store Location & Route"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Kavs Gift Studio"
+msgstr "Kavs Gift Studio"
+
+msgid ""
+"Earn points as you gift memories, and redeem them for flat cash discounts on"
+" checkout orders."
+msgstr ""
+"Earn points as you gift memories, and redeem them for flat cash discounts on"
+" checkout orders."
+
+msgid "Optional. Leave blank for standard dispatch."
+msgstr "Optional. Leave blank for standard dispatch."
+
+msgid "No Notifications"
+msgstr "No Notifications"
+
+msgid "Deliver to Customer"
+msgstr "Deliver to Customer"
+
+msgid "Shipping Details"
+msgstr "Shipping Details"
+
+msgid "Home"
+msgstr "Home"
+
+msgid "Your Cart is Empty"
+msgstr "Your Cart is Empty"
+
+msgid "Select themes to customize recommendation keywords."
+msgstr "Select themes to customize recommendation keywords."
+
+msgid ""
+"We will notify you here when your custom gifts enter printing, packaging, or"
+" shipping stages."
+msgstr ""
+"We will notify you here when your custom gifts enter printing, packaging, or"
+" shipping stages."
+
+msgid "Log In Here"
+msgstr "Log In Here"
+
+msgid "Sign In"
+msgstr "Sign In"
+
+msgid ""
+"Select an occasion or specific gift category to view handcrafted product "
+"collections."
+msgstr ""
+"Select an occasion or specific gift category to view handcrafted product "
+"collections."
+
+msgid "Last Name"
+msgstr "Last Name"
+
+msgid "Pending Orders"
+msgstr "Pending Orders"
+
+msgid "Explore Bestsellers"
+msgstr "Explore Bestsellers"
+
+msgid "Recommended For You"
+msgstr "Recommended For You"
+
+msgid "Shop Gift Now"
+msgstr "Shop Gift Now"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Inclusive of all taxes"
+msgstr "Inclusive of all taxes"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "View Picture"
+msgstr "View Picture"
+
+msgid "Profile Picture"
+msgstr "Profile Picture"
+
+msgid "FREE delivery"
+msgstr "FREE delivery"
+
+msgid "View All Products"
+msgstr "View All Products"
+
+msgid "Gift Message Card"
+msgstr "Gift Message Card"
+
+msgid "Explore All Products"
+msgstr "Explore All Products"
+
+msgid "Write a customer review"
+msgstr "Write a customer review"
+
+msgid "Edit Profile"
+msgstr "Edit Profile"
+
+msgid ""
+"This product currently has no specific variations or options to choose from."
+msgstr ""
+"This product currently has no specific variations or options to choose from."
+
+msgid "No exact recommendations found. Try adjusting your preferences!"
+msgstr "No exact recommendations found. Try adjusting your preferences!"
+
+msgid "Recipient Name"
+msgstr "Recipient Name"
+
+msgid "Fulfillment Timeline"
+msgstr "Fulfillment Timeline"
+
+msgid "Buy Now"
+msgstr "Buy Now"
+
+msgid "Items Summary"
+msgstr "Items Summary"
+
+msgid "Customer Service"
+msgstr "Customer Service"
+
+msgid "Browse Collection"
+msgstr "Browse Collection"
+
+msgid "Create Account"
+msgstr "Create Account"
+
+msgid "Add to Cart"
+msgstr "Add to Cart"
+
+msgid "KAVS GIFT STUDIO"
+msgstr "KAVS GIFT STUDIO"
+
+msgid "Phone Number"
+msgstr "Phone Number"
+
+msgid "Start Shopping"
+msgstr "Start Shopping"
+
+msgid "Have a coupon code?"
+msgstr "Have a coupon code?"
+
+msgid "Explore Shop Collection"
+msgstr "Explore Shop Collection"
+
+msgid "Back"
+msgstr "Back"
+
+msgid "Delivery Address"
+msgstr "Delivery Address"
+
+msgid "Browse Custom Collection"
+msgstr "Browse Custom Collection"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "No additional options selected."
+msgstr "No additional options selected."
+
+msgid "Action"
+msgstr "Action"
+
+msgid "Saved Shipping Address"
+msgstr "Saved Shipping Address"
+
+msgid "Check the current fulfillment and shipment stage of your order."
+msgstr "Check the current fulfillment and shipment stage of your order."
+
+msgid "Included"
+msgstr "Included"
+
+msgid "Customer Reviews"
+msgstr "Customer Reviews"
+
+msgid ""
+"Your saved customized templates and gifts. Add them to your cart to "
+"checkout."
+msgstr ""
+"Your saved customized templates and gifts. Add them to your cart to "
+"checkout."
+
+msgid "Try searching for something else."
+msgstr "Try searching for something else."
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Filter by pricing ranges."
+msgstr "Filter by pricing ranges."
+
+msgid "Total Orders"
+msgstr "Total Orders"
+
+msgid "Joined Kavs Studio"
+msgstr "Joined Kavs Studio"
+
+msgid "Delivery Details"
+msgstr "Delivery Details"
+
+msgid "Email Address"
+msgstr "Email Address"
+
+msgid "Occasion"
+msgstr "Occasion"
+
+msgid "Select the celebration event."
+msgstr "Select the celebration event."
+
+msgid "Select your preferred variation below."
+msgstr "Select your preferred variation below."
+
+msgid "No Options Available"
+msgstr "No Options Available"
+
+msgid "items"
+msgstr "items"
+
+msgid "Studio Headquarters"
+msgstr "Studio Headquarters"
+
+msgid "Order Number"
+msgstr "Order Number"
+
+msgid "Gift Customization Workbench"
+msgstr "Gift Customization Workbench"
+
+msgid "Available Options"
+msgstr "Available Options"
+
+msgid "Reward Points"
+msgstr "Reward Points"
+
+msgid "Addition options"
+msgstr "Addition options"
+
+msgid "Deal for you"
+msgstr "Deal for you"
+
+msgid "No reminders set. Save dates for your friends and parents!"
+msgstr "No reminders set. Save dates for your friends and parents!"
+
+msgid "Back to Shop"
+msgstr "Back to Shop"
+
+msgid ""
+"Manage your settings, billing profile, addresses, and view your loyalty club"
+" status."
+msgstr ""
+"Manage your settings, billing profile, addresses, and view your loyalty club"
+" status."
+
+msgid "No FAQs registered yet. Contact support if you have custom queries!"
+msgstr "No FAQs registered yet. Contact support if you have custom queries!"
+
+msgid "Verified Purchase"
+msgstr "Verified Purchase"
+
+msgid "Browse All Gifts"
+msgstr "Browse All Gifts"
+
+msgid "Relationship"
+msgstr "Relationship"
+
+msgid "Confirm Password"
+msgstr "Confirm Password"
+
+msgid "No active orders at the moment. Need a customized gift?"
+msgstr "No active orders at the moment. Need a customized gift?"
+
+msgid "Your Account"
+msgstr "Your Account"
+
+msgid "Apply"
+msgstr "Apply"
+
+msgid "View Order details"
+msgstr "View Order details"
+
+msgid "Quantity"
+msgstr "Quantity"
+
+msgid "Order Summary"
+msgstr "Order Summary"
+
+msgid "Hello, sign in"
+msgstr "Hello, sign in"
+
+msgid "Shop the collection"
+msgstr "Shop the collection"
+
+msgid "No gifts found matching your criteria."
+msgstr "No gifts found matching your criteria."
+
+msgid "Payment Method"
+msgstr "Payment Method"
+
+msgid "New Arrivals"
+msgstr "New Arrivals"
+
+msgid "Personalize & Buy"
+msgstr "Personalize & Buy"
+
+msgid "Items Ordered"
+msgstr "Items Ordered"
+
+msgid "Cart"
+msgstr "Cart"
+
+msgid "Points to Redeem:"
+msgstr "Points to Redeem:"
+
+msgid "for better gifting"
+msgstr "for better gifting"
+
+msgid "& Orders"
+msgstr "& Orders"
+
+msgid "All-new Custom Boxes"
+msgstr "All-new Custom Boxes"
+
+msgid "You have"
+msgstr "You have"
+
+msgid "Deliver to"
+msgstr "Deliver to"
+
+msgid "Loyalty Points:"
+msgstr "Loyalty Points:"
+
+msgid "points"
+msgstr "points"
+
+msgid "See more"
+msgstr "See more"
+
+msgid "My Orders"
+msgstr "My Orders"
+
+msgid "Customizations:"
+msgstr "Customizations:"
+
+msgid "Shop All"
+msgstr "Shop All"
+
+msgid "Name:"
+msgstr "Name:"
+
+msgid "Wishlist"
+msgstr "Wishlist"
+
+msgid "Total Orders:"
+msgstr "Total Orders:"
+
+msgid "discount"
+msgstr "discount"
+
+msgid "Bestsellers"
+msgstr "Bestsellers"
+
+msgid "Rate: 10 points = ₹5 discount. You can redeem up to"
+msgstr "Rate: 10 points = ₹5 discount. You can redeem up to"
+
+msgid "Premium Gift Wrap (+₹50)"
+msgstr "Premium Gift Wrap (+₹50)"
+
+msgid "Delivered"
+msgstr "Delivered"
+
+msgid "Trending Now"
+msgstr "Trending Now"
+
+msgid "Message:"
+msgstr "Message:"
+
+msgid "Total Paid:"
+msgstr "Total Paid:"
+
+msgid "Font:"
+msgstr "Font:"
+
+msgid "Included in:"
+msgstr "Included in:"
+
+msgid "Order #"
+msgstr "Order #"
+
+msgid "Active Projects"
+msgstr "Active Projects"
+
+msgid "All"
+msgstr "All"
+
+msgid "Est. Delivery:"
+msgstr "Est. Delivery:"
+
+msgid "Shop now"
+msgstr "Shop now"
+
+msgid "Track Order"
+msgstr "Track Order"
+
+msgid "Active Orders"
+msgstr "Active Orders"
+
+msgid "Build A Box"
+msgstr "Build A Box"
+
+msgid "Smarter insights"
+msgstr "Smarter insights"
+
+msgid "Added Extras:"
+msgstr "Added Extras:"
+
+msgid "reward points available."
+msgstr "reward points available."
+
+msgid "Start building your perfect gift here"
+msgstr "Start building your perfect gift here"
+
+msgid "Color:"
+msgstr "Color:"
+
+msgid "Date:"
+msgstr "Date:"
+
+msgid "Past Orders"
+msgstr "Past Orders"
+
+msgid "Previous Orders"
+msgstr "Previous Orders"
+
+msgid "Write a short lovely message to print on the card..."
+msgstr "Write a short lovely message to print on the card..."
+
+msgid "Min. 50% off"
+msgstr "Min. 50% off"
+
+msgid "Total Price:"
+msgstr "Total Price:"
+
+msgid "Select location"
+msgstr "Select location"
+
+msgid "Returns"
+msgstr "Returns"
+
+msgid "Listen to your loved ones"
+msgstr "Listen to your loved ones"
+
+msgid "Placed:"
+msgstr "Placed:"
+
+msgid "Invoice"
+msgstr "Invoice"
+
+msgid "Cancel"
+msgstr "Cancel"
+
+msgid "Welcome,"
+msgstr "Welcome,"
+
+msgid "Current photo:"
+msgstr "Current photo:"
+
+msgid "Save Changes"
+msgstr "Save Changes"

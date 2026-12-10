@@ -1,0 +1,125 @@
+{% extends 'manager/base.html' %}
+{% block title %}Orders – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}🛒 Orders Management{% endblock %}
+
+{% block content %}
+<style>
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(2px);
+  }
+</style>
+
+<!-- Status Filter Tabs -->
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+  <a href="{% url 'manager:orders' %}"
+     class="btn {% if not selected_status %}btn-primary{% else %}btn-outline btn-outline-purple{% endif %}">
+    All
+  </a>
+  {% for sc in status_choices %}
+  <a href="?status={{ sc|urlencode }}"
+     class="btn {% if selected_status == sc %}btn-primary{% else %}btn-outline btn-outline-purple{% endif %} btn-sm">
+    {{ sc }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">Orders — {% if selected_status %}{{ selected_status }}{% else %}All{% endif %} ({{ orders.count }})</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="mgr-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>Customer</th><th>Phone</th><th>Items</th>
+          <th>Amount</th><th>Payment</th><th>Status</th><th>Date</th><th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td><strong>#{{ order.id }}</strong></td>
+          <td>
+            <div style="font-weight:600;">{{ order.full_name }}</div>
+            <div style="font-size:.75rem;color:var(--text-muted);">{{ order.user.email|default:'' }}</div>
+          </td>
+          <td style="font-size:.85rem;">{{ order.phone }}</td>
+          <td>
+            <button class="btn btn-sm btn-outline btn-outline-purple" onclick="document.getElementById('dialog_{{ order.id }}').showModal()" style="font-size:0.75rem; padding: 4px 8px; border-radius:4px; cursor:pointer;">
+              <i class="fa fa-eye"></i> View
+            </button>
+            <dialog id="dialog_{{ order.id }}" style="border:none; border-radius:12px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.2); min-width:320px; max-width:500px; margin: 20px 20px auto auto;">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eaeaea; padding-bottom:12px; margin-bottom:16px;">
+                <h3 style="margin:0; color:#4a4a4a; font-size:1.15rem; font-weight:700;"><i class="fa fa-box"></i> Order #{{ order.id }} Items</h3>
+                <button onclick="document.getElementById('dialog_{{ order.id }}').close()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#999; padding:0; line-height:1;">&times;</button>
+              </div>
+              <div style="max-height:60vh; overflow-y:auto; padding-right:8px;">
+                {% for item in order.items.all %}
+                  <div style="margin-bottom:16px; padding-bottom:16px; border-bottom:1px dashed #eaeaea;">
+                    <div style="font-weight:600; font-size:0.95rem; color:#2c3e50;">
+                      {% if item.subproduct %}{{ item.subproduct.name }}{% else %}{{ item.product.name }}{% endif %}
+                      <span style="float:right; background:#f0f4f8; color:#4a5568; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:700;">Qty: {{ item.quantity }}</span>
+                    </div>
+                    {% if item.variant %}
+                      <div style="font-size:0.8rem; color:#718096; margin-top:6px;"><strong>Variant:</strong> {{ item.variant }}</div>
+                    {% endif %}
+                    {% if item.custom_name or item.custom_message or item.custom_font or item.custom_color %}
+                      <div style="font-size:0.8rem; background:#f7fafc; padding:10px; border-radius:6px; margin-top:8px; color:#4a5568; border:1px solid #edf2f7;">
+                        {% if item.custom_name %}<div style="margin-bottom:4px;"><strong>Name:</strong> {{ item.custom_name }}</div>{% endif %}
+                        {% if item.custom_message %}<div style="margin-bottom:4px;"><strong>Message:</strong> {{ item.custom_message }}</div>{% endif %}
+                        {% if item.custom_font %}<div style="margin-bottom:4px;"><strong>Font:</strong> {{ item.custom_font }}</div>{% endif %}
+                        {% if item.custom_color %}<div><strong>Color:</strong> {{ item.custom_color }}</div>{% endif %}
+                      </div>
+                    {% endif %}
+                    {% if item.custom_image %}
+                      <div style="margin-top:8px;">
+                        <a href="{{ item.custom_image.url }}" target="_blank" style="font-size:0.8rem; color:#3182ce; text-decoration:none; display:inline-block; padding:4px 8px; background:#ebf8ff; border-radius:4px; font-weight:600;">
+                          <i class="fa fa-image"></i> View Custom Image
+                        </a>
+                      </div>
+                    {% endif %}
+                  </div>
+                {% empty %}
+                  <div style="color:#a0aec0; font-size:0.9rem; text-align:center; padding:20px 0;">
+                    <i class="fa fa-inbox" style="font-size:2rem; margin-bottom:10px; color:#cbd5e0; display:block;"></i>
+                    No items found.
+                  </div>
+                {% endfor %}
+              </div>
+            </dialog>
+          </td>
+          <td><strong>₹{{ order.total_price|floatformat:0 }}</strong></td>
+          <td><span class="badge badge-info">{{ order.payment_method }}</span></td>
+          <td>
+            {% if order.status == 'Delivered' %}
+              <span class="badge badge-success">{{ order.status }}</span>
+            {% elif order.status == 'Shipped' or order.status == 'Out for Delivery' %}
+              <span class="badge badge-info">{{ order.status }}</span>
+            {% elif order.status == 'Order Confirmed' %}
+              <span class="badge badge-warning">Pending</span>
+            {% else %}
+              <span class="badge badge-purple">{{ order.status }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.8rem;color:var(--text-muted);">{{ order.created_at|date:"d M Y" }}</td>
+          <td>
+            <form action="{% url 'manager:order_update_status' order.id %}" method="POST" style="display:flex;gap:4px;">
+              {% csrf_token %}
+              <select name="status" class="form-control" style="padding:4px 6px;font-size:.75rem;height:32px;min-width:140px;">
+                {% for sc in status_choices %}
+                  <option value="{{ sc }}" {% if sc == order.status %}selected{% endif %}>{{ sc }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-warning">✓</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted);">No orders found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

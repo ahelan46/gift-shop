@@ -1,0 +1,203 @@
+{% extends 'manager/base.html' %}
+{% block title %}Inventory – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}📦 Inventory Management{% endblock %}
+
+{% block content %}
+
+<!-- Alert Summary -->
+{% with critical=0 warning=0 %}
+<div style="display:flex;gap:16px;margin-bottom:20px;">
+  <div class="kpi-card" style="--accent-color:#EF4444;flex:1;">
+    <div class="kpi-icon" style="background:#FEE2E2;">⛔</div>
+    <div>
+      <div class="kpi-label">Critical (≤2)</div>
+      <div class="kpi-value">{{ products|dictsort:"stock"|length }}</div>
+    </div>
+  </div>
+  <div class="kpi-card" style="--accent-color:#F59E0B;flex:1;">
+    <div class="kpi-icon" style="background:#FEF3C7;">⚠️</div>
+    <div>
+      <div class="kpi-label">Low Stock (≤{{ LOW_STOCK_THRESHOLD }})</div>
+      <div class="kpi-value">{{ products.count }}</div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">All Products – Stock Levels</span>
+    <span class="badge badge-warning">⚠ Sorted by lowest stock first</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="mgr-table">
+      <thead>
+        <tr>
+          <th>Product</th><th>Category</th><th>Price</th>
+          <th>Current Stock</th><th>Stock Level</th><th>Update Stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr {% if p.stock <= 2 %}class="stock-low"{% elif p.stock <= LOW_STOCK_THRESHOLD %}class="stock-warn"{% endif %}>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if p.image_1 %}
+              <img src="{{ p.image_1.url }}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
+              {% endif %}
+              <strong>{{ p.name }}</strong>
+            </div>
+          </td>
+          <td><span class="badge badge-purple">{{ p.category.name }}</span></td>
+          <td>₹{{ p.final_price }}</td>
+          <td>
+            <strong style="font-size:1.1rem;{% if p.stock <= 2 %}color:#EF4444;{% elif p.stock <= 5 %}color:#F59E0B;{% else %}color:#10B981;{% endif %}">
+              {{ p.stock }}
+            </strong>
+            {% if p.stock <= 2 %}<span style="margin-left:6px;">⛔</span>
+            {% elif p.stock <= 5 %}<span style="margin-left:6px;">⚠️</span>
+            {% else %}<span style="margin-left:6px;">✅</span>{% endif %}
+          </td>
+          <td style="min-width:140px;">
+            <div class="stock-bar">
+              <div class="stock-fill" style="width:{% widthratio p.stock 100 100 %}%;
+                max-width:100%;
+                background:{% if p.stock <= 2 %}#EF4444{% elif p.stock <= 5 %}#F59E0B{% else %}#10B981{% endif %};">
+              </div>
+            </div>
+          </td>
+          <td>
+            <form action="{% url 'manager:inventory_update_stock' p.id %}" method="POST" style="display:flex;gap:6px;">
+              {% csrf_token %}
+              <input type="number" name="stock" value="{{ p.stock }}" min="0" max="9999"
+                class="form-control" style="width:80px;padding:4px 8px;font-size:.85rem;">
+              <button type="submit" class="btn btn-sm btn-success">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Sub Products (Options) Table -->
+<div class="panel" style="margin-top: 30px;">
+  <div class="panel-header">
+    <span class="panel-title">Sub Products (Options) – Stock Levels</span>
+    <span class="badge badge-warning">⚠ Sorted by lowest stock first</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="mgr-table">
+      <thead>
+        <tr>
+          <th>Sub Product</th><th>Parent Product</th><th>Price</th>
+          <th>Current Stock</th><th>Stock Level</th><th>Update Stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sp in sub_products %}
+        <tr {% if sp.stock <= 2 %}class="stock-low"{% elif sp.stock <= LOW_STOCK_THRESHOLD %}class="stock-warn"{% endif %}>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if sp.image %}
+              <img src="{{ sp.image.url }}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
+              {% endif %}
+              <strong>{{ sp.name }}</strong>
+            </div>
+          </td>
+          <td><span class="badge badge-purple">{{ sp.product.name }}</span></td>
+          <td>₹{% if sp.discount_price %}{{ sp.discount_price }}{% else %}{{ sp.price }}{% endif %}</td>
+          <td>
+            <strong style="font-size:1.1rem;{% if sp.stock <= 2 %}color:#EF4444;{% elif sp.stock <= 5 %}color:#F59E0B;{% else %}color:#10B981;{% endif %}">
+              {{ sp.stock }}
+            </strong>
+            {% if sp.stock <= 2 %}<span style="margin-left:6px;">⛔</span>
+            {% elif sp.stock <= 5 %}<span style="margin-left:6px;">⚠️</span>
+            {% else %}<span style="margin-left:6px;">✅</span>{% endif %}
+          </td>
+          <td style="min-width:140px;">
+            <div class="stock-bar">
+              <div class="stock-fill" style="width:{% widthratio sp.stock 100 100 %}%;
+                max-width:100%;
+                background:{% if sp.stock <= 2 %}#EF4444{% elif sp.stock <= 5 %}#F59E0B{% else %}#10B981{% endif %};">
+              </div>
+            </div>
+          </td>
+          <td>
+            <form action="{% url 'manager:inventory_update_subproduct_stock' sp.id %}" method="POST" style="display:flex;gap:6px;">
+              {% csrf_token %}
+              <input type="number" name="stock" value="{{ sp.stock }}" min="0" max="9999"
+                class="form-control" style="width:80px;padding:4px 8px;font-size:.85rem;">
+              <button type="submit" class="btn btn-sm btn-success">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">No sub products found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Additional Items Table -->
+<div class="panel" style="margin-top: 30px;">
+  <div class="panel-header">
+    <span class="panel-title">Additional Items – Stock Levels</span>
+    <span class="badge badge-warning">⚠ Sorted by lowest stock first</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="mgr-table">
+      <thead>
+        <tr>
+          <th>Item</th><th>Category</th><th>Cost Price</th>
+          <th>Current Stock</th><th>Stock Level</th><th>Update Stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr {% if item.stock <= 2 %}class="stock-low"{% elif item.stock <= LOW_STOCK_THRESHOLD %}class="stock-warn"{% endif %}>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if item.image %}
+              <img src="{{ item.image.url }}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
+              {% endif %}
+              <strong>{{ item.name }}</strong>
+            </div>
+          </td>
+          <td>{% if item.category %}<span class="badge badge-purple">{{ item.category.name }}</span>{% else %}<span class="badge badge-secondary">General</span>{% endif %}</td>
+          <td>₹{{ item.cost_price }}</td>
+          <td>
+            <strong style="font-size:1.1rem;{% if item.stock <= 2 %}color:#EF4444;{% elif item.stock <= 5 %}color:#F59E0B;{% else %}color:#10B981;{% endif %}">
+              {{ item.stock }}
+            </strong>
+            {% if item.stock <= 2 %}<span style="margin-left:6px;">⛔</span>
+            {% elif item.stock <= 5 %}<span style="margin-left:6px;">⚠️</span>
+            {% else %}<span style="margin-left:6px;">✅</span>{% endif %}
+          </td>
+          <td style="min-width:140px;">
+            <div class="stock-bar">
+              <div class="stock-fill" style="width:{% widthratio item.stock 100 100 %}%;
+                max-width:100%;
+                background:{% if item.stock <= 2 %}#EF4444{% elif item.stock <= 5 %}#F59E0B{% else %}#10B981{% endif %};">
+              </div>
+            </div>
+          </td>
+          <td>
+            <form action="{% url 'manager:inventory_update_item_stock' item.id %}" method="POST" style="display:flex;gap:6px;">
+              {% csrf_token %}
+              <input type="number" name="stock" value="{{ item.stock }}" min="0" max="9999"
+                class="form-control" style="width:80px;padding:4px 8px;font-size:.85rem;">
+              <button type="submit" class="btn btn-sm btn-success">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">No additional items found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

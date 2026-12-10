@@ -1,0 +1,66 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}FAQ - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-circle-question" style="margin-right: 15px;"></i>{% trans "Frequently Asked Questions" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Find quick answers regarding customization, processing timelines, express shipping, and payment setups." %}</p>
+
+    <div class="glass-card" style="padding: 30px;">
+        {% for faq in faqs %}
+        <div class="faq-item" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding: 20px 0;">
+            <div class="faq-question" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+                <span style="font-weight: 600; font-size: 1.1rem; color: #ffffff;">{{ faq.question }}</span>
+                <i class="fa fa-plus" style="font-size: 0.9rem; color: var(--accent-gold); transition: transform 0.3s ease;"></i>
+            </div>
+            <div class="faq-answer" style="display: none; margin-top: 12px; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; animation: slideDown 0.3s ease;">
+                {{ faq.answer }}
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 40px 0;">
+            <p style="color: var(--text-muted);">{% trans "No FAQs registered yet. Contact support if you have custom queries!" %}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const questions = document.querySelectorAll('.faq-question');
+        questions.forEach(q => {
+            q.addEventListener('click', function() {
+                const item = this.parentElement;
+                const answer = this.nextElementSibling;
+                const icon = this.querySelector('i');
+                
+                // Toggle display of the clicked answer
+                if (answer.style.display === 'block') {
+                    answer.style.display = 'none';
+                    icon.style.transform = 'rotate(0deg)';
+                    icon.className = 'fa fa-plus';
+                } else {
+                    // Close others
+                    document.querySelectorAll('.faq-answer').forEach(a => a.style.display = 'none');
+                    document.querySelectorAll('.faq-question i').forEach(i => {
+                        i.style.transform = 'rotate(0deg)';
+                        i.className = 'fa fa-plus';
+                    });
+
+                    answer.style.display = 'block';
+                    icon.style.transform = 'rotate(45deg)';
+                    icon.className = 'fa fa-plus'; // Or close icon
+                }
+            });
+        });
+    });
+</script>
+
+<style>
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %}

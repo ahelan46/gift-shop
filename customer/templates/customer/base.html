@@ -1,0 +1,267 @@
+{% load i18n %}
+{% load static i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Kavs Gift Studio - Custom & Personalized Gifts{% endblock %}</title>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'customer/css/styles.css' %}?v=7">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Playfair Display & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body style="font-family: 'Outfit', sans-serif;">
+
+
+    <!-- Django Messages Toast Alerts -->
+    {% if messages %}
+    <div class="django-messages" id="toastContainer">
+        {% for message in messages %}
+        <div class="alert-msg {{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Luxury Boutique Top Header -->
+    <header id="kavs-header">
+        <!-- Top Brand & Utility Tier -->
+        <div class="kavs-header-top">
+            <!-- Left: Menu Drawer Trigger -->
+            <div class="kavs-header-left">
+                <button type="button" id="amz-sidebar-open" class="kavs-menu-btn" aria-label="Open customer menu">
+                    <i class="fa-solid fa-bars"></i>
+                    <span>{% trans "Menu" %}</span>
+                </button>
+            </div>
+
+            <!-- Center: Brand Wordmark -->
+            <div class="kavs-header-center">
+                <a href="{% url 'customer:home' %}" class="kavs-brand-logo">{% trans "KAVS GIFT STUDIO" %}</a>
+            </div>
+
+            <!-- Right: Minimalist Search & Customer Actions -->
+            <div class="kavs-header-right">
+                <form action="{% url 'customer:shop' %}" method="GET" class="kavs-search-form" role="search">
+                    <input type="text" name="q" class="kavs-search-input" placeholder="{% trans 'Search...' %}" value="{{ query|default:'' }}" aria-label="{% trans 'Search gifts' %}">
+                    <button type="submit" class="kavs-search-btn" aria-label="{% trans 'Submit search' %}">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </form>
+
+                <div class="kavs-utility-actions">
+                    <!-- Account / Dashboard Dropdown -->
+                    <div class="kavs-account-wrap">
+                        {% if request.user.is_authenticated %}
+                        <a href="{% url 'customer:profile' %}" class="kavs-icon-link" title="{% trans 'My Dashboard' %}">
+                            <i class="fa-regular fa-user"></i>
+                            <span class="kavs-icon-text">{{ request.user.username|truncatechars:12 }}</span>
+                        </a>
+                        <div class="kavs-account-dropdown">
+                            <div class="kavs-dropdown-head">
+                                <span class="kavs-dropdown-greeting">{% trans "Welcome back," %}</span>
+                                <strong>{{ request.user.username }}</strong>
+                            </div>
+                            <a href="{% url 'customer:profile' %}"><i class="fa-regular fa-id-badge"></i> {% trans "My Dashboard" %}</a>
+                            <a href="{% url 'customer:my_orders' %}"><i class="fa-solid fa-box"></i> {% trans "My Orders" %}</a>
+                            <a href="{% url 'customer:reminders' %}"><i class="fa-regular fa-calendar"></i> {% trans "Date Reminders" %}</a>
+                            <a href="{% url 'customer:notifications' %}"><i class="fa-regular fa-bell"></i> {% trans "Notifications" %}</a>
+                            <div class="kavs-dropdown-divider"></div>
+                            <a href="{% url 'customer:logout' %}" class="kavs-dropdown-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> {% trans "Sign Out" %}</a>
+                        </div>
+                        {% else %}
+                        <a href="{% url 'customer:login' %}" class="kavs-icon-link" title="{% trans 'Sign In' %}">
+                            <i class="fa-regular fa-user"></i>
+                            <span class="kavs-icon-text">{% trans "Sign In" %}</span>
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Wishlist -->
+                    <a href="{% url 'customer:wishlist' %}" class="kavs-icon-link" title="{% trans 'Wishlist' %}">
+                        <i class="fa-regular fa-heart"></i>
+                    </a>
+
+                    <!-- Cart -->
+                    <a href="{% url 'customer:cart' %}" class="kavs-icon-link kavs-cart-link" title="{% trans 'Shopping Bag' %}">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                        <span class="kavs-cart-badge">{% if cart_count %}{{ cart_count }}{% else %}0{% endif %}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Centered Navigation Tier -->
+        <nav class="kavs-header-nav" aria-label="{% trans 'Primary Navigation' %}">
+            <a href="{% url 'customer:home' %}" class="kavs-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">{% trans "HOME" %}</a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:shop' %}" class="kavs-nav-link {% if request.resolver_match.url_name == 'shop' and not request.GET.q and not request.GET.category and not request.GET.bestseller and not request.GET.customizable %}active{% endif %}">{% trans "SHOP ALL" %}</a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:shop' %}?q=hamper" class="kavs-nav-link {% if request.GET.q == 'hamper' %}active{% endif %}">{% trans "HAMPERS" %}</a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:shop' %}?category=bouquets" class="kavs-nav-link {% if request.GET.category == 'bouquets' %}active{% endif %}">{% trans "BOUQUETS" %}</a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:shop' %}?bestseller=true" class="kavs-nav-link {% if request.GET.bestseller == 'true' %}active{% endif %}">{% trans "BESTSELLERS" %}</a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:shop' %}?customizable=yes" class="kavs-nav-link kavs-nav-highlight {% if request.GET.customizable == 'yes' %}active{% endif %}">
+                <i class="fa-solid fa-box-open"></i> {% trans "BUILD YOUR OWN BOX" %}
+            </a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:ai_gift_finder' %}" class="kavs-nav-link kavs-nav-highlight {% if request.resolver_match.url_name == 'ai_gift_finder' %}active{% endif %}">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> {% trans "GIFT FINDER" %}
+            </a>
+            <span class="kavs-nav-divider" aria-hidden="true"></span>
+
+            <a href="{% url 'customer:contact' %}" class="kavs-nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">{% trans "ABOUT US" %}</a>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main style="min-height: calc(100vh - 400px);">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+
+
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/919876543210?text=Hi%20Kavs%20Gift%20Studio,%20I'd%20like%20to%20inquire%20about%20a%20customized%20gift!" class="whatsapp-float" target="_blank" title="Chat on WhatsApp">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <!-- Customer Menu Drawer Overlay -->
+    <div id="amz-sidebar-overlay" class="amz-sidebar-overlay"></div>
+    
+    <!-- Customer Menu Drawer -->
+    <div id="amz-sidebar" class="amz-sidebar">
+        <div class="amz-sidebar-header">
+            {% if request.user.is_authenticated %}
+                <i class="fa fa-user-circle"></i> {% trans "Hello," %} {{ request.user.username }}
+            {% else %}
+                <i class="fa fa-user-circle"></i> {% trans "Hello, sign in" %}
+            {% endif %}
+            <button id="amz-sidebar-close" class="amz-sidebar-close" aria-label="{% trans 'Close menu' %}"><i class="fa fa-times"></i></button>
+        </div>
+        
+        <div class="amz-sidebar-content">
+            <!-- Section 1 -->
+            <div class="amz-sidebar-section">
+                <div class="amz-sidebar-title">{% trans "Shop Collections" %}</div>
+                <a href="{% url 'customer:home' %}" class="amz-sidebar-item"><i class="fa fa-home"></i>{% trans "Home" %}</a>
+                <a href="{% url 'customer:shop' %}" class="amz-sidebar-item"><i class="fa fa-gift"></i>{% trans "Shop All" %}</a>
+                <a href="{% url 'customer:shop' %}?q=hamper" class="amz-sidebar-item"><i class="fa fa-basket-shopping"></i>{% trans "Hampers" %}</a>
+                <a href="{% url 'customer:shop' %}?category=bouquets" class="amz-sidebar-item"><i class="fa fa-spa"></i>{% trans "Bouquets" %}</a>
+                <a href="{% url 'customer:shop' %}?bestseller=true" class="amz-sidebar-item"><i class="fa fa-award"></i>{% trans "Bestsellers" %}</a>
+                <a href="{% url 'customer:shop' %}?customizable=yes" class="amz-sidebar-item"><i class="fa fa-box-open"></i>{% trans "Build Your Own Box" %}</a>
+                <a href="{% url 'customer:ai_gift_finder' %}" class="amz-sidebar-item"><i class="fa fa-wand-magic-sparkles"></i>{% trans "Gift Finder" %}</a>
+            </div>
+
+            <div class="amz-sidebar-divider"></div>
+
+            <!-- Section 2 -->
+            <div class="amz-sidebar-section">
+                <div class="amz-sidebar-title">{% trans "My Account" %}</div>
+                <a href="{% url 'customer:profile' %}" class="amz-sidebar-item"><i class="fa fa-user"></i>{% trans "Dashboard & Profile" %}</a>
+                <a href="{% url 'customer:my_orders' %}" class="amz-sidebar-item"><i class="fa fa-box"></i>{% trans "My Orders" %}</a>
+                <a href="{% url 'customer:wishlist' %}" class="amz-sidebar-item"><i class="fa fa-heart"></i>{% trans "Wishlist" %}</a>
+                <a href="{% url 'customer:cart' %}" class="amz-sidebar-item"><i class="fa fa-shopping-bag"></i>{% trans "My Cart" %}</a>
+                <a href="{% url 'customer:reminders' %}" class="amz-sidebar-item"><i class="fa fa-calendar-days"></i>{% trans "Date Reminders" %}</a>
+                <a href="{% url 'customer:notifications' %}" class="amz-sidebar-item"><i class="fa fa-bell"></i>{% trans "Notifications" %}</a>
+            </div>
+            
+            <div class="amz-sidebar-divider"></div>
+            
+            <!-- Section 3 -->
+            <div class="amz-sidebar-section">
+                <div class="amz-sidebar-title">{% trans "Studio & Support" %}</div>
+                <a href="{% url 'customer:contact' %}" class="amz-sidebar-item"><i class="fa fa-circle-info"></i>{% trans "About Us & Contact" %}</a>
+                <a href="{% url 'customer:faq' %}" class="amz-sidebar-item"><i class="fa fa-circle-question"></i>{% trans "FAQs" %}</a>
+                {% if request.user.is_authenticated %}
+                <a href="{% url 'customer:logout' %}" class="amz-sidebar-item"><i class="fa fa-sign-out-alt"></i>{% trans "Sign Out" %}</a>
+                {% else %}
+                <a href="{% url 'customer:login' %}" class="amz-sidebar-item"><i class="fa fa-sign-in-alt"></i>{% trans "Sign In" %}</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Toast Fade-out
+            const container = document.getElementById('toastContainer');
+            if (container) {
+                setTimeout(() => {
+                    container.style.transition = 'opacity 0.5s ease';
+                    container.style.opacity = '0';
+                    setTimeout(() => {
+                        container.remove();
+                    }, 500);
+                }, 4000);
+            }
+
+            // Customer Menu Drawer Toggle
+            const openBtn = document.getElementById('amz-sidebar-open');
+            const closeBtn = document.getElementById('amz-sidebar-close');
+            const sidebar = document.getElementById('amz-sidebar');
+            const overlay = document.getElementById('amz-sidebar-overlay');
+            const body = document.body;
+
+            if (openBtn && sidebar && overlay && closeBtn) {
+                openBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    sidebar.classList.add('active');
+                    overlay.classList.add('active');
+                    body.style.overflow = 'hidden';
+                });
+
+                function closeSidebar() {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                    body.style.overflow = '';
+                }
+
+                closeBtn.addEventListener('click', closeSidebar);
+                overlay.addEventListener('click', closeSidebar);
+            }
+
+            // Smart Scrolling Header Logic
+            const header = document.getElementById('kavs-header');
+            if (header) {
+                let lastScrollY = window.scrollY;
+                let ticking = false;
+
+                window.addEventListener('scroll', function() {
+                    if (!ticking) {
+                        window.requestAnimationFrame(function() {
+                            const currentScrollY = window.scrollY;
+
+                            if (currentScrollY > lastScrollY && currentScrollY > 120) {
+                                header.classList.add('header-hidden');
+                            } else if (currentScrollY < lastScrollY) {
+                                header.classList.remove('header-hidden');
+                            }
+
+                            lastScrollY = currentScrollY;
+                            ticking = false;
+                        });
+                        ticking = true;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

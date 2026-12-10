@@ -1,0 +1,146 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}Track Order #{{ order.id }} - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto; max-width: 900px;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-map-location-dot" style="margin-right: 15px;"></i>{% trans "Track Your Order" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Check the current fulfillment and shipment stage of your order." %}</p>
+
+    <!-- Tracking Stats Bar -->
+    <div class="glass-card" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; margin-bottom: 40px; background: rgba(31, 40, 51, 0.5);">
+        <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">{% trans "Order Number" %}</span>
+            <span style="font-weight: 600; color: var(--accent-gold-light); font-size: 1.1rem;">#{{ order.id }}</span>
+        </div>
+        <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">{% trans "Status" %}</span>
+            <span style="font-weight: 600; color: var(--accent-rose); font-size: 1.1rem;">{{ order.status }}</span>
+        </div>
+        <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">{% trans "Tracking ID" %}</span>
+            <span style="font-weight: 600; color: white; font-size: 1.1rem;">{{ order.tracking_number|default:"Processing" }}</span>
+        </div>
+        <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">{% trans "Courier Partner" %}</span>
+            <span style="font-weight: 600; color: white; font-size: 1.1rem;">{{ order.delivery_partner|default:"Blue Dart" }}</span>
+        </div>
+    </div>
+
+    <!-- Visual Timeline -->
+    <div class="glass-card" style="padding: 40px 20px; margin-bottom: 40px;">
+        <h3 style="font-family: 'Outfit'; margin-bottom: 30px; text-align: center; color: var(--accent-gold);">{% trans "Fulfillment Timeline" %}</h3>
+        
+        <div class="tracking-timeline">
+            {% for stage in timeline %}
+            <div class="timeline-item {% if stage.completed %}completed{% endif %} {% if stage.current %}current{% endif %}">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content">
+                    <h4 style="font-size: 1.1rem; color: {% if stage.current %}var(--accent-rose){% elif stage.completed %}var(--accent-gold-light){% else %}var(--text-muted){% endif %};">
+                        {{ stage.name }}
+                    </h4>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;">
+                        {% if stage.name == 'Order Confirmed' %}
+                            Your order has been logged into our studio system.
+                        {% elif stage.name == 'Customization Started' %}
+                            Designers are setting up typography layouts for your personalization.
+                        {% elif stage.name == 'Printing' %}
+                            Sublimation printers or engraving lasers are working on the item.
+                        {% elif stage.name == 'Packing' %}
+                            Gift wrapped and bubbled into cardboard boxes.
+                        {% elif stage.name == 'Shipped' %}
+                            Dispatched from our Chennai studio. Tracking details activated.
+                        {% elif stage.name == 'Out for Delivery' %}
+                            The local delivery executive is heading to your address.
+                        {% elif stage.name == 'Delivered' %}
+                            Successfully handed over! Enjoy the memories.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Delivery and Items Summary -->
+    <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px;">
+        <!-- Shipping details -->
+        <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Delivery Details" %}</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.95rem;">
+                <p><strong>{% trans "Name:" %}</strong> {{ order.full_name }}</p>
+                <p><strong>{% trans "Phone:" %}</strong> {{ order.phone }}</p>
+                <p><strong>{% trans "Shipping Address:" %}</strong> <br><span style="color: var(--text-muted);">{{ order.address }}</span></p>
+                <p><strong>{% trans "Est. Delivery Date:" %}</strong> <span class="text-gold">{{ order.estimated_delivery|date:"M d, Y"|default:"3-5 Business Days" }}</span></p>
+                {% if order.gift_wrap %}
+                <div style="background-color: rgba(255,117,151,0.08); border: 1px dashed var(--accent-rose); border-radius: 6px; padding: 12px; margin-top: 10px;">
+                    <span style="color: var(--accent-rose); font-weight: 600; display: block; font-size: 0.85rem;"><i class="fa fa-gift"></i>{% trans "Gift Wrapping Included" %}</span>
+                    {% if order.gift_message %}
+                        <p style="font-style: italic; font-size: 0.85rem; color: #e5e5e5; margin-top: 5px;">"{{ order.gift_message }}"</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Receipt items -->
+        <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Items Ordered" %}</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+                {% for item in items %}
+                <div style="display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            {% if item.custom_image %}
+                                <img src="/media/{{ item.custom_image }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                            {% else %}
+                                <img src="/media/{{ item.product.image_1 }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                            {% endif %}
+                            <div>
+                                <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.product.name }}</span>
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: {{ item.quantity }}</span>
+                            </div>
+                        </div>
+                        <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-light);">₹{{ item.total_item_price }}</span>
+                    </div>
+                    
+                    {% if order.status == 'Delivered' %}
+                    <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; margin-top: 5px; border: 1px solid rgba(255,255,255,0.05);">
+                        <span style="font-size: 0.85rem; color: var(--accent-gold); display: block; margin-bottom: 10px;"><i class="fa fa-star" style="margin-right: 5px;"></i>Leave Feedback</span>
+                        <form action="{% url 'customer:submit_feedback' item.id %}" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+                            {% csrf_token %}
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-size: 0.85rem; color: var(--text-muted);">Rating:</span>
+                                <select name="rating" style="padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color); font-size: 0.85rem; width: 100px;">
+                                    <option value="5">5 Stars</option>
+                                    <option value="4">4 Stars</option>
+                                    <option value="3">3 Stars</option>
+                                    <option value="2">2 Stars</option>
+                                    <option value="1">1 Star</option>
+                                </select>
+                            </div>
+                            <textarea name="comment" placeholder="Tell us what you liked about this product..." rows="2" style="padding: 8px; border-radius: 4px; background: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color); font-size: 0.85rem; width: 100%;" required></textarea>
+                            <button type="submit" class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; align-self: flex-start;">Submit Review</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem;">
+                {% if order.points_discount > 0 %}
+                <div style="display: flex; justify-content: space-between; color: var(--accent-rose);">
+                    <span>{% trans "Points Discount:" %}</span>
+                    <span>-₹{{ order.points_discount }}</span>
+                </div>
+                {% endif %}
+                <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: bold; color: white;">
+                    <span>{% trans "Total Paid:" %}</span>
+                    <span class="text-gold">₹{{ order.total_price }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

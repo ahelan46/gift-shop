@@ -1,0 +1,246 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% load static i18n %}
+
+{% block title %}Kavs Gift Studio - Create Memories with Personalized Gifts{% endblock %}
+
+{% block content %}
+<!-- Luxury Full-Width Hero Carousel (Connected to Manager Dashboard) -->
+<section class="kavs-hero-carousel" id="kavsHeroCarousel" aria-label="{% trans 'Featured Collections' %}">
+    <div class="kavs-hero-track" id="kavsHeroTrack">
+        {% for slide in hero_slides %}
+        <div class="kavs-hero-slide">
+            {% if slide.image %}
+            <img src="{{ slide.image.url }}" alt="{{ slide.title }}" class="kavs-hero-bg">
+            {% else %}
+            <img src="{% static 'customer/img/hero_gift_boxes.jpg' %}" alt="{{ slide.title }}" class="kavs-hero-bg">
+            {% endif %}
+            <div class="kavs-hero-overlay"></div>
+            <div class="kavs-hero-content">
+                <h1 class="kavs-hero-title">{{ slide.title }}</h1>
+                {% if slide.description %}
+                <p class="kavs-hero-desc">{{ slide.description }}</p>
+                {% endif %}
+                {% if slide.primary_btn_text or slide.secondary_btn_text %}
+                <div class="kavs-hero-actions">
+                    {% if slide.primary_btn_text %}
+                    <a href="{{ slide.primary_btn_url|default:'/shop/?q=hamper' }}" class="kavs-hero-btn kavs-hero-btn-gold">{{ slide.primary_btn_text }}</a>
+                    {% endif %}
+                    {% if slide.secondary_btn_text %}
+                    <a href="{{ slide.secondary_btn_url|default:'/shop/?customizable=yes' }}" class="kavs-hero-btn kavs-hero-btn-white">{{ slide.secondary_btn_text }}</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="kavs-hero-slide">
+            <img src="{% static 'customer/img/hero_gift_boxes.jpg' %}" alt="{% trans 'Thoughtful Gifts, Handpicked for Them.' %}" class="kavs-hero-bg">
+            <div class="kavs-hero-overlay"></div>
+            <div class="kavs-hero-content">
+                <h1 class="kavs-hero-title">{% trans "Thoughtful Gifts, Handpicked for Them." %}</h1>
+                <p class="kavs-hero-desc">{% trans "Discover curated trays, and build your own unique happiness box." %}</p>
+                <div class="kavs-hero-actions">
+                    <a href="{% url 'customer:shop' %}?q=hamper" class="kavs-hero-btn kavs-hero-btn-gold">{% trans "SHOP CURATED TRAYS" %}</a>
+                    <a href="{% url 'customer:shop' %}?customizable=yes" class="kavs-hero-btn kavs-hero-btn-white">{% trans "BUILD YOUR OWN BOX" %}</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Left & Right Scroll Controls -->
+    <button type="button" class="kavs-hero-arrow prev" id="kavsHeroPrev" aria-label="{% trans 'Previous slide' %}">
+        <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <button type="button" class="kavs-hero-arrow next" id="kavsHeroNext" aria-label="{% trans 'Next slide' %}">
+        <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
+    <!-- Slide Dots -->
+    <div class="kavs-hero-dots" id="kavsHeroDots" aria-label="{% trans 'Slide pagination' %}"></div>
+</section>
+
+<!-- Category Circles -->
+<div class="amz-hero-container" style="padding-top: 34px;">
+    <div class="category-circle-container">
+        {% for cat in categories %}
+        <a href="{% url 'customer:shop' %}?category={{ cat.slug }}" class="category-circle-item">
+            {% if cat.image %}
+            <img src="{{ cat.image.url }}" class="category-circle-img" alt="{{ cat.name }}">
+            {% else %}
+            <div class="category-circle-img" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--amz-orange);">🎁</div>
+            {% endif %}
+            <span class="category-circle-name">{{ cat.name }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Horizontal Scrollers -->
+<div class="amz-hero-container" style="padding-top: 0;">
+    
+    <!-- Scroller 1 -->
+    <div class="amz-carousel-section">
+        <div class="amz-carousel-title" style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span>{% trans "Keep shopping for" %}</span>
+            <a href="{% url 'customer:shop' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
+        </div>
+        <div class="amz-scroller">
+            {% for prod in new_arrivals %}
+            <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                {% if prod.image_1 %}
+                <img src="{{ prod.image_1.url }}" class="amz-item-img">
+                {% else %}
+                <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                {% endif %}
+                <span class="amz-item-badge">{% trans "75% off" %}</span>
+                <span class="amz-item-deal-text">{% trans "Limited time deal" %}</span>
+                <span style="color:var(--text-primary); font-size:16px; font-weight: 500; line-height: 1.3; margin-top: 5px;">{{ prod.name|truncatechars:35 }}</span>
+                <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
+                    <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Scroller 2 -->
+    <div class="amz-carousel-section">
+        <div class="amz-carousel-title" style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span>{% trans "Bestsellers in Gifts" %}</span>
+            <a href="{% url 'customer:shop' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
+        </div>
+        <div class="amz-scroller">
+            {% for prod in trending_products %}
+            <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                {% if prod.image_1 %}
+                <img src="{{ prod.image_1.url }}" class="amz-item-img">
+                {% else %}
+                <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                {% endif %}
+                
+                <span style="color:var(--text-primary); font-size:16px; font-weight: 500; line-height: 1.3; margin-top: 5px;">{{ prod.name|truncatechars:35 }}</span>
+                <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
+                    <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Deal for you -->
+    <div class="amz-carousel-section">
+        <div class="amz-carousel-title" style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span>{% trans "Deal for you" %}</span>
+            <a href="{% url 'customer:shop' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
+        </div>
+        <div class="amz-scroller">
+            {% for prod in new_arrivals reversed %}
+            <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                {% if prod.image_1 %}
+                <img src="{{ prod.image_1.url }}" class="amz-item-img">
+                {% else %}
+                <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                {% endif %}
+                <span class="amz-item-badge">{% trans "Deal of the Day" %}</span>
+                <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
+                    <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
+                </div>
+                <span style="color:var(--text-muted); font-size:13px; font-weight: normal; margin-top: 3px; text-decoration: line-through;">M.R.P: ₹{{ prod.price }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const carousel = document.getElementById('kavsHeroCarousel');
+    const track = document.getElementById('kavsHeroTrack');
+    const prevBtn = document.getElementById('kavsHeroPrev');
+    const nextBtn = document.getElementById('kavsHeroNext');
+    const dotsWrap = document.getElementById('kavsHeroDots');
+    if (!carousel || !track) return;
+
+    const slides = track.querySelectorAll('.kavs-hero-slide');
+    const total = slides.length;
+    if (total <= 1) {
+        if (prevBtn) prevBtn.style.display = 'none';
+        if (nextBtn) nextBtn.style.display = 'none';
+        if (dotsWrap) dotsWrap.style.display = 'none';
+        return;
+    }
+
+    let currentIndex = 0;
+    let autoTimer = null;
+
+    // Build pagination dots
+    const dots = [];
+    for (let i = 0; i < total; i++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'kavs-hero-dot' + (i === 0 ? ' active' : '');
+        dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+        dot.addEventListener('click', () => {
+            goToSlide(i);
+            restartAutoPlay();
+        });
+        dotsWrap.appendChild(dot);
+        dots.push(dot);
+    }
+
+    function goToSlide(index) {
+        currentIndex = (index + total) % total;
+        track.style.transform = `translateX(-${currentIndex * 100}%)`;
+        dots.forEach((d, idx) => d.classList.toggle('active', idx === currentIndex));
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            goToSlide(currentIndex - 1);
+            restartAutoPlay();
+        });
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            goToSlide(currentIndex + 1);
+            restartAutoPlay();
+        });
+    }
+
+    function startAutoPlay() {
+        autoTimer = setInterval(() => goToSlide(currentIndex + 1), 5500);
+    }
+    function stopAutoPlay() {
+        if (autoTimer) {
+            clearInterval(autoTimer);
+            autoTimer = null;
+        }
+    }
+    function restartAutoPlay() {
+        stopAutoPlay();
+        startAutoPlay();
+    }
+
+    carousel.addEventListener('mouseenter', stopAutoPlay);
+    carousel.addEventListener('mouseleave', startAutoPlay);
+
+    // Touch swipe support
+    let touchStartX = 0;
+    carousel.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    carousel.addEventListener('touchend', (e) => {
+        const diff = touchStartX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 45) {
+            goToSlide(diff > 0 ? currentIndex + 1 : currentIndex - 1);
+            restartAutoPlay();
+        }
+    }, { passive: true });
+
+    startAutoPlay();
+});
+</script>
+
+{% endblock %}

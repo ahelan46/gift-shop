@@ -1,0 +1,331 @@
+{% extends 'manager/base.html' %}
+{% block title %}Items – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}📦 Items Management{% endblock %}
+
+{% block content %}
+<style>
+  /* Drawer styles similar to categories and products */
+  .drawer-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(4px);
+    z-index: 1040; display: none; opacity: 0; transition: opacity 0.3s ease;
+  }
+  .drawer-overlay.active { display: block; opacity: 1; }
+  .drawer-panel {
+    position: fixed; top: 0; right: -500px; width: 100%; max-width: 500px; height: 100vh;
+    background: var(--card); z-index: 1050; box-shadow: -5px 0 30px rgba(0,0,0,0.1);
+    transition: right 0.3s ease; display: flex; flex-direction: column;
+    border-left: 1px solid var(--border);
+  }
+  .drawer-panel.active { right: 0; }
+  .drawer-header {
+    padding: 24px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; background: var(--bg);
+  }
+  .drawer-body { padding: 24px; overflow-y: auto; flex: 1; }
+  .drawer-footer {
+    padding: 20px 24px; border-top: 1px solid var(--border);
+    background: var(--bg); display: flex; justify-content: flex-end; gap: 12px;
+  }
+  
+  /* Drag and Drop Zone */
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 8px; padding: 30px 20px;
+    text-align: center; cursor: pointer; background: var(--bg); transition: all 0.3s ease;
+  }
+  .drop-zone.dragover { border-color: var(--gold); background: #fdfaf5; }
+  
+  /* Views */
+  .view-container { display: none; }
+  .view-container.active { display: block; }
+  
+  /* Item Cards Grid */
+  .items-grid-view {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;
+  }
+  .item-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .item-card-img {
+    width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--bg);
+  }
+  .form-label {
+    font-weight: 600; color: var(--text-primary);
+  }
+</style>
+
+<!-- Search & Actions -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <form method="GET" style="display:flex;gap:10px;align-items:center;">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search items…" class="form-control" style="max-width:300px;">
+    <button type="submit" class="btn btn-primary">🔍 Search</button>
+    {% if query %}<a href="{% url 'manager:items' %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
+  </form>
+  
+  <div style="display:flex;gap:15px;align-items:center;">
+    <!-- View Toggles -->
+    <div style="display:flex;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px;">
+      <button class="btn btn-sm view-btn active" id="btnTableView" onclick="switchView('table')" style="background:transparent;border:none;color:var(--text-primary);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-list"></i> Table</button>
+      <button class="btn btn-sm view-btn" id="btnGridView" onclick="switchView('grid')" style="background:transparent;border:none;color:var(--text-muted);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-th-large"></i> Grid</button>
+    </div>
+    <button type="button" class="btn btn-gold" onclick="openItemDrawer()">
+      <i class="fa fa-plus"></i> Add New Item
+    </button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">All Items ({{ items.count }})</span>
+  </div>
+  
+  <!-- Table View -->
+  <div id="tableView" class="view-container active" style="overflow-x:auto;">
+    <table class="mgr-table" style="width: 100%;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Image</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Cost Price</th>
+          <th>Stock</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.id }}</td>
+          <td>
+            {% if item.image %}
+            <img src="{{ item.image.url }}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">
+            {% else %}
+            <div style="width:48px;height:48px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">📦</div>
+            {% endif %}
+          </td>
+          <td><strong>{{ item.name }}</strong></td>
+          <td><span class="badge badge-purple">{% if item.category %}{{ item.category.name }}{% else %}Uncategorized{% endif %}</span></td>
+          <td>₹{{ item.cost_price }}</td>
+          <td>
+            <span class="badge {% if item.stock <= 5 %}badge-danger{% elif item.stock <= 15 %}badge-warning{% else %}badge-success{% endif %}">
+              {{ item.stock }}
+            </span>
+          </td>
+          <td>{% if item.stock > 0 %}<span class="badge badge-success">In Stock</span>{% else %}<span class="badge badge-danger">Out of Stock</span>{% endif %}</td>
+          <td style="text-align: right;">
+            <div style="display:inline-flex;gap:6px;">
+              <a href="#" class="btn btn-sm btn-outline btn-outline-purple">✏ Edit</a>
+              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Delete {{ item.name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No items found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  
+  <!-- Grid View -->
+  <div id="gridView" class="view-container" style="padding: 24px;">
+    <div class="items-grid-view">
+      {% for item in items %}
+      <div class="item-card">
+        {% if item.image %}
+        <img src="{{ item.image.url }}" class="item-card-img" alt="{{ item.name }}">
+        {% else %}
+        <div class="item-card-img" style="display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:3rem;">📦</div>
+        {% endif %}
+        <div style="padding: 16px;">
+          <h4 style="margin-bottom: 8px; color: var(--text-primary);">{{ item.name }}</h4>
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+            <span class="badge badge-purple">{% if item.category %}{{ item.category.name }}{% else %}Uncategorized{% endif %}</span>
+            <span style="font-weight:bold;color:var(--gold-dark);">₹{{ item.cost_price }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="badge {% if item.stock <= 5 %}badge-danger{% elif item.stock <= 15 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ item.stock }}</span>
+            <div style="display:flex;gap:6px;">
+              <a href="#" class="btn btn-sm btn-outline btn-outline-purple" style="padding: 4px 8px;">✏</a>
+              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Delete {{ item.name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">No items found.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Drawer for Add Item -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeItemDrawer()"></div>
+<div class="drawer-panel" id="itemDrawer">
+  <div class="drawer-header">
+    <h3 style="margin: 0; font-size: 1.25rem;">Add New Item</h3>
+    <button type="button" class="btn btn-sm btn-outline" onclick="closeItemDrawer()" style="border:none;font-size:1.5rem;padding:0;">&times;</button>
+  </div>
+  
+  <form action="{% url 'manager:item_add' %}" method="POST" enctype="multipart/form-data" id="addItemForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    {% csrf_token %}
+    <div class="drawer-body">
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Item Name *</label>
+        <input type="text" name="name" class="form-control" required placeholder="e.g. Gift Box (Large)">
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-control">
+          <option value="">-- None --</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="Item description..."></textarea>
+      </div>
+      
+      <div class="form-row" style="display:flex; gap:16px; margin-bottom: 16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Cost Price (₹) *</label>
+          <input type="number" name="cost_price" class="form-control" step="0.01" required placeholder="100" value="0.00">
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Initial Stock *</label>
+          <input type="number" name="stock" class="form-control" required value="0">
+        </div>
+      </div>
+      
+      <!-- Drag & Drop Image -->
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Item Image</label>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <i class="fa fa-cloud-upload" style="font-size:2rem;color:var(--gold);margin-bottom:10px;"></i>
+          <p style="margin:0;font-size:0.9rem;color:var(--text-primary);">Drag & drop image here or <span class="text-gold">browse</span></p>
+          <p style="margin:5px 0 0;font-size:0.75rem;color:var(--text-muted);">Supports: JPG, PNG, WEBP</p>
+          <input type="file" name="image" id="fileInput" accept="image/*" style="display:none;">
+          
+          <!-- Preview container -->
+          <div id="imagePreview" style="display:none;margin-top:15px;">
+            <img id="previewImg" src="" style="max-width:100%;max-height:120px;border-radius:8px;object-fit:contain;border:1px solid var(--border);">
+            <div style="font-size:0.8rem;margin-top:8px;color:var(--text-primary);" id="fileName"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" onclick="closeItemDrawer()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Item</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  // View Toggle Logic
+  function switchView(view) {
+    document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.view-btn').forEach(el => {
+      el.style.background = 'transparent';
+      el.style.color = 'var(--text-muted)';
+    });
+    
+    if (view === 'table') {
+      document.getElementById('tableView').classList.add('active');
+      let btn = document.getElementById('btnTableView');
+      btn.style.background = 'rgba(255,255,255,0.1)';
+      btn.style.color = 'var(--text-primary)';
+    } else {
+      document.getElementById('gridView').classList.add('active');
+      let btn = document.getElementById('btnGridView');
+      btn.style.background = 'rgba(255,255,255,0.1)';
+      btn.style.color = 'var(--text-primary)';
+    }
+    localStorage.setItem('itemsViewPref', view);
+  }
+
+  // Init view pref
+  document.addEventListener('DOMContentLoaded', () => {
+    let pref = localStorage.getItem('itemsViewPref') || 'table';
+    switchView(pref);
+  });
+
+  // Drawer Logic
+  function openItemDrawer() {
+    document.getElementById('drawerOverlay').classList.add('active');
+    document.getElementById('itemDrawer').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeItemDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('active');
+    document.getElementById('itemDrawer').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+  
+  // Drag and Drop Logic
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const previewContainer = document.getElementById('imagePreview');
+  const previewImg = document.getElementById('previewImg');
+  const fileName = document.getElementById('fileName');
+
+  // Prevent default behaviors
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, preventDefaults, false);
+  });
+  function preventDefaults(e) {
+    e.preventDefault(); e.stopPropagation();
+  }
+
+  // Highlight drop zone
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+  });
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+  });
+
+  // Handle dropped files
+  dropZone.addEventListener('drop', handleDrop, false);
+  function handleDrop(e) {
+    let dt = e.dataTransfer;
+    let files = dt.files;
+    fileInput.files = files; // Assign to input
+    handleFiles(files);
+  }
+
+  fileInput.addEventListener('change', function() {
+    handleFiles(this.files);
+  });
+
+  function handleFiles(files) {
+    if (files.length > 0) {
+      const file = files[0];
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          previewImg.src = e.target.result;
+          fileName.textContent = file.name;
+          previewContainer.style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+      }
+    }
+  }
+</script>
+
+{% endblock %}

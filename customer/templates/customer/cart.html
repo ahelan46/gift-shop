@@ -1,0 +1,167 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% load custom_filters %}
+{% block title %}My Cart - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 30px;"><i class="fa fa-shopping-cart" style="margin-right: 15px;"></i>{% trans "Your Shopping Cart" %}</h1>
+
+    {% if items %}
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: start;">
+        <!-- Cart Items List -->
+        <div class="glass-card" style="padding: 20px;">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Product Details" %}</th>
+                        <th>{% trans "Quantity" %}</th>
+                        <th>{% trans "Price" %}</th>
+                        <th>{% trans "Total" %}</th>
+                        <th>{% trans "Action" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <div class="cart-item-preview">
+                                {% if item.subproduct %}
+                                    <!-- Render Subproduct Details -->
+                                    {% if item.subproduct.image %}
+                                        <img src="/media/{{ item.subproduct.image }}" alt="{{ item.subproduct.name }}" class="cart-item-img">
+                                    {% else %}
+                                        <div class="cart-item-img" style="background: #eee;"></div>
+                                    {% endif %}
+                                    
+                                    <div>
+                                        <h4 style="font-size: 1.1rem; margin-bottom: 5px;">{{ item.subproduct.name }}</h4>
+                                        <span style="font-size: 0.85rem; color: #aaa;">{% trans "Included in:" %} {{ item.product.name }}</span>
+                                    </div>
+                                {% else %}
+                                    <!-- Render Main Product Details -->
+                                    {% if item.custom_image %}
+                                        <img src="/media/{{ item.custom_image }}" alt="Custom Mock" class="cart-item-img" style="border: 1px solid var(--accent-gold);">
+                                    {% else %}
+                                        <img src="/media/{{ item.product.image_1 }}" alt="{{ item.product.name }}" class="cart-item-img">
+                                    {% endif %}
+                                    
+                                    <div>
+                                        <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
+                                            <a href="{% url 'customer:product_details' item.product.slug %}" style="color: white; text-decoration: none; hover:color: var(--accent-gold);">{{ item.product.name }}</a>
+                                        </h4>
+                                        
+                                        <!-- Customization Details -->
+                                        {% if item.custom_name or item.custom_message %}
+                                        <div style="background: rgba(197, 160, 89, 0.1); border: 1px solid rgba(197,160,89,0.3); border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.8rem;">
+                                            <span style="color: var(--accent-gold); font-weight: 600; display: block; margin-bottom: 3px;"><i class="fa fa-wand-magic-sparkles"></i> {% trans "Customizations:" %}</span>
+                                            {% if item.custom_name %}
+                                                <p><strong>{% trans "Name:" %}</strong> "{{ item.custom_name }}"</p>
+                                            {% endif %}
+                                        {% if item.custom_message %}
+                                            <p><strong>{% trans "Message:" %}</strong> "{{ item.custom_message }}"</p>
+                                        {% endif %}
+                                        <p><strong>{% trans "Font:" %}</strong> {{ item.custom_font }} | <strong>{% trans "Color:" %}</strong> <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:{{ item.custom_color }};"></span> {{ item.custom_color }}</p>
+                                    </div>
+                                    {% endif %}
+
+                                    <!-- Addons Details -->
+                                    {% if item.addons.all %}
+                                    <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.85rem;">
+                                        <span style="color: var(--text-primary); font-weight: 600; display: block; margin-bottom: 5px;"><i class="fa fa-plus-circle"></i> {% trans "Added Extras:" %}</span>
+                                        <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px;">
+                                            {% for addon in item.addons.all %}
+                                            <li style="display: flex; justify-content: space-between;">
+                                                <span>{{ addon.name }}</span>
+                                                <span style="color: var(--gold);">+₹{{ addon.cost_price }}</span>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <form action="{% url 'customer:update_cart_quantity' item.id %}" method="POST" style="display: flex; align-items: center; gap: 5px;">
+                                {% csrf_token %}
+                                <input type="number" name="quantity" value="{{ item.quantity }}" min="{% if item.subproduct %}0{% else %}1{% endif %}" max="100" style="width: 60px; padding: 6px; border-radius: 4px; background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: white; text-align: center;">
+                                <button type="submit" class="btn-secondary" style="padding: 6px 10px; border-radius: 4px; font-size: 0.8rem;"><i class="fa fa-rotate"></i></button>
+                            </form>
+                        </td>
+                        <td style="font-weight: 500; font-size: 1rem; color: var(--accent-gold-light);">
+                            {% if item.subproduct %}
+                                -
+                            {% else %}
+                                ₹{{ item.product.final_price }}
+                            {% endif %}
+                        </td>
+                        <td style="font-weight: 600; font-size: 1.1rem; color: var(--accent-gold-light);">
+                            {% if item.subproduct %}
+                                {% if item.total_item_price > 0 %}
+                                    +₹{{ item.total_item_price }}
+                                {% elif item.total_item_price < 0 %}
+                                    -₹{{ item.total_item_price|stringformat:"f"|slice:"1:" }}
+                                {% else %}
+                                    <span style="font-size: 0.85rem; color: #888;">{% trans "Included" %}</span>
+                                {% endif %}
+                            {% else %}
+                                ₹{{ item.total_item_price }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'customer:remove_from_cart' item.id %}" style="color: #ff4757; font-size: 1.1rem;" title="Remove Item"><i class="fa fa-trash-can"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+                <a href="{% url 'customer:shop' %}" class="btn-secondary"><i class="fa fa-arrow-left" style="margin-right: 8px;"></i>{% trans "Continue Shopping" %}</a>
+            </div>
+        </div>
+
+        <!-- Cart Summary Card -->
+        <div class="glass-card" style="padding: 24px; position: sticky; top: 100px;">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Order Summary" %}</h3>
+            
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem;">
+                <span style="color: var(--text-muted);">{% trans "Subtotal:" %}</span>
+                <span>₹{{ subtotal }}</span>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem;">
+                <span style="color: var(--text-muted);">{% trans "Shipping:" %}</span>
+                <span>{% if shipping == 0 %}FREE{% else %}₹{{ shipping }}{% endif %}</span>
+            </div>
+            {% if shipping > 0 %}
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: -8px; margin-bottom: 15px;">{% trans "Add" %}<strong style="color:white">₹{{ 500|subtract:subtotal }}</strong>{% trans "more for FREE shipping!" %}</p>
+            {% endif %}
+
+            <!-- Loyalty Program Earn Indicator -->
+            <div style="background-color: rgba(197, 160, 89, 0.08); border: 1px dashed var(--border-color); padding: 12px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+                <i class="fa fa-coins" style="color: var(--accent-gold); margin-bottom: 5px;"></i>
+                <p style="font-size: 0.85rem; color: #e5e5e5;">{% trans "Loyalty Club Reward Points:" %}</p>
+                <p style="font-size: 0.95rem; font-weight: bold; color: var(--accent-gold-light);">You will earn +{{ potential_points }} points!</p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: 25px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; font-size: 1.2rem; font-weight: bold;">
+                <span>{% trans "Total:" %}</span>
+                <span class="gradient-text">₹{{ total }}</span>
+            </div>
+
+            <a href="{% url 'customer:checkout' %}" class="btn-primary" style="width: 100%; padding: 14px;"><i class="fa fa-credit-card" style="margin-right: 8px;"></i>{% trans "Proceed to Checkout" %}</a>
+        </div>
+    </div>
+    {% else %}
+    <div class="glass-card" style="text-align: center; padding: 80px 20px; max-width: 600px; margin: 40px auto;">
+        <i class="fa fa-shopping-basket" style="font-size: 4rem; color: var(--text-muted); margin-bottom: 25px;"></i>
+        <h2>{% trans "Your Cart is Empty" %}</h2>
+        <p style="color: var(--text-muted); margin-top: 10px; margin-bottom: 30px;">{% trans "Looks like you haven't added any beautiful gifts to your cart yet." %}</p>
+        <a href="{% url 'customer:shop' %}" class="btn-primary">{% trans "Start Shopping" %}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

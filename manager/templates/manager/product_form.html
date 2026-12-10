@@ -1,0 +1,495 @@
+{% extends 'manager/base.html' %}
+{% block title %}{{ action }} Product – Kavs Gift Studio{% endblock %}
+{% block page_title %}{% if action == 'Edit' %}✏ Edit Product{% else %}➕ Add New Product{% endif %}{% endblock %}
+
+{% block content %}
+
+<style>
+  /* Drawer styles */
+  .drawer-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(30, 41, 59, 0.4);
+    backdrop-filter: blur(4px);
+    z-index: 1040;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .drawer-overlay.active {
+    display: block;
+    opacity: 1;
+  }
+
+  .drawer-panel {
+    position: fixed;
+    top: 0;
+    right: -500px;
+    width: 100%;
+    max-width: 500px;
+    height: 100vh;
+    background: var(--card);
+    z-index: 1050;
+    box-shadow: -5px 0 30px rgba(0, 0, 0, 0.1);
+    transition: right 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border);
+  }
+
+  .drawer-panel.active {
+    right: 0;
+  }
+
+  .drawer-header {
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+  }
+
+  .drawer-body {
+    padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .drawer-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  /* Drag and Drop Zone */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--bg);
+    transition: all 0.3s ease;
+  }
+
+  .drop-zone.dragover {
+    border-color: var(--gold);
+    background: #fdfaf5;
+  }
+
+  .form-label {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+</style>
+<div class="panel" style="margin-top: 20px; margin-bottom: 30px;">
+  <div class="panel-header">
+    <span class="panel-title">Product Details</span>
+  </div>
+  <div class="panel-body">
+    <form action="" method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      
+      <div class="form-row" style="display:flex; gap:20px; margin-bottom:16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Name *</label>
+          <input type="text" name="name" class="form-control" value="{{ product.name|default:'' }}" required>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Category *</label>
+          <select name="category" class="form-control" required>
+            <option value="">-- Select Category --</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if product and product.category.id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="4">{{ product.description|default:'' }}</textarea>
+      </div>
+      
+      <div class="form-row" style="display:flex; gap:20px; margin-bottom:16px; background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #e2e8f0;">
+        <div class="form-group" style="flex:1; margin-bottom:0;">
+          <label class="form-label" style="color:#64748b;">Total Price (₹)</label>
+          <div style="font-size:1.2rem; font-weight:600; color:#1e293b;">{{ product.price|default:'0.00' }}</div>
+        </div>
+        <div class="form-group" style="flex:1; margin-bottom:0;">
+          <label class="form-label" style="color:#64748b;">Total Discount Price (₹)</label>
+          <div style="font-size:1.2rem; font-weight:600; color:#1e293b;">{{ product.discount_price|default:'-' }}</div>
+        </div>
+        <div class="form-group" style="flex:1; margin-bottom:0;">
+          <label class="form-label" style="color:#64748b;">Total Stock</label>
+          <div style="font-size:1.2rem; font-weight:600; color:#1e293b;">{{ product.stock|default:'0' }}</div>
+        </div>
+        <div style="width:100%; font-size:0.85rem; color:#64748b; margin-top:8px;">
+          <i class="fa fa-info-circle"></i> These values are automatically calculated from the sum of this product's subproducts.
+        </div>
+      </div>
+      
+      <div class="form-row" style="display:flex; gap:20px; margin-bottom:16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Occasion</label>
+          <input type="text" name="occasion" class="form-control" value="{{ product.occasion|default:'' }}">
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Color</label>
+          <input type="text" name="color" class="form-control" value="{{ product.color|default:'' }}">
+        </div>
+      </div>
+      
+      <div class="form-group" style="margin-bottom:20px;">
+        <label class="form-label" style="display:block; margin-bottom:10px;">Flags</label>
+        <div style="display:flex; gap:20px;">
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="is_customizable" {% if product.is_customizable %}checked{% endif %}> Is Customizable
+          </label>
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="is_personalized" {% if product.is_personalized %}checked{% endif %}> Is Personalized
+          </label>
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="is_trending" {% if product.is_trending %}checked{% endif %}> Is Trending
+          </label>
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="is_best_seller" {% if product.is_best_seller %}checked{% endif %}> Best Seller
+          </label>
+        </div>
+      </div>
+      
+      <div class="form-group" style="margin-bottom:24px;">
+        <label class="form-label">Images</label>
+        
+        <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:10px; align-items: stretch;">
+          <!-- Main Image -->
+          <div style="flex:1; min-width:200px; padding:15px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.1);">
+            <label style="display:block; font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">Main Image *</label>
+            <img id="previewImg1" src="{% if product.image_1 %}{{ product.image_1.url }}{% endif %}" style="max-height:80px; border-radius:4px; margin-bottom:10px; {% if product.image_1 %}display:block;{% else %}display:none;{% endif %}">
+            <input type="file" name="image_1" class="form-control" accept="image/*" {% if not product %}required{% endif %} style="font-size:0.8rem;" onchange="previewImage(this, 'previewImg1')">
+          </div>
+          
+          <!-- Sub Image 2 (Hidden by default unless it has a value) -->
+          <div id="subImg2Container" style="flex:1; min-width:200px; padding:15px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.1); {% if not product.image_2 %}display:none;{% endif %}">
+            <label style="display:block; font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">Sub Image 1</label>
+            <img id="previewImg2" src="{% if product.image_2 %}{{ product.image_2.url }}{% endif %}" style="max-height:80px; border-radius:4px; margin-bottom:10px; {% if product.image_2 %}display:block;{% else %}display:none;{% endif %}">
+            <input type="file" name="image_2" class="form-control" accept="image/*" style="font-size:0.8rem;" onchange="previewImage(this, 'previewImg2')">
+          </div>
+          
+          <!-- Sub Image 3 (Hidden by default unless it has a value) -->
+          <div id="subImg3Container" style="flex:1; min-width:200px; padding:15px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.1); {% if not product.image_3 %}display:none;{% endif %}">
+            <label style="display:block; font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">Sub Image 2</label>
+            <img id="previewImg3" src="{% if product.image_3 %}{{ product.image_3.url }}{% endif %}" style="max-height:80px; border-radius:4px; margin-bottom:10px; {% if product.image_3 %}display:block;{% else %}display:none;{% endif %}">
+            <input type="file" name="image_3" class="form-control" accept="image/*" style="font-size:0.8rem;" onchange="previewImage(this, 'previewImg3')">
+          </div>
+          
+          <!-- Add Button -->
+          <div id="addImgBtnContainer" style="display:flex; align-items:center; {% if product.image_2 and product.image_3 %}display:none;{% endif %}">
+            <button type="button" onclick="showNextImageInput()" style="width:80px; height:80px; border:2px dashed var(--border-color); border-radius:8px; background:transparent; color:var(--text-muted); font-size:2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:0.3s; margin-top:15px;" title="Add sub image">+</button>
+          </div>
+        </div>
+      </div>
+      
+      <div style="display:flex; justify-content:flex-end; gap:12px; border-top:1px solid var(--border-color); padding-top:20px;">
+        <a href="{% url 'manager:products' %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Product</button>
+      </div>
+      
+    </form>
+  </div>
+</div>
+
+<div style="margin: 20px 0;">
+  <!-- Actions -->
+  <div style="display:flex; justify-content:flex-end; align-items:center; margin-bottom:20px;">
+    <div style="display:flex;gap:15px;align-items:center;">
+      <!-- View Toggles -->
+      <div
+        style="display:flex;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px;">
+        <button type="button" class="btn btn-sm view-btn active" id="spBtnTableView" onclick="switchSpView('table')"
+          style="background:transparent;border:none;color:var(--text-primary);padding:8px 12px;border-radius:6px;cursor:pointer;"><i
+            class="fa fa-list"></i> Table</button>
+        <button type="button" class="btn btn-sm view-btn" id="spBtnGridView" onclick="switchSpView('grid')"
+          style="background:transparent;border:none;color:var(--text-muted);padding:8px 12px;border-radius:6px;cursor:pointer;"><i
+            class="fa fa-th-large"></i> Grid</button>
+      </div>
+
+      {% if action == 'Edit' %}
+      <button type="button" class="btn btn-sm btn-primary" onclick="openSubProductForm()">+ Add Sub Product</button>
+      {% else %}
+      <span style="color: var(--text-muted); font-size: 0.9rem; font-style: italic;">Save product first to add sub-products</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Sub Products</span>
+    </div>
+    <div class="panel-body" style="padding: 0;">
+      {% if sub_products %}
+      <!-- Table View -->
+      <div id="spTableView" class="sp-view-container active" style="overflow-x:auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.02);">
+              <th style="padding: 12px 20px;">Image</th>
+              <th style="padding: 12px 20px;">Name</th>
+              <th style="padding: 12px 20px;">Rate (₹)</th>
+              <th style="padding: 12px 20px;">Discount (₹)</th>
+              <th style="padding: 12px 20px;">Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sp in sub_products %}
+            <tr style="border-bottom: 1px solid var(--border-color);">
+              <td style="padding: 12px 20px;">
+                {% if sp.image %}
+                <img src="{{ sp.image.url }}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover;">
+                {% else %}
+                <div
+                  style="width: 40px; height: 40px; border-radius: 6px; background: #333; display: flex; align-items: center; justify-content: center;">
+                  <i class="fa fa-box text-muted"></i>
+                </div>
+                {% endif %}
+              </td>
+              <td style="padding: 12px 20px; font-weight: 500;">
+                {{ sp.name }}
+                <div style="font-size:0.8rem; color:var(--text-muted);">{{ sp.product.name }}</div>
+              </td>
+              <td style="padding: 12px 20px; color: var(--gold);">₹{{ sp.price }}</td>
+              <td style="padding: 12px 20px; color: var(--text-muted);">{% if sp.discount_price %}₹{{ sp.discount_price
+                }}{% else %}-{% endif %}</td>
+              <td style="padding: 12px 20px;">{{ sp.stock }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Grid View -->
+      <div id="spGridView" class="sp-view-container" style="display: none; padding: 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px;">
+          {% for sp in sub_products %}
+          <div
+            style="background: var(--card); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+            {% if sp.image %}
+            <img src="{{ sp.image.url }}" style="width: 100%; height: 150px; object-fit: cover;">
+            {% else %}
+            <div
+              style="width: 100%; height: 150px; background: #333; display: flex; align-items: center; justify-content: center;">
+              <i class="fa fa-box text-muted" style="font-size: 2rem;"></i>
+            </div>
+            {% endif %}
+            <div style="padding: 15px; text-align: center;">
+              <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px;">{{ sp.product.name }}</div>
+              <h4 style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--text-primary);">{{ sp.name }}</h4>
+              <div style="color: var(--gold); font-weight: bold; margin-bottom: 5px;">₹{{ sp.price }}</div>
+              {% if sp.discount_price %}
+              <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 5px;">Discount: ₹{{
+                sp.discount_price }}</div>
+              {% endif %}
+              <div style="font-size: 0.9rem; color: var(--text-muted);">Stock: {{ sp.stock }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div style="padding: 30px; text-align: center; color: var(--text-muted);">
+        No sub products added yet.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+
+<!-- Drawer for Add Sub Product -->
+<div class="drawer-overlay" id="spBackdrop" onclick="closeSubProductForm()"></div>
+<div class="drawer-panel" id="spOffcanvas">
+  <div class="drawer-header">
+    <h3 style="margin: 0; font-size: 1.25rem;">Add Sub Product</h3>
+    <button type="button" class="btn btn-sm btn-outline" onclick="closeSubProductForm()"
+      style="border:none;font-size:1.5rem;padding:0;">&times;</button>
+  </div>
+
+  <form id="subProductForm" action="{% url 'manager:add_sub_product' %}" method="POST" enctype="multipart/form-data"
+    style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    {% csrf_token %}
+    <div class="drawer-body">
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Product Name*</label>
+        <select name="product" class="form-control" required>
+          <option value="">-- Select Product --</option>
+          {% for p in all_products %}
+          <option value="{{ p.id }}" {% if product and product.id == p.id %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Sub Product Name *</label>
+        <input type="text" name="name" class="form-control" required placeholder="e.g. Extra Ribbon" list="itemsList">
+        <datalist id="itemsList">
+          {% for item in all_items %}
+          <option value="{{ item.name }}">
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-row" style="display:flex; gap:16px; margin-bottom: 16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" name="price" class="form-control" step="0.01" required value="0.00">
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Discount Price (₹)</label>
+          <input type="number" name="discount_price" class="form-control" step="0.01" placeholder="Optional">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Stock Quantity *</label>
+        <input type="number" name="stock" class="form-control" required value="10">
+      </div>
+
+      <!-- Drag & Drop Image -->
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Product Image *</label>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <i class="fa fa-cloud-upload" style="font-size:2rem;color:var(--gold);margin-bottom:10px;"></i>
+          <p style="margin:0;font-size:0.9rem;color:var(--text-primary);">Drag & drop image here or <span
+              class="text-gold">browse</span></p>
+          <p style="margin:5px 0 0;font-size:0.75rem;color:var(--text-muted);">Supports: JPG, PNG, WEBP</p>
+          <input type="file" name="image" id="fileInput" accept="image/*" style="display:none;" required>
+
+          <!-- Preview container -->
+          <div id="imagePreview" style="display:none;margin-top:15px;">
+            <img id="previewImg" src=""
+              style="max-width:100%;max-height:120px;border-radius:8px;object-fit:contain;border:1px solid var(--border);">
+            <div style="font-size:0.8rem;margin-top:8px;color:var(--text-primary);" id="fileName"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" onclick="closeSubProductForm()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Product</button>
+    </div>
+  </form>
+</div>
+<script>
+  function openSubProductForm() {
+    document.getElementById('spBackdrop').classList.add('active');
+    document.getElementById('spOffcanvas').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSubProductForm() {
+    document.getElementById('spBackdrop').classList.remove('active');
+    document.getElementById('spOffcanvas').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  // Drag and Drop Logic
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const previewContainer = document.getElementById('imagePreview');
+  const previewImg = document.getElementById('previewImg');
+  const fileName = document.getElementById('fileName');
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, preventDefaults, false);
+  });
+  function preventDefaults(e) {
+    e.preventDefault(); e.stopPropagation();
+  }
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+  });
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+  });
+
+  dropZone.addEventListener('drop', handleDrop, false);
+  function handleDrop(e) {
+    let dt = e.dataTransfer;
+    let files = dt.files;
+    fileInput.files = files;
+    handleFiles(files);
+  }
+
+  fileInput.addEventListener('change', function () {
+    handleFiles(this.files);
+  });
+
+  function handleFiles(files) {
+    if (files.length > 0) {
+      const file = files[0];
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          previewImg.src = e.target.result;
+          fileName.textContent = file.name;
+          previewContainer.style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+      }
+    }
+  }
+
+  function switchSpView(view) {
+    document.getElementById('spTableView').style.display = 'none';
+    document.getElementById('spGridView').style.display = 'none';
+    document.getElementById('spBtnTableView').classList.remove('active');
+    document.getElementById('spBtnGridView').classList.remove('active');
+
+    if (view === 'table') {
+      document.getElementById('spTableView').style.display = 'block';
+      document.getElementById('spBtnTableView').classList.add('active');
+    } else {
+      document.getElementById('spGridView').style.display = 'block';
+      document.getElementById('spBtnGridView').classList.add('active');
+    }
+  }
+
+  function showNextImageInput() {
+    const c2 = document.getElementById('subImg2Container');
+    const c3 = document.getElementById('subImg3Container');
+    const btn = document.getElementById('addImgBtnContainer');
+
+    if (c2.style.display === 'none') {
+      c2.style.display = 'block';
+    } else if (c3.style.display === 'none') {
+      c3.style.display = 'block';
+      btn.style.display = 'none'; // Hide button after both are shown
+    }
+  }
+
+  function previewImage(input, previewId) {
+    const preview = document.getElementById(previewId);
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+      }
+      reader.readAsDataURL(input.files[0]);
+    } else {
+      preview.src = "";
+      preview.style.display = 'none';
+    }
+  }
+</script>
+
+{% endblock %}

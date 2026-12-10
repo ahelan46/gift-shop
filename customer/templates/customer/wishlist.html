@@ -1,0 +1,23 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}My Wishlist - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-heart" style="margin-right: 15px;"></i>{% trans "My Wishlist" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Your saved customized templates and gifts. Add them to your cart to checkout." %}</p>
+
+    <div class="products-grid">
+        {% for prod in wishlist.products.all %}
+            {% include 'customer/product_card_partial.html' with product=prod in_wishlist=True %}
+        {% empty %}
+            <div class="glass-card" style="grid-column: span 4; text-align: center; padding: 80px 20px; max-width: 600px; margin: 40px auto;">
+                <i class="fa fa-heart-crack" style="font-size: 4rem; color: var(--text-muted); margin-bottom: 25px;"></i>
+                <h2>{% trans "Your Wishlist is Empty" %}</h2>
+                <p style="color: var(--text-muted); margin-top: 10px; margin-bottom: 30px;">{% trans "Save products you love to keep an eye on them or customize them later." %}</p>
+                <a href="{% url 'customer:shop' %}" class="btn-primary">{% trans "Explore Shop Collection" %}</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

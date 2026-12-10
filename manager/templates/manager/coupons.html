@@ -1,0 +1,120 @@
+{% extends 'manager/base.html' %}
+{% block title %}Coupons – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}🎁 Coupons & Promo Codes{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:flex-start;">
+
+  <!-- Coupon List -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">All Coupons ({{ coupons.count }})</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="mgr-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Discount</th>
+            <th>Used / Max</th>
+            <th>Valid From</th>
+            <th>Valid Until</th>
+            <th>Status</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in coupons %}
+          <tr>
+            <td>
+              <code
+                style="background:#F3E5F5;color:#4A148C;padding:3px 8px;border-radius:4px;font-weight:700;font-size:.88rem;">
+                {{ c.code }}
+              </code>
+            </td>
+            <td><strong style="color:var(--purple);">{{ c.discount_percent }}% OFF</strong></td>
+            <td>
+              <div style="font-size:.85rem;">{{ c.used_count }} / {{ c.max_uses }}</div>
+              <div style="width:100%;background:#E5E7EB;border-radius:3px;height:4px;margin-top:4px;">
+                <div
+                  style="height:4px;border-radius:3px;background:var(--purple);width:{% widthratio c.used_count c.max_uses 100 %}%;">
+                </div>
+              </div>
+            </td>
+            <td style="font-size:.82rem;">{{ c.valid_from|date:"d M Y" }}</td>
+            <td style="font-size:.82rem;">{{ c.valid_until|date:"d M Y" }}</td>
+            <td>
+              {% if c.is_valid %}
+              <span class="badge badge-success">✓ Active</span>
+              {% elif not c.is_active %}
+              <span class="badge badge-danger">Disabled</span>
+              {% else %}
+              <span class="badge badge-warning">Expired</span>
+              {% endif %}
+            </td>
+            <td>
+              <form action="{% url 'manager:coupon_delete' c.id %}" method="POST"
+                onsubmit="return confirm('Delete coupon {{ c.code }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">No coupons created yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Coupon Form -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">➕ Create Coupon</span>
+    </div>
+    <div class="panel-body">
+      <form method="POST" action="{% url 'manager:coupon_add' %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Coupon Code *</label>
+          <input type="text" name="code" class="form-control" placeholder="DIWALI25" required
+            style="text-transform:uppercase;font-weight:700;letter-spacing:1px;">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Discount %</label>
+            <input type="number" name="discount_percent" class="form-control" value="10" min="1" max="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Uses</label>
+            <input type="number" name="max_uses" class="form-control" value="100" min="1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Valid From *</label>
+            <input type="date" name="valid_from" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Valid Until *</label>
+            <input type="date" name="valid_until" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-check">
+            <input type="checkbox" name="is_active" checked>
+            Activate immediately
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
+          🎁 Create Coupon
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

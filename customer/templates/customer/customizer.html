@@ -1,0 +1,433 @@
+{% extends 'customer/base.html' %}
+{% load static i18n %}
+
+{% block title %}Customize {{ product.name }} - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<!-- Load Google Fonts for Canvas rendering -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Pacifico&family=Playfair+Display:ital,wght@0,600;1,600&family=Montserrat:wght@700&display=swap">{% trans "<style>
+    .customizer-layout .form-group input[type="text"],
+    .customizer-layout .form-group textarea,
+    .customizer-layout .form-group select {
+        background-color: #ffffff !important;
+        color: #333333 !important;
+    }
+    .customizer-layout .form-group input[type="text"]::placeholder,
+    .customizer-layout .form-group textarea::placeholder {
+        color: #888888;
+    }
+</style>" %}<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;">{% trans "Gift Customization Workbench" %}</h1>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">{% trans "Personalize your" %}<span class="text-gold">{{ product.name }}</span>{% trans "using our live interactive editor." %}</p>
+    
+    <form action="{% url 'customer:add_to_cart' product.id %}" method="POST" id="customizerForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="variant" id="variantInput" value="Standard">
+        
+        <div class="customizer-layout">
+            <!-- Left Column: Canvas Preview & Options -->
+            <div style="display: flex; flex-direction: column; gap: 30px;">
+               <!-- Left Column: Canvas Preview -->
+            <div style="text-align: center;">
+                <div style="display: inline-block; position: relative; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; background: #fff;">
+                    <canvas id="customizerCanvas" width="600" height="600" style="max-width: 100%; height: auto;"></canvas>
+                </div>
+            </div>
+            </div> <!-- End Left Column -->
+            
+            <!-- Right Column: Controls Panel -->
+            <div class="glass-card" style="padding: 25px;">
+                <h3 style="font-family: 'Outfit'; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Customization Details" %}</h3>
+
+                <!-- Upload Image (if customizable and supports photos) -->
+                {% if product.slug == 'custom-led-photo-frame' or product.slug == 'personalized-coffee-mug' or product.slug == 'personalized-photo-cushion' or product.slug == 'magic-led-mirror-frame' %}
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="custom_image" style="margin-bottom: 5px;"><i class="fa fa-image" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Upload Photo" %}</label>
+                    <input type="file" name="custom_image" id="custom_image" accept="image/*" required style="border: 1px dashed var(--border-color); padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.3); color: white; cursor: pointer;">
+                </div>
+                {% endif %}
+
+                <!-- Enter Name -->
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="custom_name" style="margin-bottom: 5px;"><i class="fa fa-signature" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Enter Name" %}</label>
+                    <input type="text" name="custom_name" id="custom_name" placeholder="{% trans 'e.g. Jeeva & Sneha' %}" maxlength="30" style="padding: 8px;">
+                </div>
+
+                <!-- Custom Message -->
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="custom_message" style="margin-bottom: 5px;"><i class="fa fa-comment-dots" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Custom Message" %}</label>
+                    <textarea name="custom_message" id="custom_message" placeholder="{% trans 'e.g. Together Forever' %}" rows="2" maxlength="100" style="padding: 8px;"></textarea>
+                </div>
+
+                <!-- Choose Typography / Font -->
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="custom_font" style="margin-bottom: 5px;"><i class="fa fa-font" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Choose Typography" %}</label>
+                    <select name="custom_font" id="custom_font" style="padding: 8px;">
+                        <option value="Playfair Display" style="font-family: 'Playfair Display';">{% trans "Elegant Serif (Playfair)" %}</option>
+                        <option value="Great Vibes" style="font-family: 'Great Vibes';">{% trans "Romantic Cursive (Great Vibes)" %}</option>
+                        <option value="Pacifico" style="font-family: 'Pacifico';">{% trans "Casual Script (Pacifico)" %}</option>
+                        <option value="Montserrat" style="font-family: 'Montserrat';">{% trans "Modern Bold (Montserrat)" %}</option>
+                    </select>
+                </div>
+
+                <!-- Select Text Color -->
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label style="margin-bottom: 5px;"><i class="fa fa-palette" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Choose Text Color" %}</label>
+                    <input type="hidden" name="custom_color" id="custom_color" value="#FFFFFF">
+                    <div class="color-picker-wrapper" id="colorPickerWrapper">
+                        <div class="color-option active" style="background-color: #FFFFFF;" data-color="#FFFFFF"></div>
+                        <div class="color-option" style="background-color: #ffd700;" data-color="#ffd700"></div>
+                        <div class="color-option" style="background-color: #ff6b81;" data-color="#ff6b81"></div>
+                        <div class="color-option" style="background-color: #1e90ff;" data-color="#1e90ff"></div>
+                        <div class="color-option" style="background-color: #2ed573;" data-color="#2ed573"></div>
+                    </div>
+                </div>
+
+                <!-- Price and Add to Cart -->
+                <div style="border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span style="font-size: 0.85rem; color: var(--text-muted); display: block;">{% trans "Total Custom Cost:" %}</span>
+                        <span style="font-size: 1.5rem; font-weight: bold; color: var(--accent-gold-light);" id="displayPrice">₹{% if product.discount_price %}{{ product.discount_price }}{% else %}{{ product.price }}{% endif %}</span>
+                    </div>
+                    <button type="submit" class="btn-primary" style="padding: 12px 25px;"><i class="fa fa-shopping-cart" style="margin-right: 8px;"></i>{% trans "Add to Cart" %}</button>
+                </div>
+            </div> <!-- End Right Column -->
+        </div> <!-- End customizer-layout -->
+        
+        <!-- Bottom Section: Additional Options & All Items -->
+        <div style="margin-top: 30px; display: flex; flex-direction: column; gap: 30px;">
+            <div>
+                <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: #333; font-size: 1.2rem;">{% trans "Addition options" %}</h3>
+                <div id="selectedOptionsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 15px;">
+                    {% if sub_products %}
+                        {% for sp in sub_products %}
+                        <div class="option-row" style="display: flex; align-items: center; gap: 15px; background: #ffffff; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);">
+                            {% if sp.image %}
+                            <img src="/media/{{ sp.image }}" alt="{{ sp.name }}" style="width: 70px; height: 70px; object-fit: cover; border-radius: 5px; flex-shrink: 0;">
+                            {% else %}
+                            <div style="width: 70px; height: 70px; background: #eee; border-radius: 5px; flex-shrink: 0;"></div>
+                            {% endif %}
+                            <div style="display: flex; flex-direction: column; flex: 1;">
+                                <div style="border: 1px solid #ccc; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; width: fit-content;">
+                                    <h4 style="margin: 0; font-size: 0.9rem; color: #333; font-weight: normal;">{{ sp.name }}</h4>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="font-size: 0.9rem; color: #666;">{% trans "Quantity -" %}</span>
+                                    <button type="button" onclick="updateSubQty('{{ sp.id }}', -1)" style="width: 24px; height: 24px; border: none; background: transparent; cursor: pointer; color: #333; font-weight: bold; font-size: 1.1rem; padding: 0; display: flex; align-items: center; justify-content: center;">-</button>
+                                    <input type="number" name="subproduct_qty_{{ sp.id }}" id="subqty_{{ sp.id }}" class="subproduct-qty-input" value="1" min="0" max="100" readonly style="width: 24px; text-align: center; border: none; background: transparent; font-weight: bold; color: #333; padding: 0;" data-price="{% if sp.discount_price %}{{ sp.discount_price }}{% else %}{{ sp.price }}{% endif %}">
+                                    <button type="button" onclick="updateSubQty('{{ sp.id }}', 1)" style="width: 24px; height: 24px; border: none; background: transparent; cursor: pointer; color: #333; font-weight: bold; font-size: 1.1rem; padding: 0; display: flex; align-items: center; justify-content: center;">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div id="noOptionsMessage" style="color: #888; font-size: 0.9rem;">{% trans "No additional options selected." %}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if items %}
+            <div>
+                <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: #333; font-size: 1.2rem;">{% trans "items" %}</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 15px;">
+                    {% for item in items %}
+                    <div class="item-card" id="item_card_{{ item.id }}" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; text-align: center; background: #ffffff;">
+                        {% if item.image %}
+                        <img src="/media/{{ item.image }}" alt="{{ item.name }}" style="width: 100%; height: 90px; object-fit: cover; border-radius: 5px; margin-bottom: 10px;">
+                        {% else %}
+                        <div style="width: 100%; height: 90px; background: #eee; border-radius: 5px; margin-bottom: 10px;"></div>
+                        {% endif %}
+                        <div style="font-size: 0.85rem; font-weight: bold; color: #333; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ item.name }}">{{ item.name }}</div>
+                        <div style="font-size: 0.95rem; font-weight: bold; color: var(--accent-gold-light); margin-bottom: 10px;">₹{{ item.cost_price }}</div>
+                        
+                        <button type="button" class="btn-primary" style="padding: 6px 10px; font-size: 0.8rem; width: 100%; border-radius: 4px;" onclick="addGlobalItem('{{ item.id }}', '{{ item.name|escapejs }}', '{{ item.cost_price }}', '{% if item.image %}/media/{{ item.image }}{% else %}''{% endif %}')">{% trans "Add" %}</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Canvas Drawing Script -->
+<script>
+    const basePrice = parseFloat("{% if product.discount_price %}{{ product.discount_price }}{% else %}{{ product.price }}{% endif %}");
+
+    function updateSubQty(id, change) {
+        const input = document.getElementById('subqty_' + id);
+        let val = parseInt(input.value) || 0;
+        val += change;
+        if (val < 0) val = 0;
+        if (val > 10) val = 10;
+        input.value = val;
+        updateCustomPrice();
+    }
+    
+    function addGlobalItem(id, name, price, imagePath) {
+        // Hide the item card in the grid
+        const card = document.getElementById('item_card_' + id);
+        if (card) {
+            card.style.display = 'none';
+        }
+        
+        // Remove empty state message if present
+        const emptyMsg = document.getElementById('noOptionsMessage');
+        if (emptyMsg) {
+            emptyMsg.style.display = 'none';
+        }
+        
+        // Add to selected options list
+        const list = document.getElementById('selectedOptionsList');
+        
+        const imgSrc = imagePath ? imagePath : '';
+        const imgHtml = imgSrc ? `<img src="${imgSrc}" alt="${name}" style="width: 70px; height: 70px; object-fit: cover; border-radius: 5px; flex-shrink: 0;">` 
+                               : `<div style="width: 70px; height: 70px; background: #eee; border-radius: 5px; flex-shrink: 0;"></div>`;
+                               
+        const row = document.createElement('div');
+        row.className = 'option-row';
+        row.id = 'selected_item_row_' + id;
+        row.style = 'display: flex; align-items: center; gap: 15px; background: #ffffff; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);';
+        
+        row.innerHTML = `
+            ${imgHtml}
+            <div style="display: flex; flex-direction: column; flex: 1;">
+                <div style="border: 1px solid #ccc; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; width: fit-content;">
+                    <h4 style="margin: 0; font-size: 0.9rem; color: #333; font-weight: normal;">${name}</h4>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 0.9rem; color: #666;">Quantity -</span>
+                    <button type="button" onclick="updateGlobalQty('${id}', -1)" style="width: 24px; height: 24px; border: none; background: transparent; cursor: pointer; color: #333; font-weight: bold; font-size: 1.1rem; padding: 0; display: flex; align-items: center; justify-content: center;">-</button>
+                    <input type="hidden" name="addons" value="${id}">
+                    <input type="number" name="addon_qty_${id}" id="globalqty_${id}" class="global-item-price-input" value="1" min="0" max="100" readonly style="width: 24px; text-align: center; border: none; background: transparent; font-weight: bold; color: #333; padding: 0;" data-price="${price}">
+                    <button type="button" onclick="updateGlobalQty('${id}', 1)" style="width: 24px; height: 24px; border: none; background: transparent; cursor: pointer; color: #333; font-weight: bold; font-size: 1.1rem; padding: 0; display: flex; align-items: center; justify-content: center;">+</button>
+                </div>
+            </div>
+        `;
+        list.appendChild(row);
+        
+        updateCustomPrice();
+    }
+    
+    function updateGlobalQty(id, change) {
+        const input = document.getElementById('globalqty_' + id);
+        if (!input) return;
+        let val = parseInt(input.value) || 0;
+        val += change;
+        
+        if (val <= 0) {
+            // Remove the item if quantity drops to 0
+            removeGlobalItem(id);
+        } else {
+            if (val > 100) val = 100;
+            input.value = val;
+            updateCustomPrice();
+        }
+    }
+    
+    function removeGlobalItem(id) {
+        // Remove row from selected options
+        const row = document.getElementById('selected_item_row_' + id);
+        if (row) {
+            row.remove();
+        }
+        
+        // Show item card in grid again
+        const card = document.getElementById('item_card_' + id);
+        if (card) {
+            card.style.display = 'block';
+        }
+        
+        // Check if list is empty
+        const list = document.getElementById('selectedOptionsList');
+        const optionsCount = list.querySelectorAll('.option-row').length;
+        const emptyMsg = document.getElementById('noOptionsMessage');
+        if (optionsCount === 0 && emptyMsg) {
+            emptyMsg.style.display = 'block';
+        }
+        
+        updateCustomPrice();
+    }
+
+    function updateCustomPrice() {
+        let total = basePrice;
+        
+        // 1. Add SubProducts
+        const subInputs = document.querySelectorAll('.subproduct-qty-input');
+        subInputs.forEach(input => {
+            const qty = parseInt(input.value) || 0;
+            const price = parseFloat(input.getAttribute('data-price')) || 0;
+            total += ((qty - 1) * price);
+        });
+        
+        // 2. Add Global Items (price is per unit)
+        const globalInputs = document.querySelectorAll('.global-item-price-input');
+        globalInputs.forEach(input => {
+            const qty = parseInt(input.value) || 0;
+            const price = parseFloat(input.getAttribute('data-price')) || 0;
+            total += (qty * price);
+        });
+        
+        document.getElementById('displayPrice').innerText = '₹' + total.toFixed(2);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const canvas = document.getElementById('customizerCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Base variables
+        let uploadedImage = null;
+        let baseProductImage = new Image();
+        
+        // Product configuration mapping (bounding boxes for dynamic overlays)
+        const productConfig = {
+            'custom-led-photo-frame': {
+                imgX: 180, imgY: 150, imgW: 240, imgH: 260,
+                textX: 300, textY: 480, maxW: 300, fontScale: 30, textBgColor: null
+            },
+            'personalized-coffee-mug': {
+                imgX: 200, imgY: 160, imgW: 200, imgH: 200,
+                textX: 300, textY: 400, maxW: 220, fontScale: 24, textBgColor: null
+            },
+            'personalized-photo-cushion': {
+                imgX: 150, imgY: 130, imgW: 300, imgH: 280,
+                textX: 300, textY: 460, maxW: 280, fontScale: 28, textBgColor: null
+            },
+            'magic-led-mirror-frame': {
+                imgX: 200, imgY: 200, imgW: 200, imgH: 200,
+                textX: 300, textY: 460, maxW: 200, fontScale: 24, textBgColor: null
+            },
+            'ocean-wave-resin-clock': {
+                imgX: 0, imgY: 0, imgW: 0, imgH: 0,
+                textX: 300, textY: 300, maxW: 400, fontScale: 36, textBgColor: 'rgba(0,0,0,0.5)'
+            },
+            'executive-diary-pen-combo': {
+                imgX: 0, imgY: 0, imgW: 0, imgH: 0,
+                textX: 300, textY: 440, maxW: 300, fontScale: 28, textBgColor: null
+            }
+        };
+
+        const currentSlug = '{{ product.slug }}';
+        const config = productConfig[currentSlug] || {
+            imgX: 150, imgY: 150, imgW: 300, imgH: 300,
+            textX: 300, textY: 500, maxW: 400, fontScale: 28, textBgColor: null
+        };
+
+        // Load base product image
+        baseProductImage.src = "/media/{{ product.image_1 }}";
+        baseProductImage.onload = function() {
+            render();
+        };
+
+        // Form listeners
+        const nameInput = document.getElementById('custom_name');
+        const messageInput = document.getElementById('custom_message');
+        const fontSelect = document.getElementById('custom_font');
+        const fileInput = document.getElementById('custom_image');
+        
+        nameInput.addEventListener('input', render);
+        messageInput.addEventListener('input', render);
+        fontSelect.addEventListener('change', render);
+        
+        if (fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        uploadedImage = new Image();
+                        uploadedImage.onload = function() {
+                            render();
+                        };
+                        uploadedImage.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // Color Picker selections
+        const colorOptions = document.querySelectorAll('.color-option');
+        colorOptions.forEach(opt => {
+            opt.addEventListener('click', function() {
+                colorOptions.forEach(o => o.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('custom_color').value = this.dataset.color;
+                render();
+            });
+        });
+
+        // Drawing loops
+        function render() {
+            // 1. Clear Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 2. Draw Background (White / Studio style)
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 3. Draw Product Base Image
+            if (baseProductImage.complete && baseProductImage.naturalHeight !== 0) {
+                // Calculate scaling to fit 600x600 while maintaining aspect ratio
+                const scale = Math.min(600 / baseProductImage.width, 600 / baseProductImage.height);
+                const w = baseProductImage.width * scale;
+                const h = baseProductImage.height * scale;
+                const x = (600 - w) / 2;
+                const y = (600 - h) / 2;
+                ctx.drawImage(baseProductImage, x, y, w, h);
+            }
+            
+            // 4. Draw Uploaded Image (if provided & fits config)
+            if (uploadedImage && config.imgW > 0) {
+                // Simulate masking or fitting within the product's picture area
+                ctx.save();
+                ctx.beginPath();
+                // Simple rounded rect mask
+                ctx.roundRect(config.imgX, config.imgY, config.imgW, config.imgH, 10);
+                ctx.clip();
+                
+                // Cover image logic inside mask
+                const scale = Math.max(config.imgW / uploadedImage.width, config.imgH / uploadedImage.height);
+                const iw = uploadedImage.width * scale;
+                const ih = uploadedImage.height * scale;
+                const ix = config.imgX + (config.imgW - iw) / 2;
+                const iy = config.imgY + (config.imgH - ih) / 2;
+                ctx.drawImage(uploadedImage, ix, iy, iw, ih);
+                ctx.restore();
+            }
+            
+            // 5. Draw Custom Text
+            const fontName = fontSelect.value;
+            const customName = nameInput.value.trim();
+            const customMsg = messageInput.value.trim();
+            const textColor = document.getElementById('custom_color').value;
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            if (customName || customMsg) {
+                // Optional Text Background
+                if (config.textBgColor) {
+                    ctx.fillStyle = config.textBgColor;
+                    ctx.fillRect(config.textX - config.maxW/2, config.textY - 40, config.maxW, 80);
+                }
+
+                ctx.fillStyle = textColor;
+                
+                // Draw Name
+                if (customName) {
+                    ctx.font = `bold ${config.fontScale}px "${fontName}"`;
+                    ctx.fillText(customName, config.textX, config.textY - (customMsg ? 15 : 0), config.maxW);
+                }
+                
+                // Draw Message (smaller)
+                if (customMsg) {
+                    ctx.font = `italic ${Math.max(16, config.fontScale * 0.6)}px "Montserrat", sans-serif`;
+                    // Simple word wrap simulation (just clamping width for now)
+                    ctx.fillText(customMsg, config.textX, config.textY + (customName ? 20 : 0), config.maxW);
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

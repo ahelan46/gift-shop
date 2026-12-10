@@ -1,0 +1,104 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}Shop Collection - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 30px;">{% trans "Browse All Gifts" %}</h1>
+    
+    <div>
+        {% if query %}
+            <p style="color: var(--text-muted); margin-bottom: 20px;">{% trans 'Search results for: "' %}<span class="text-gold">{{ query }}</span>" ({{ products.count }} matches)</p>
+        {% endif %}
+
+        <div class="products-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
+            {% for prod in products %}
+                {% include 'customer/product_card_partial.html' with product=prod items=items %}
+            {% empty %}
+                <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 60px;">
+                    <i class="fa fa-magnifying-glass" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 20px;"></i>
+                    <h3>{% trans "No gifts found matching your criteria." %}</h3>
+                    <p style="color: var(--text-muted); margin-top: 8px; margin-bottom: 20px;">{% trans "Try searching for something else." %}</p>
+                    <a href="{% url 'customer:shop' %}" class="btn-primary">{% trans "View All Products" %}</a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if sub_products or items %}
+    <div style="margin-top: 60px;">
+        <h2 class="gradient-text" style="font-size: 2rem; margin-bottom: 30px;">{% trans "Sub Products & Additional Items" %}</h2>
+        <div class="products-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;">
+            <!-- Sub Products (Variations) -->
+            {% for sp in sub_products %}
+                <div class="glass-card product-card" style="padding: 0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="product-image-container" style="height: 200px;">
+                            {% if sp.image %}
+                                <img src="{{ sp.image.url }}" alt="{{ sp.name }}" class="product-img">
+                            {% else %}
+                                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #23232c;">
+                                    <i class="fa fa-box" style="font-size: 3rem; color: var(--text-muted);"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="product-info">
+                            <span style="font-size: 0.75rem; background: rgba(197, 160, 89, 0.2); color: var(--accent-gold-light); padding: 3px 8px; border-radius: 4px; font-weight: 600;">{{ sp.product.name }}</span>
+                            <h3 class="product-title" style="font-size: 1.1rem; margin: 8px 0 5px 0;">{{ sp.name }}</h3>
+                            <div class="price-container">
+                                {% if sp.discount_price %}
+                                    <span class="product-price">₹{{ sp.discount_price }}</span>
+                                    <span class="product-price-old">₹{{ sp.price }}</span>
+                                {% else %}
+                                    <span class="product-price">₹{{ sp.price }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="padding: 0 20px 20px 20px; display: flex; flex-direction: column; gap: 10px;">
+                        <a href="{% url 'customer:product_details' sp.product.slug %}" class="btn-secondary" style="width: 100%; text-align: center; display: block; text-decoration: none;"><i class="fa fa-list" style="margin-right: 8px;"></i>{% trans "View Option" %}</a>
+                        <form action="{% url 'customer:add_to_cart' sp.product.id %}" method="POST" style="margin: 0; width: 100%;">
+                            {% csrf_token %}
+                            <input type="hidden" name="subproduct_id" value="{{ sp.id }}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="btn-primary" style="width: 100%;"><i class="fa fa-shopping-cart" style="margin-right: 8px;"></i>{% trans "Add to Cart" %}</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+
+            <!-- Additional Items -->
+            {% for item in items %}
+                <div class="glass-card product-card" style="padding: 0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="product-image-container" style="height: 200px;">
+                            {% if item.image %}
+                                <img src="{{ item.image.url }}" alt="{{ item.name }}" class="product-img">
+                            {% else %}
+                                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #23232c;">
+                                    <i class="fa fa-box" style="font-size: 3rem; color: var(--text-muted);"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="product-info">
+                            <span style="font-size: 0.75rem; background: rgba(255, 255, 255, 0.1); color: var(--text-muted); padding: 3px 8px; border-radius: 4px; font-weight: 600;">{% trans "Additional Item" %}</span>
+                            <h3 class="product-title" style="font-size: 1.1rem; margin: 8px 0 5px 0;">{{ item.name }}</h3>
+                            <div class="price-container">
+                                <span class="product-price">₹{{ item.cost_price }}</span>
+                            </div>
+                            {% if item.description %}
+                                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px; line-height: 1.4;">{{ item.description|truncatewords:15 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div style="padding: 0 20px 20px 20px; display: flex; flex-direction: column; gap: 10px;">
+                        <a href="{% url 'customer:shop' %}" class="btn-secondary" style="width: 100%; text-align: center; display: block; text-decoration: none;"><i class="fa fa-list" style="margin-right: 8px;"></i>{% trans "View Option" %}</a>
+                        <button type="button" onclick="alert('Please contact store to add this accessory item to order!')" class="btn-primary" style="width: 100%;"><i class="fa fa-shopping-cart" style="margin-right: 8px;"></i>{% trans "Add to Cart" %}</button>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

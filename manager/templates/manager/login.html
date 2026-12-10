@@ -1,0 +1,125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Login – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="{% static 'manager/css/manager.css' %}">
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1C0038 0%, #4A148C 50%, #6A1B9A 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .login-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 48px 44px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .35);
+      animation: fadeUp .5s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        transform: translateY(30px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .login-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .login-logo h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #4A148C;
+      margin-bottom: 4px;
+    }
+
+    .login-logo p {
+      font-size: .8rem;
+      letter-spacing: 2px;
+      color: #FFC107;
+      text-transform: uppercase;
+    }
+
+    .login-card h2 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1A1A2E;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .error-msg {
+      background: #FEE2E2;
+      color: #991B1B;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: .875rem;
+      margin-bottom: 16px;
+    }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: .8rem;
+      color: #9CA3AF;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>Kavs Gift Studio</h1>
+      <p>Manager Portal</p>
+    </div>
+    <h2>🔐 Sign In</h2>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div class="error-msg">{{ msg }}</div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'manager:login' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-control" placeholder="admin" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary"
+        style="width:100%;justify-content:center;padding:12px;font-size:1rem;margin-top:8px;">
+        Sign In to Dashboard
+      </button>
+    </form>
+
+    <div class="login-footer">
+      Staff access only · <a href="/" style="color:#6A1B9A;">← Back to Store</a>
+    </div>
+  </div>
+</body>
+
+</html>

@@ -1,0 +1,342 @@
+{% extends 'manager/base.html' %}
+{% block title %}Products – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}📦 Products Management{% endblock %}
+
+{% block content %}
+
+<style>
+  /* Drawer styles similar to categories */
+  .drawer-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(4px);
+    z-index: 1040; display: none; opacity: 0; transition: opacity 0.3s ease;
+  }
+  .drawer-overlay.active { display: block; opacity: 1; }
+  .drawer-panel {
+    position: fixed; top: 0; right: -500px; width: 100%; max-width: 500px; height: 100vh;
+    background: var(--card); z-index: 1050; box-shadow: -5px 0 30px rgba(0,0,0,0.1);
+    transition: right 0.3s ease; display: flex; flex-direction: column;
+    border-left: 1px solid var(--border);
+  }
+  .drawer-panel.active { right: 0; }
+  .drawer-header {
+    padding: 24px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; background: var(--bg);
+  }
+  .drawer-body { padding: 24px; overflow-y: auto; flex: 1; }
+  .drawer-footer {
+    padding: 20px 24px; border-top: 1px solid var(--border);
+    background: var(--bg); display: flex; justify-content: flex-end; gap: 12px;
+  }
+  
+  /* Drag and Drop Zone */
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 8px; padding: 30px 20px;
+    text-align: center; cursor: pointer; background: var(--bg); transition: all 0.3s ease;
+  }
+  .drop-zone.dragover { border-color: var(--gold); background: #fdfaf5; }
+  
+  /* Views */
+  .view-container { display: none; }
+  .view-container.active { display: block; }
+  
+  /* Product Cards Grid */
+  .products-grid-view {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;
+  }
+  .prod-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .prod-card-img {
+    width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--bg);
+  }
+  .form-label {
+    font-weight: 600; color: var(--text-primary);
+  }
+</style>
+
+<!-- Search & Actions -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <form method="GET" style="display:flex;gap:10px;align-items:center;">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search products…" class="form-control" style="max-width:300px;">
+    <button type="submit" class="btn btn-primary">🔍 Search</button>
+    {% if query %}<a href="{% url 'manager:products' %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
+  </form>
+  
+  <div style="display:flex;gap:15px;align-items:center;">
+    <!-- View Toggles -->
+    <div style="display:flex;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px;">
+      <button class="btn btn-sm view-btn active" id="btnTableView" onclick="switchView('table')" style="background:transparent;border:none;color:var(--text-primary);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-list"></i> Table</button>
+      <button class="btn btn-sm view-btn" id="btnGridView" onclick="switchView('grid')" style="background:transparent;border:none;color:var(--text-muted);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-th-large"></i> Grid</button>
+    </div>
+    <button type="button" class="btn btn-gold" onclick="openProductDrawer()">
+      <i class="fa fa-plus"></i> Add New Product
+    </button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">All Products ({{ products.count }})</span>
+  </div>
+  
+  <!-- Table View -->
+  <div id="tableView" class="view-container active" style="overflow-x:auto;">
+    <table class="mgr-table" style="width: 100%;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Image</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Status</th>
+          <th>Flags</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ p.id }}</td>
+          <td>
+            {% if p.image_1 %}
+            <img src="{{ p.image_1.url }}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">
+            {% else %}
+            <div style="width:48px;height:48px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">🎁</div>
+            {% endif %}
+          </td>
+          <td><strong>{{ p.name }}</strong></td>
+          <td><span class="badge badge-purple">{{ p.category.name }}</span></td>
+          <td>
+            ₹{{ p.final_price }}
+            {% if p.discount_price %}
+            <del style="color:var(--text-muted);font-size:.8rem;margin-left:4px;">₹{{ p.price }}</del>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if p.stock <= 2 %}badge-danger{% elif p.stock <= 5 %}badge-warning{% else %}badge-success{% endif %}">
+              {{ p.stock }}
+            </span>
+          </td>
+          <td>{% if p.stock > 0 %}<span class="badge badge-success">In Stock</span>{% else %}<span class="badge badge-danger">Out of Stock</span>{% endif %}</td>
+          <td>
+            {% if p.is_trending %}<span class="badge badge-gold" title="Trending">🔥</span>{% endif %}
+            {% if p.is_best_seller %}<span class="badge badge-warning" title="Best Seller">🏆</span>{% endif %}
+            {% if p.is_customizable %}<span class="badge badge-purple" title="Customizable">🎨</span>{% endif %}
+          </td>
+          <td style="text-align: right;">
+            <div style="display:inline-flex;gap:6px;">
+              <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple">✏ Edit</a>
+              <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Delete {{ p.name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">No products found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  
+  <!-- Grid View -->
+  <div id="gridView" class="view-container" style="padding: 24px;">
+    <div class="products-grid-view">
+      {% for p in products %}
+      <div class="prod-card">
+        {% if p.image_1 %}
+        <img src="{{ p.image_1.url }}" class="prod-card-img" alt="{{ p.name }}">
+        {% else %}
+        <div class="prod-card-img" style="display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:3rem;">🎁</div>
+        {% endif %}
+        <div style="padding: 16px;">
+          <h4 style="margin-bottom: 8px; color: var(--text-primary);">{{ p.name }}</h4>
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+            <span class="badge badge-purple">{{ p.category.name }}</span>
+            <span style="font-weight:bold;color:var(--gold-dark);">₹{{ p.final_price }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="badge {% if p.stock <= 2 %}badge-danger{% elif p.stock <= 5 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ p.stock }}</span>
+            <div style="display:flex;gap:6px;">
+              <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple" style="padding: 4px 8px;">✏</a>
+              <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Delete {{ p.name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">No products found.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Drawer for Add Product -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeProductDrawer()"></div>
+<div class="drawer-panel" id="productDrawer">
+  <div class="drawer-header">
+    <h3 style="margin: 0; font-size: 1.25rem;">Add New Product</h3>
+    <button type="button" class="btn btn-sm btn-outline" onclick="closeProductDrawer()" style="border:none;font-size:1.5rem;padding:0;">&times;</button>
+  </div>
+  
+  <form action="{% url 'manager:product_add' %}" method="POST" enctype="multipart/form-data" id="addProductForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    {% csrf_token %}
+    <div class="drawer-body">
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Product Name *</label>
+        <input type="text" name="name" class="form-control" required placeholder="e.g. Personalized Mug">
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Category *</label>
+        <select name="category" class="form-control" required>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="Describe the product..."></textarea>
+      </div>
+      
+      <!-- Price and Stock are now auto-calculated from subproducts -->
+      
+      <!-- Drag & Drop Images -->
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Images *</label>
+        
+        <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:10px; align-items: stretch;">
+          <!-- Main Image -->
+          <div style="flex:1; min-width:150px; padding:15px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.1);">
+            <label style="display:block; font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">Main Image *</label>
+            <img id="drawerPreview1" src="" style="max-height:80px; border-radius:4px; margin-bottom:10px; display:none;">
+            <input type="file" name="image_1" class="form-control" accept="image/*" required style="font-size:0.8rem;" onchange="previewImage(this, 'drawerPreview1')">
+          </div>
+          
+          <!-- Sub Image 2 -->
+          <div id="subImg2ContainerDrawer" style="flex:1; min-width:150px; padding:15px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.1); display:none;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">Sub Image 1</label>
+            <img id="drawerPreview2" src="" style="max-height:80px; border-radius:4px; margin-bottom:10px; display:none;">
+            <input type="file" name="image_2" class="form-control" accept="image/*" style="font-size:0.8rem;" onchange="previewImage(this, 'drawerPreview2')">
+          </div>
+          
+          <!-- Sub Image 3 -->
+          <div id="subImg3ContainerDrawer" style="flex:1; min-width:150px; padding:15px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.1); display:none;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">Sub Image 2</label>
+            <img id="drawerPreview3" src="" style="max-height:80px; border-radius:4px; margin-bottom:10px; display:none;">
+            <input type="file" name="image_3" class="form-control" accept="image/*" style="font-size:0.8rem;" onchange="previewImage(this, 'drawerPreview3')">
+          </div>
+          
+          <!-- Add Button -->
+          <div id="addImgBtnContainerDrawer" style="display:flex; align-items:center;">
+            <button type="button" onclick="showNextImageInputDrawer()" style="width:70px; height:70px; border:2px dashed var(--border-color); border-radius:8px; background:transparent; color:var(--text-muted); font-size:2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:0.3s; margin-top:15px;" title="Add sub image">+</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Toggles -->
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+        <label class="form-check" style="width:100%;color:var(--text-primary);font-weight:500;">
+          <input type="checkbox" name="is_customizable"> 🎨 Customizable (allows name/photo)
+        </label>
+        <label class="form-check" style="width:100%;color:var(--text-primary);font-weight:500;">
+          <input type="checkbox" name="is_trending"> 🔥 Mark as Trending
+        </label>
+        <label class="form-check" style="width:100%;color:var(--text-primary);font-weight:500;">
+          <input type="checkbox" name="is_best_seller"> 🏆 Best Seller
+        </label>
+        <label class="form-check" style="width:100%;color:var(--text-primary);font-weight:500;">
+          <input type="checkbox" name="is_personalized"> 💝 Personalized Gift
+        </label>
+      </div>
+    </div>
+    
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" onclick="closeProductDrawer()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Product</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  // View Toggle Logic
+  function switchView(view) {
+    document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.view-btn').forEach(el => {
+      el.style.background = 'transparent';
+      el.style.color = 'var(--text-muted)';
+    });
+    
+    if (view === 'table') {
+      document.getElementById('tableView').classList.add('active');
+      let btn = document.getElementById('btnTableView');
+      btn.style.background = 'rgba(255,255,255,0.1)';
+      btn.style.color = 'var(--text-primary)';
+    } else {
+      document.getElementById('gridView').classList.add('active');
+      let btn = document.getElementById('btnGridView');
+      btn.style.background = 'rgba(255,255,255,0.1)';
+      btn.style.color = 'var(--text-primary)';
+    }
+    // Save preference
+    localStorage.setItem('productsViewPref', view);
+  }
+
+  // Init view pref
+  document.addEventListener('DOMContentLoaded', () => {
+    let pref = localStorage.getItem('productsViewPref') || 'table';
+    switchView(pref);
+  });
+
+  // Drawer Logic
+  function showNextImageInputDrawer() {
+    const c2 = document.getElementById('subImg2ContainerDrawer');
+    const c3 = document.getElementById('subImg3ContainerDrawer');
+    const btn = document.getElementById('addImgBtnContainerDrawer');
+
+    if (c2.style.display === 'none') {
+      c2.style.display = 'block';
+    } else if (c3.style.display === 'none') {
+      c3.style.display = 'block';
+      btn.style.display = 'none';
+    }
+  }
+  function openProductDrawer() {
+    document.getElementById('drawerOverlay').classList.add('active');
+    document.getElementById('productDrawer').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeProductDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('active');
+    document.getElementById('productDrawer').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+  
+  function previewImage(input, previewId) {
+    const preview = document.getElementById(previewId);
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+      }
+      reader.readAsDataURL(input.files[0]);
+    } else {
+      preview.src = "";
+      preview.style.display = 'none';
+    }
+  }
+</script>
+
+{% endblock %}

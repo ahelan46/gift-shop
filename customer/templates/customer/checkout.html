@@ -1,0 +1,295 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}Checkout - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<style>
+    .glass-card input[type="text"],
+    .glass-card textarea,
+    .glass-card select,
+    .glass-card input[type="date"],
+    .glass-card input[type="number"] {
+        background-color: #ffffff !important;
+        color: #333333 !important;
+        border: 1px solid #ccc !important;
+    }
+    .glass-card input::placeholder,
+    .glass-card textarea::placeholder {
+        color: #888888 !important;
+    }
+</style>
+
+<div class="container" style="margin: 40px auto;">
+    <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 30px;"><i class="fa fa-receipt" style="margin-right: 15px;"></i>{% trans "Checkout" %}</h1>
+
+    <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; align-items: start;">
+        <!-- Shipping & Payment Form -->
+        <div class="glass-card">
+            <form action="{% url 'customer:checkout' %}" method="POST" id="checkoutForm">
+                {% csrf_token %}
+                <input type="hidden" name="applied_coupon" id="applied_coupon_hidden" value="">
+                
+                <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Shipping Details" %}</h3>
+                
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="full_name">{% trans "Full Name" %}</label>
+                    <input type="text" name="full_name" id="full_name" required value="{{ request.user.first_name|default:'' }} {{ request.user.last_name|default:'' }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="phone">{% trans "Phone Number" %}</label>
+                    <input type="text" name="phone" id="phone" required value="{{ request.user.profile.phone|default:'' }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="address">{% trans "Delivery Address" %}</label>
+                    <textarea name="address" id="address" rows="3" required>{{ request.user.profile.address|default:'' }}</textarea>
+                </div>
+
+                <div class="form-row" style="margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label for="delivery_date">{% trans "Requested Delivery Date" %}</label>
+                        <input type="date" name="delivery_date" id="delivery_date" style="padding: 12px; border-radius: 8px; width: 100%;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">{% trans "Optional. Leave blank for standard dispatch." %}</span>
+                    </div>
+                </div>
+
+                <!-- Gift Options -->
+                <div class="form-group" style="margin-bottom: 20px; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <label style="font-weight: normal; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" name="gift_wrap" id="gift_wrap" onchange="toggleGiftMessage(this)"> {% trans "Premium Gift Wrap (+₹50)" %}
+                    </label>
+                    
+                    <div id="giftMessageWrapper" style="display: none; margin-top: 15px;">
+                        <label for="gift_message" style="font-size: 0.9rem; margin-bottom: 5px; display: block;">{% trans "Gift Message Card" %}</label>
+                        <textarea name="gift_message" id="gift_message" placeholder="{% trans 'Write a short lovely message to print on the card...' %}" rows="2" style="width: 100%;"></textarea>
+                    </div>
+                </div>
+
+                <!-- Loyalty Program Redemption -->
+                {% if request.user.is_authenticated and available_points > 0 %}
+                <h3 style="font-family: 'Outfit'; margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Redeem Loyalty Points" %}</h3>
+                <div class="form-group" style="margin-bottom: 25px; background: rgba(197, 160, 89, 0.05); padding: 15px; border-radius: 8px; border: 1px dashed var(--border-color);">
+                    <p style="font-size: 0.9rem; margin-bottom: 10px;">{% trans "You have" %} <strong class="text-gold">{{ available_points }}</strong> {% trans "reward points available." %}</p>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px;">{% trans "Rate: 10 points = ₹5 discount. You can redeem up to" %} <strong style="color:white;">{{ max_redeemable }} {% trans "points" %}</strong> (₹{{ points_discount_val }} {% trans "discount" %}).</p>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <label for="redeem_points" style="font-size: 0.9rem;">{% trans "Points to Redeem:" %}</label>
+                        <input type="number" name="redeem_points" id="redeem_points" value="0" min="0" max="{{ max_redeemable }}" style="width: 100px; padding: 8px; border-radius: 4px; text-align: center;">
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Payment Methods -->
+                <h3 style="font-family: 'Outfit'; margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Payment Method" %}</h3>
+                <div class="form-group" style="margin-bottom: 30px;">
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                            <input type="radio" name="payment_method" value="UPI" checked>
+                            <span><i class="fa fa-mobile-screen" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "UPI (GPay / PhonePe / Paytm)" %}</span>
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                            <input type="radio" name="payment_method" value="Card">
+                            <span><i class="fa fa-credit-card" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Credit or Debit Card" %}</span>
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                            <input type="radio" name="payment_method" value="Net Banking">
+                            <span><i class="fa fa-building-columns" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Net Banking" %}</span>
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                            <input type="radio" name="payment_method" value="Cash on Delivery">
+                            <span><i class="fa fa-hand-holding-dollar" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Cash on Delivery (COD)" %}</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 15px; font-size: 1.1rem;"><i class="fa fa-circle-check" style="margin-right: 8px;"></i>{% trans "Place Secure Order" %}</button>
+            </form>
+        </div>
+
+        <!-- Order Summary Column -->
+        <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Items Summary" %}</h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+                {% for item in items %}
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        {% if item.custom_image %}
+                            <img src="/media/{{ item.custom_image }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                        {% else %}
+                            <img src="/media/{{ item.product.image_1 }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                        {% endif %}
+                        <div>
+                            <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.product.name }}</span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: {{ item.quantity }}</span>
+                        </div>
+                    </div>
+                    <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-light);">₹{{ item.total_item_price }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Coupon Code Section -->
+            <div style="margin-bottom: 20px;">
+                <label for="coupon_input" style="font-size: 0.9rem; color: var(--text-muted); display: block; margin-bottom: 5px;">{% trans "Have a coupon code?" %}</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="coupon_input" placeholder="{% trans 'Enter code' %}" style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: white; text-transform: uppercase;">
+                    <button type="button" id="apply_coupon_btn" class="btn-secondary" style="padding: 10px 15px; border-radius: 6px; font-weight: bold;">{% trans "Apply" %}</button>
+                </div>
+                <div id="coupon_msg" style="font-size: 0.85rem; margin-top: 5px; display: none;"></div>
+            </div>
+
+            <!-- Totals Calculations -->
+            <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; display: flex; flex-direction: column; gap: 10px; font-size: 0.95rem;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">{% trans "Subtotal:" %}</span>
+                    <span id="subtotalVal">₹{{ subtotal }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">{% trans "Shipping:" %}</span>
+                    <span>{% if shipping == 0 %}FREE{% else %}₹{{ shipping }}{% endif %}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; display: none;" id="giftWrapChargeRow">
+                    <span style="color: var(--text-muted);">{% trans "Gift Wrapping:" %}</span>
+                    <span>₹50.00</span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; display: none; color: #ff6b81;" id="pointsDiscountRow">
+                    <span style="color: var(--accent-rose);">{% trans "Reward Points Discount:" %}</span>
+                    <span id="pointsDiscountVal">-₹0.00</span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; display: none; color: #2ed573;" id="couponDiscountRow">
+                    <span style="color: #2ed573;">{% trans "Coupon Discount:" %}</span>
+                    <span id="couponDiscountVal">-₹0.00</span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 15px; font-size: 1.25rem; font-weight: bold; margin-top: 5px;">
+                    <span>{% trans "Total Pay:" %}</span>
+                    <span class="gradient-text" id="grandTotalVal">₹{{ total }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleGiftMessage(checkbox) {
+        const wrapper = document.getElementById('giftMessageWrapper');
+        const row = document.getElementById('giftWrapChargeRow');
+        if (checkbox.checked) {
+            wrapper.style.display = 'block';
+            row.style.display = 'flex';
+        } else {
+            wrapper.style.display = 'none';
+            row.style.display = 'none';
+        }
+        recalculateTotal();
+    }
+
+    // Dynamic loyalty point updates
+    const pointsInput = document.getElementById('redeem_points');
+    if (pointsInput) {
+        pointsInput.addEventListener('input', function() {
+            const points = parseInt(this.value) || 0;
+            const maxPoints = parseInt(this.max);
+            
+            // Cap it
+            if (points > maxPoints) {
+                this.value = maxPoints;
+            } else if (points < 0) {
+                this.value = 0;
+            }
+            
+            recalculateTotal();
+        });
+    }
+
+    let currentCouponDiscountPercent = 0;
+    
+    document.getElementById('apply_coupon_btn').addEventListener('click', function() {
+        const code = document.getElementById('coupon_input').value.trim();
+        const msgDiv = document.getElementById('coupon_msg');
+        
+        if (!code) return;
+        
+        this.innerHTML = '<i class="fa fa-spinner fa-spin"></i>';
+        
+        fetch('{% url "customer:apply_coupon_api" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ code: code })
+        })
+        .then(res => res.json())
+        .then(data => {
+            this.innerHTML = 'Apply';
+            msgDiv.style.display = 'block';
+            
+            if (data.success) {
+                msgDiv.style.color = '#2ed573';
+                msgDiv.innerHTML = '<i class="fa fa-circle-check"></i> ' + data.message;
+                currentCouponDiscountPercent = data.discount_percent;
+                document.getElementById('applied_coupon_hidden').value = code;
+                recalculateTotal();
+            } else {
+                msgDiv.style.color = '#ff4757';
+                msgDiv.innerHTML = '<i class="fa fa-circle-xmark"></i> ' + data.message;
+                currentCouponDiscountPercent = 0;
+                document.getElementById('applied_coupon_hidden').value = '';
+                recalculateTotal();
+            }
+        })
+        .catch(err => {
+            this.innerHTML = 'Apply';
+            console.error(err);
+        });
+    });
+
+    function recalculateTotal() {
+        const subtotal = parseFloat("{{ subtotal }}");
+        const shipping = parseFloat("{{ shipping }}");
+        const giftWrap = document.getElementById('gift_wrap').checked ? 50.00 : 0.00;
+        
+        let pointsDiscount = 0.00;
+        if (pointsInput) {
+            const points = parseInt(pointsInput.value) || 0;
+            // 10 Points = ₹5 Discount
+            pointsDiscount = (points / 10.0) * 5.0;
+        }
+
+        const discRow = document.getElementById('pointsDiscountRow');
+        const discVal = document.getElementById('pointsDiscountVal');
+        
+        if (pointsDiscount > 0) {
+            discRow.style.display = 'flex';
+            discVal.innerText = `-₹${pointsDiscount.toFixed(2)}`;
+        } else {
+            discRow.style.display = 'none';
+        }
+
+        let couponDiscount = 0.00;
+        if (currentCouponDiscountPercent > 0) {
+            couponDiscount = (subtotal * currentCouponDiscountPercent) / 100.0;
+        }
+
+        const cpRow = document.getElementById('couponDiscountRow');
+        const cpVal = document.getElementById('couponDiscountVal');
+        
+        if (couponDiscount > 0) {
+            cpRow.style.display = 'flex';
+            cpVal.innerText = `-₹${couponDiscount.toFixed(2)}`;
+        } else {
+            cpRow.style.display = 'none';
+        }
+
+        const totalPay = subtotal + shipping + giftWrap - pointsDiscount - couponDiscount;
+        document.getElementById('grandTotalVal').innerText = `₹${Math.max(0, totalPay).toFixed(2)}`;
+    }
+</script>
+{% endblock %}

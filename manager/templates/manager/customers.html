@@ -1,0 +1,82 @@
+{% extends 'manager/base.html' %}
+{% block title %}Customers – Manager – Kavs Gift Studio{% endblock %}
+{% block page_title %}👥 Customer Directory{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">All Customers ({{ customers.count }})</span>
+    <div style="display:flex;gap:8px;">
+      <span class="badge badge-success">{{ customers.count }} Registered</span>
+    </div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="mgr-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Customer</th>
+          <th>Email</th>
+          <th>Joined</th>
+          <th>Orders</th>
+          <th>Total Spent</th>
+          <th>Loyalty Pts</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6A1B9A,#8E24AA);
+                display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;">
+                {{ c.username|first|upper }}
+              </div>
+              <div>
+                <div style="font-weight:600;">{{ c.username|title }}</div>
+                <div style="font-size:.75rem;color:var(--text-muted);">@{{ c.username }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:.85rem;color:var(--text-muted);">{{ c.email }}</td>
+          <td style="font-size:.82rem;">{{ c.date_joined|date:"d M Y" }}</td>
+          <td>
+            <span
+              class="badge {% if c.order_count >= 5 %}badge-success{% elif c.order_count >= 2 %}badge-purple{% else %}badge-warning{% endif %}">
+              {{ c.order_count|default:0 }}
+            </span>
+          </td>
+          <td>
+            {% if c.total_spent %}
+            <strong style="color:var(--purple);">₹{{ c.total_spent|floatformat:0 }}</strong>
+            {% else %}
+            <span style="color:var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.profile %}
+            <span class="badge badge-gold">{{ c.profile.loyalty_points }} pts</span>
+            {% else %}
+            <span class="badge badge-warning">0 pts</span>
+            {% endif %}
+          </td>
+          <td>
+            <form action="{% url 'manager:customer_delete' c.id %}" method="POST"
+                  onsubmit="return confirm('Remove customer {{ c.username }}? This action cannot be undone.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No customers yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

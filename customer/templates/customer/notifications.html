@@ -1,0 +1,35 @@
+{% extends 'customer/base.html' %}
+{% load i18n %}
+{% block title %}Notifications - Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin: 40px auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 0;"><i class="fa fa-bell" style="margin-right: 15px;"></i>{% trans "Notifications" %}</h1>
+        {% if notifications %}
+            <a href="{% url 'customer:mark_all_notifications_read' %}" class="btn-secondary" style="font-size: 0.85rem; padding: 8px 16px;"><i class="fa fa-envelope-open" style="margin-right: 8px;"></i>{% trans "Mark All as Read" %}</a>
+        {% endif %}
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        {% for notif in notifications %}
+        <div class="glass-card" style="padding: 20px; position: relative; border-left: 4px solid {% if notif.is_read %}var(--border-color){% else %}var(--accent-rose){% endif %}; background: {% if notif.is_read %}rgba(31, 40, 51, 0.45){% else %}var(--card-bg){% endif %};">
+            
+            {% if not notif.is_read %}
+            <span style="position: absolute; top: 20px; right: 20px; width: 10px; height: 10px; border-radius: 50%; background-color: var(--accent-rose); box-shadow: 0 0 8px var(--accent-rose);" title="New Notification"></span>
+            {% endif %}
+
+            <h4 style="font-size: 1.15rem; margin-bottom: 8px; color: {% if notif.is_read %}var(--text-muted){% else %}white{% endif %};">{{ notif.title }}</h4>
+            <p style="color: #e5e5e5; font-size: 0.95rem; margin-bottom: 12px; max-width: 680px;">{{ notif.message }}</p>
+            <span style="font-size: 0.8rem; color: var(--text-muted);"><i class="fa fa-clock" style="margin-right: 6px;"></i>{{ notif.created_at|date:"M d, Y • H:i" }}</span>
+        </div>
+        {% empty %}
+        <div class="glass-card" style="text-align: center; padding: 60px 20px;">
+            <i class="fa fa-bell-slash" style="font-size: 3.5rem; color: var(--text-muted); margin-bottom: 20px;"></i>
+            <h3>{% trans "No Notifications" %}</h3>
+            <p style="color: var(--text-muted); margin-top: 8px;">{% trans "We will notify you here when your custom gifts enter printing, packaging, or shipping stages." %}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

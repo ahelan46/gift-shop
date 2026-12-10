@@ -1,0 +1,533 @@
+{% extends 'manager/base.html' %}
+{% load static %}
+
+{% block title %}Business Dashboard – Kavs Gift Studio{% endblock %}
+{% block page_title %}📊 Business Intelligence Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+
+  <div class="kpi-card" style="--accent-color:#4F46E5;">
+    <div class="kpi-icon" style="background:#EEF2FF; color: #4F46E5;">💰</div>
+    <div>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">₹{{ total_revenue|floatformat:0 }}</div>
+      <div class="kpi-sub">↑ Lifetime sales</div>
+    </div>
+  </div>
+
+  <div class="kpi-card" style="--accent-color:#10B981;">
+    <div class="kpi-icon" style="background:#D1FAE5; color: #10B981;">🛒</div>
+    <div>
+      <div class="kpi-label">Today's Orders</div>
+      <div class="kpi-value">{{ today_orders }}</div>
+      <div class="kpi-sub" style="color: var(--text-muted);">Today: ₹{{ today_revenue|floatformat:0 }}</div>
+    </div>
+  </div>
+
+  <div class="kpi-card" style="--accent-color:#F59E0B;">
+    <div class="kpi-icon" style="background:#FEF3C7; color: #F59E0B;">📦</div>
+    <div>
+      <div class="kpi-label">Products</div>
+      <div class="kpi-value">{{ total_products }}</div>
+      <div class="kpi-sub" style="color: var(--text-muted);">Active catalogue</div>
+    </div>
+  </div>
+
+  <div class="kpi-card" style="--accent-color:#3B82F6;">
+    <div class="kpi-icon" style="background:#DBEAFE; color: #3B82F6;">👥</div>
+    <div>
+      <div class="kpi-label">Customers</div>
+      <div class="kpi-value">{{ total_customers }}</div>
+      <div class="kpi-sub" style="color: var(--text-muted);">Registered users</div>
+    </div>
+  </div>
+
+  <div class="kpi-card" style="--accent-color:#EF4444;">
+    <div class="kpi-icon" style="background:#FEE2E2; color: #EF4444;">⏳</div>
+    <div>
+      <div class="kpi-label">Pending Orders</div>
+      <div class="kpi-value">{{ pending_orders }}</div>
+      <div class="kpi-sub" style="color: var(--text-muted);">Awaiting processing</div>
+    </div>
+  </div>
+
+  <div class="kpi-card" style="--accent-color:#8B5CF6;">
+    <div class="kpi-icon" style="background:#EDE9FE; color: #8B5CF6;">🎨</div>
+    <div>
+      <div class="kpi-label">Custom Orders</div>
+      <div class="kpi-value">{{ custom_orders_count }}</div>
+      <div class="kpi-sub" style="color: var(--text-muted);">Personalization queue</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Charts Row ────────────────────────────────────────────────────────── -->
+<div class="dashboard-grid" style="margin-bottom:24px; align-items: start;">
+
+  <!-- Monthly Sales Bar Chart -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">📈 Monthly Revenue ({{ now|date:'Y' }})</span>
+      <span class="badge badge-purple">Live Data</span>
+    </div>
+    <div class="panel-body">
+      <div style="position: relative; height: 160px; width: 100%;">
+        <canvas id="salesChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Status Donut -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🍩 Order Status Split</span>
+    </div>
+    <div class="panel-body" style="display:flex;align-items:center;gap:20px;">
+      <div style="position: relative; height: 160px; width: 140px;">
+        <canvas id="statusDonut"></canvas>
+      </div>
+      <div id="donutLegend" style="font-size:.82rem;line-height:1.9;"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Recent Orders + Custom Orders ─────────────────────────────────────── -->
+<div class="dashboard-grid-3" style="margin-bottom:24px;">
+
+  <!-- Recent Orders Table -->
+  <div class="panel" style="grid-column: span 2;">
+    <div class="panel-header">
+      <span class="panel-title">🛒 Recent Orders</span>
+      <a href="{% url 'manager:orders' %}" class="btn btn-outline btn-outline-purple btn-sm">View All</a>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="mgr-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td><strong>#{{ order.id }}</strong></td>
+            <td>{{ order.full_name }}</td>
+            <td>
+              {% for item in order.items.all|slice:":2" %}
+              <div style="font-size:.8rem;">{{ item.product.name }} ×{{ item.quantity }}</div>
+              {% endfor %}
+            </td>
+            <td><strong>₹{{ order.total_price|floatformat:0 }}</strong></td>
+            <td>
+              {% if order.status == 'Delivered' %}
+              <span class="badge badge-success">{{ order.status }}</span>
+              {% elif order.status == 'Shipped' or order.status == 'Out for Delivery' %}
+              <span class="badge badge-info">{{ order.status }}</span>
+              {% elif order.status == 'Order Confirmed' %}
+              <span class="badge badge-warning">Pending</span>
+              {% else %}
+              <span class="badge badge-purple">{{ order.status }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <a href="{% url 'manager:orders' %}" class="btn btn-sm btn-outline btn-outline-purple">View</a>
+                <form action="{% url 'manager:order_update_status' order.id %}" method="POST"
+                  style="display:flex;gap:4px;">
+                  {% csrf_token %}
+                  <select name="status" class="form-control" style="padding:4px 6px;font-size:.75rem;height:30px;">
+                    {% for s in order.STATUS_CHOICES %}
+                    <option value="{{ s.0 }}" {% if s.0 == order.status %}selected{% endif %}>{{ s.1 }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-warning">✓</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">No orders yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🔔 Notifications</span>
+    </div>
+    <div class="panel-body">
+      {% for notif in notifications %}
+      <div class="notif-item">
+        <span class="notif-icon">{{ notif.icon }}</span>
+        <span style="font-size:.84rem;">{{ notif.text }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Custom Orders Board ───────────────────────────────────────────────── -->
+<div class="panel dashboard-grid-full">
+  <div class="panel-header">
+    <span class="panel-title">🎨 Custom Orders Board</span>
+    <a href="{% url 'manager:custom_orders' %}" class="btn btn-outline btn-outline-purple btn-sm">View All</a>
+  </div>
+  <div class="panel-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
+      {% for item in custom_order_items %}
+      <div class="custom-card">
+        <div class="custom-card-header">
+          <div class="custom-avatar">{{ item.order.full_name|first|upper }}</div>
+          <div>
+            <div style="font-weight:600;font-size:.95rem;">{{ item.order.full_name }}</div>
+            <div style="font-size:.78rem;color:var(--text-muted);">{{ item.product.name }}</div>
+          </div>
+        </div>
+        {% if item.custom_name %}
+        <p style="font-size:.82rem;margin-bottom:6px;">
+          <strong>Name:</strong> "{{ item.custom_name }}"<br>
+          {% if item.custom_message %}<strong>Msg:</strong> "{{ item.custom_message }}"{% endif %}
+        </p>
+        {% endif %}
+        <span
+          class="badge {% if item.order.status == 'Order Confirmed' %}badge-warning{% elif item.order.status == 'Customization Started' %}badge-purple{% elif item.order.status == 'Printing' %}badge-info{% else %}badge-success{% endif %}">
+          {{ item.order.status }}
+        </span>
+        <div class="custom-card-actions">
+          <form action="{% url 'manager:custom_order_update' item.order.id %}" method="POST"
+            style="display:flex;gap:6px;width:100%;">
+            {% csrf_token %}
+            <select name="status" class="form-control" style="font-size:.75rem;padding:4px 6px;flex:1;">
+              <option value="Customization Started">Start Design</option>
+              <option value="Printing">Ready to Print</option>
+              <option value="Packing">Packing</option>
+              <option value="Shipped">Shipped</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">→</button>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);padding:20px;">No custom orders awaiting action.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Bottom Row: Inventory + Best Sellers + Insights ───────────────────── -->
+<div class="dashboard-grid-3" style="margin-top:24px;">
+
+  <!-- Inventory Alert Panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">📦 Inventory Alerts</span>
+      <a href="{% url 'manager:inventory' %}" class="btn btn-sm btn-outline btn-outline-purple">Manage</a>
+    </div>
+    <div class="panel-body">
+      {% for prod in low_stock %}
+      <div
+        style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:.88rem;font-weight:500;">{{ prod.name }}</span>
+        <span class="badge {% if prod.stock <= 2 %}badge-danger{% else %}badge-warning{% endif %}">
+          {{ prod.stock }} units ⚠
+        </span>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);font-size:.875rem;">All products are well stocked ✓</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Best Selling Products -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🏆 Best Sellers</span>
+    </div>
+    <div class="panel-body">
+      {% for item in best_sellers %}
+      <div
+        style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="font-weight:600;font-size:.88rem;">{{ forloop.counter }}. {{ item.product__name }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);">Sold: {{ item.total_sold }} units</div>
+        </div>
+        <div style="font-weight:700;color:var(--purple);font-size:.9rem;">₹{{ item.total_revenue|floatformat:0 }}</div>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);font-size:.875rem;">No sales data yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- AI Insights -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🤖 AI Insights</span>
+      <span class="badge badge-gold">Smart</span>
+    </div>
+    <div class="panel-body">
+      {% for insight in insights %}
+      <div class="insight-item">
+        <div class="insight-dot"></div>
+        <span>{{ insight }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Top Customers + Calendar + Quick Actions ───────────────────────────── -->
+<div class="dashboard-grid-3" style="margin-top:24px;">
+
+  <!-- Top Customers -->
+  <div class="panel" style="grid-column:span 2;">
+    <div class="panel-header">
+      <span class="panel-title">👑 Top Customers</span>
+      <a href="{% url 'manager:customers' %}" class="btn btn-sm btn-outline btn-outline-purple">All Customers</a>
+    </div>
+    <table class="mgr-table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Email</th>
+          <th>Orders</th>
+          <th>Total Spent</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in top_customers %}
+        <tr>
+          <td><strong>{{ c.user__username|title }}</strong></td>
+          <td style="font-size:.8rem;color:var(--text-muted);">{{ c.user__email }}</td>
+          <td><span class="badge badge-purple">{{ c.order_count }}</span></td>
+          <td><strong style="color:var(--purple);">₹{{ c.total_spent|floatformat:0 }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Quick Actions + Calendar -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- Quick Actions -->
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">⚡ Quick Actions</span></div>
+      <div class="panel-body">
+        <div class="quick-actions-grid">
+          <a href="{% url 'manager:product_add' %}" class="quick-btn"><span class="qb-icon">📦</span>Add Product</a>
+          <a href="{% url 'manager:coupon_add' %}" class="quick-btn"><span class="qb-icon">🎁</span>New Coupon</a>
+          <a href="{% url 'manager:categories' %}" class="quick-btn"><span class="qb-icon">📂</span>Categories</a>
+          <a href="{% url 'manager:orders' %}" class="quick-btn"><span class="qb-icon">🛒</span>All Orders</a>
+          <a href="{% url 'manager:inventory' %}" class="quick-btn"><span class="qb-icon">📊</span>Inventory</a>
+          <a href="{% url 'manager:reviews' %}" class="quick-btn"><span class="qb-icon">⭐</span>Reviews</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Business Metrics -->
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">💡 Business Metrics</span></div>
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Avg. Order Value</span>
+          <strong>₹{{ avg_order_value }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Repeat Customers</span>
+          <strong style="color:var(--success);">{{ repeat_rate }}%</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Conversion Rate</span>
+          <strong style="color:var(--info);">{{ conversion_rate }}%</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Visitors Today</span>
+          <strong>{{ visitors_today }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Online Now</span>
+          <strong style="color:var(--success);">{{ online_customers }} 🟢</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Pending Payments</span>
+          <strong style="color:var(--danger);">₹{{ pending_payments|floatformat:0 }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.88rem;">
+          <span style="color:var(--text-muted);">Refund Requests</span>
+          <strong style="color:var(--danger);">{{ refund_requests }}</strong>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end right column -->
+
+</div>
+
+<!-- ── Upcoming Calendar Events ──────────────────────────────────────────── -->
+<div class="panel" style="margin-top:24px;">
+  <div class="panel-header">
+    <span class="panel-title">📅 Upcoming Events & Schedule</span>
+  </div>
+  <div class="panel-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
+      {% for ev in upcoming_events %}
+      <div class="event-item"
+        style="border-bottom:none;background:#fafafa;border-radius:10px;padding:12px;border:1px solid var(--border);">
+        <div class="event-date-box">
+          <div class="event-date-day">{{ ev.date|date:"d" }}</div>
+          <div class="event-date-mon">{{ ev.date|date:"M" }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600;font-size:.9rem;">{{ ev.title }}</div>
+          <span
+            class="badge {% if ev.event_type == 'festival' %}badge-gold{% elif ev.event_type == 'delivery' %}badge-info{% elif ev.event_type == 'launch' %}badge-success{% else %}badge-purple{% endif %}"
+            style="margin-top:4px;">
+            {{ ev.get_event_type_display }}
+          </span>
+          {% if ev.description %}
+          <p style="font-size:.78rem;color:var(--text-muted);margin-top:4px;">{{ ev.description }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);">No upcoming events scheduled.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Recent Reviews ─────────────────────────────────────────────────────── -->
+<div class="panel" style="margin-top:24px;">
+  <div class="panel-header">
+    <span class="panel-title">⭐ Recent Customer Reviews</span>
+    <a href="{% url 'manager:reviews' %}" class="btn btn-sm btn-outline btn-outline-purple">Moderate All</a>
+  </div>
+  <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+    {% for rev in recent_reviews %}
+    <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:.9rem;">@{{ rev.user.username }}</strong>
+        <span style="color:#F59E0B;font-size:1rem;">{% if rev.rating == 5 %}★★★★★{% else %}★★★★☆{% endif %}</span>
+      </div>
+      <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:10px;font-style:italic;">"{{
+        rev.comment|truncatewords:15 }}"</p>
+      <div style="font-size:.75rem;color:#9CA3AF;margin-bottom:10px;">Product: {{ rev.product.name }}</div>
+      <div style="display:flex;gap:6px;">
+        <a href="{% url 'manager:review_approve' rev.id %}" class="btn btn-sm btn-success">✓ Approve</a>
+        <a href="{% url 'manager:review_delete' rev.id %}" class="btn btn-sm btn-outline btn-outline-danger">🗑
+          Delete</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+
+    // ── Monthly Revenue Bar Chart ─────────────────────────────────────────
+    const salesRes = await fetch('{% url "manager:api_sales_data" %}');
+    const salesData = await salesRes.json();
+
+    new Chart(document.getElementById('salesChart'), {
+      type: 'bar',
+      data: {
+        labels: salesData.labels,
+        datasets: [{
+          label: 'Revenue (₹)',
+          data: salesData.data,
+          backgroundColor: 'rgba(79, 70, 229, 0.85)',
+          borderRadius: 8,
+          borderSkipped: false,
+          hoverBackgroundColor: '#818CF8'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` ₹${ctx.parsed.y.toLocaleString('en-IN')}`
+            }
+          }
+        },
+        scales: {
+          y: {
+            ticks: {
+              callback: v => `₹${(v / 1000).toFixed(0)}k`,
+              font: { size: 11 }
+            },
+            grid: { color: 'rgba(0,0,0,.05)' }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // ── Order Status Donut ────────────────────────────────────────────────
+    const statusRes = await fetch('{% url "manager:api_order_status_data" %}');
+    const statusData = await statusRes.json();
+
+    const colors = ['#F59E0B', '#8B5CF6', '#3B82F6', '#10B981'];
+
+    new Chart(document.getElementById('statusDonut'), {
+      type: 'doughnut',
+      data: {
+        labels: statusData.labels,
+        datasets: [{
+          data: statusData.data,
+          backgroundColor: colors,
+          hoverOffset: 8,
+          borderWidth: 2,
+          borderColor: '#fff'
+        }]
+      },
+      options: {
+        cutout: '70%',
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}` } }
+        }
+      }
+    });
+
+    // Build donut legend
+    const legend = document.getElementById('donutLegend');
+    statusData.labels.forEach((lbl, i) => {
+      const total = statusData.data.reduce((a, b) => a + b, 0);
+      const pct = total > 0 ? Math.round(statusData.data[i] / total * 100) : 0;
+      legend.innerHTML += `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${colors[i]};display:inline-block;"></span>
+        <span><strong>${lbl}</strong> — ${pct}%</span>
+      </div>`;
+    });
+
+  });
+</script>
+{% endblock %}
