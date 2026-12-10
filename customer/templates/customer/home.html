@@ -64,6 +64,7 @@
 <!-- Category Circles -->
 <div class="amz-hero-container" style="padding-top: 34px;">
     <div class="category-circle-container">
+        
         {% for cat in categories %}
         <a href="{% url 'customer:shop' %}?category={{ cat.slug }}" class="category-circle-item">
             {% if cat.image %}

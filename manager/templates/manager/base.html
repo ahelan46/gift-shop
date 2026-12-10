@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Manager Dashboard – Kavs Gift Studio{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'manager/css/manager.css' %}?v=2.0">
+  <link rel="stylesheet" href="{% static 'manager/css/manager.css' %}?v=2.1">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -172,6 +172,95 @@
     const alerts = document.getElementById('mgrAlerts');
     if (alerts) alerts.style.display = 'none';
   }, 4000);
+
+  // Shared Bulk Selection & Delete Helper for Catalogue Pages
+  window.initBulkSelection = function(config) {
+    const toolbar = document.getElementById(config.toolbarId || 'bulkToolbar');
+    const form = document.getElementById(config.formId || 'bulkDeleteForm');
+    const inputsWrap = document.getElementById(config.inputsId || 'bulkHiddenInputs');
+    const selectAll = document.getElementById(config.selectAllId || 'bulkSelectAll');
+    const countEl = document.getElementById(config.countId || 'bulkSelectedCount');
+    const deleteBtn = document.getElementById(config.deleteBtnId || 'bulkDeleteBtn');
+    const clearBtn = document.getElementById(config.clearBtnId || 'bulkClearBtn');
+    if (!form || !inputsWrap) return;
+
+    const selected = new Set();
+    const checkboxes = Array.from(document.querySelectorAll('.bulk-check[data-bulk-id]'));
+    const uniqueIds = Array.from(new Set(checkboxes.map(cb => cb.dataset.bulkId)));
+
+    function syncUI() {
+      inputsWrap.innerHTML = '';
+      selected.forEach(id => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'selected_ids';
+        input.value = id;
+        inputsWrap.appendChild(input);
+      });
+
+      checkboxes.forEach(cb => {
+        const isChecked = selected.has(cb.dataset.bulkId);
+        cb.checked = isChecked;
+        const row = cb.closest('tr');
+        if (row) row.classList.toggle('row-selected', isChecked);
+        const card = cb.closest('.card-select-wrap');
+        if (card) card.classList.toggle('card-selected', isChecked);
+      });
+
+      const count = selected.size;
+      if (countEl) countEl.textContent = count + ' selected';
+      if (toolbar) toolbar.classList.toggle('has-selection', count > 0);
+      if (deleteBtn) deleteBtn.disabled = count === 0;
+      if (clearBtn) clearBtn.style.display = count > 0 ? 'inline-flex' : 'none';
+      if (selectAll) {
+        selectAll.checked = uniqueIds.length > 0 && count === uniqueIds.length;
+        selectAll.indeterminate = count > 0 && count < uniqueIds.length;
+      }
+    }
+
+    checkboxes.forEach(cb => {
+      cb.addEventListener('change', function() {
+        const id = this.dataset.bulkId;
+        if (this.checked) {
+          selected.add(id);
+        } else {
+          selected.delete(id);
+        }
+        syncUI();
+      });
+    });
+
+    if (selectAll) {
+      selectAll.addEventListener('change', function() {
+        if (this.checked) {
+          uniqueIds.forEach(id => selected.add(id));
+        } else {
+          selected.clear();
+        }
+        syncUI();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function() {
+        selected.clear();
+        syncUI();
+      });
+    }
+
+    form.addEventListener('submit', function(e) {
+      if (selected.size === 0) {
+        e.preventDefault();
+        return;
+      }
+      const label = config.itemLabel || 'items';
+      if (!confirm('Delete ' + selected.size + ' selected ' + label + '? This cannot be undone.')) {
+        e.preventDefault();
+      }
+    });
+
+    syncUI();
+  };
 </script>
 {% block extra_js %}{% endblock %}
 </body>

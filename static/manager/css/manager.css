@@ -997,3 +997,80 @@ ul {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ── Bulk Selection & Catalogue Action Bar ───────────────────────────────── */
+.bulk-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 22px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.bulk-toolbar.has-selection {
+  background: #FEF2F2;
+  border-bottom-color: #FECACA;
+}
+.bulk-select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+.bulk-check,
+.bulk-master-check {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--purple);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.bulk-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bulk-count-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  color: #334155;
+}
+.bulk-toolbar.has-selection .bulk-count-pill {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+.card-select-wrap {
+  position: relative;
+}
+.card-bulk-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  cursor: pointer;
+}
+.mgr-table tr.row-selected td {
+  background: #FEF2F2;
+}
+.card-select-wrap.card-selected {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+}

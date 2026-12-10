@@ -131,12 +131,16 @@
         </button>
       </div>
     </div>
+
+    {% url 'manager:categories_bulk_delete' as bulk_url %}
+    {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
     
     <!-- Table View -->
     <div id="tableView" class="view-container active" style="overflow-x:auto;">
       <table class="mgr-table" style="width: 100%;">
         <thead>
           <tr>
+            <th style="width:42px;"></th>
             <th>#</th>
             <th>Image</th>
             <th>Name</th>
@@ -147,6 +151,7 @@
         <tbody>
           {% for cat in categories %}
           <tr>
+            <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ cat.id }}" aria-label="Select {{ cat.name }}"></td>
             <td>{{ cat.id }}</td>
             <td>
               {% if cat.image %}
@@ -158,16 +163,25 @@
             <td><strong>{{ cat.name }}</strong></td>
             <td><span class="badge badge-purple">{{ cat.product_count }}</span></td>
             <td style="text-align: right;">
-              <form action="{% url 'manager:category_delete' cat.id %}" method="POST"
-                    onsubmit="return confirm('Remove category {{ cat.name }}? This cannot be undone.');"
-                    style="display: inline-block;">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
-              </form>
+              <div style="display:inline-flex;gap:6px;">
+                <button type="button"
+                        class="btn btn-sm btn-outline btn-outline-purple js-edit-cat"
+                        data-edit-url="{% url 'manager:category_edit' cat.id %}"
+                        data-name="{{ cat.name }}"
+                        data-image="{% if cat.image %}{{ cat.image.url }}{% endif %}">
+                  ✏ Edit
+                </button>
+                <form action="{% url 'manager:category_delete' cat.id %}" method="POST"
+                      onsubmit="return confirm('Remove category {{ cat.name }}? This cannot be undone.');"
+                      style="margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
+                </form>
+              </div>
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No categories yet.</td></tr>
+          <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No categories yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -177,7 +191,10 @@
     <div id="gridView" class="view-container">
       <div class="categories-grid-view">
       {% for cat in categories %}
-      <div class="category-card">
+      <div class="category-card card-select-wrap">
+        <label class="card-bulk-badge" title="Select {{ cat.name }}">
+          <input type="checkbox" class="bulk-check" data-bulk-id="{{ cat.id }}">
+        </label>
         {% if cat.image %}
           <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="category-card-img">
         {% else %}
@@ -187,14 +204,24 @@
           <h4 style="margin: 0 0 12px 0; color: var(--text-dark); font-size: 1.1rem; text-align: center; font-weight: 600;">{{ cat.name }}</h4>
           <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f0f0f0; padding-top: 12px;">
             <span class="badge badge-purple" style="font-size: 0.8rem;">{{ cat.product_count }} Products</span>
-            <form action="{% url 'manager:category_delete' cat.id %}" method="POST"
-                  onsubmit="return confirm('Remove category {{ cat.name }}? This cannot be undone.');"
-                  style="margin: 0;">
-              {% csrf_token %}
-              <button type="submit" style="border: none; background: transparent; color: #ff4d4f; cursor: pointer; padding: 4px; font-size: 1.1rem;" title="Remove Category">
-                <i class="fa fa-trash-can"></i>
+            <div style="display:inline-flex;gap:6px;align-items:center;">
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-cat"
+                      style="padding: 4px 8px;"
+                      data-edit-url="{% url 'manager:category_edit' cat.id %}"
+                      data-name="{{ cat.name }}"
+                      data-image="{% if cat.image %}{{ cat.image.url }}{% endif %}">
+                ✏ Edit
               </button>
-            </form>
+              <form action="{% url 'manager:category_delete' cat.id %}" method="POST"
+                    onsubmit="return confirm('Remove category {{ cat.name }}? This cannot be undone.');"
+                    style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;" title="Remove Category">
+                  🗑 Remove
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
@@ -244,6 +271,34 @@
     </div>
   </div>
 
+  <!-- Edit Category Drawer -->
+  <div class="drawer-overlay" id="editCatOverlay" onclick="closeEditCategoryDrawer()"></div>
+  <div class="category-drawer" id="editCategoryDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">✏ Edit Category</div>
+      <button type="button" class="drawer-close" onclick="closeEditCategoryDrawer()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <form method="POST" id="editCategoryForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Category Name *</label>
+          <input type="text" name="name" id="editCatName" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Current / Replace Image (optional)</label>
+          <img id="editCatPreview" src="" alt="Preview" style="display:none;max-width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-bottom:10px;border:1px solid var(--border);">
+          <input type="file" name="image" id="editCatImage" class="form-control" accept="image/*">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px; margin-top: 10px;">
+          Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
 </div>
 {% endblock %}
 
@@ -256,6 +311,10 @@
   function closeCategoryDrawer() {
     document.getElementById('drawerOverlay').classList.remove('active');
     document.getElementById('categoryDrawer').classList.remove('open');
+  }
+  function closeEditCategoryDrawer() {
+    document.getElementById('editCatOverlay').classList.remove('active');
+    document.getElementById('editCategoryDrawer').classList.remove('open');
   }
 
   // View Toggle Logic
@@ -281,10 +340,46 @@
     localStorage.setItem('categoriesViewPref', view);
   }
 
-  // Init view pref
+  // Init view pref, bulk selection & edit drawer
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('categoriesViewPref') || 'table';
     switchView(pref);
+    if (window.initBulkSelection) {
+      window.initBulkSelection({ itemLabel: 'categories' });
+    }
+
+    const editForm = document.getElementById('editCategoryForm');
+    const editPreview = document.getElementById('editCatPreview');
+    const editImgInput = document.getElementById('editCatImage');
+
+    document.querySelectorAll('.js-edit-cat').forEach(btn => {
+      btn.addEventListener('click', function() {
+        editForm.action = this.dataset.editUrl;
+        document.getElementById('editCatName').value = this.dataset.name || '';
+        editImgInput.value = '';
+        if (this.dataset.image) {
+          editPreview.src = this.dataset.image;
+          editPreview.style.display = 'block';
+        } else {
+          editPreview.style.display = 'none';
+        }
+        document.getElementById('editCategoryDrawer').classList.add('open');
+        document.getElementById('editCatOverlay').classList.add('active');
+      });
+    });
+
+    if (editImgInput) {
+      editImgInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            editPreview.src = e.target.result;
+            editPreview.style.display = 'block';
+          };
+          reader.readAsDataURL(this.files[0]);
+        }
+      });
+    }
   });
 
   // Drag and drop image preview logic

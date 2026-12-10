@@ -181,6 +181,22 @@ def api_order_status_data(request):
         data.append(Order.objects.filter(status=s).count())
     return JsonResponse({'labels': labels, 'data': data})
 
+# ── Bulk Delete Helper ────────────────────────────────────────────────────────
+def _handle_bulk_delete(request, model, singular_label, plural_label, redirect_url):
+    if request.method == 'POST':
+        raw_ids = request.POST.getlist('selected_ids')
+        valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+        if not valid_ids:
+            messages.warning(request, f'No {plural_label} selected for deletion.')
+            return redirect(redirect_url)
+        qs = model.objects.filter(id__in=valid_ids)
+        count = qs.count()
+        qs.delete()
+        label = singular_label if count == 1 else plural_label
+        messages.success(request, f'Deleted {count} {label}.')
+    return redirect(redirect_url)
+
+
 # ── Products ──────────────────────────────────────────────────────────────────
 @staff_required
 def products_list(request):
@@ -367,6 +383,14 @@ def product_delete(request, pk):
     messages.success(request, f'Product "{name}" deleted.')
     return redirect('manager:products')
 
+@staff_required
+def products_bulk_delete(request):
+    return _handle_bulk_delete(request, Product, 'product', 'products', 'manager:products')
+
+@staff_required
+def sub_products_bulk_delete(request):
+    return _handle_bulk_delete(request, SubProduct, 'sub-product', 'sub-products', 'manager:sub_products')
+
 # ── Items ─────────────────────────────────────────────────────────────────────
 @staff_required
 def items_list(request):
@@ -408,8 +432,12 @@ def item_add(request):
 def item_edit(request, pk):
     item = get_object_or_404(Item, pk=pk)
     if request.method == 'POST':
-        item.name = request.POST.get('name')
-        item.slug = slugify(item.name)
+        item.name = request.POST.get('name', item.name).strip()
+        base_slug = slugify(item.name) or f'item-{item.pk}'
+        slug = base_slug
+        if Item.objects.filter(slug=slug).exclude(pk=item.pk).exists():
+            slug = f"{base_slug}-{item.pk}"
+        item.slug = slug
         
         category_id = request.POST.get('category')
         if category_id:
@@ -439,20 +467,49 @@ def item_delete(request, pk):
     messages.success(request, f'Item "{name}" deleted.')
     return redirect('manager:items')
 
+@staff_required
+def items_bulk_delete(request):
+    return _handle_bulk_delete(request, Item, 'item', 'items', 'manager:items')
+
 # ── Categories ────────────────────────────────────────────────────────────────
 @staff_required
 def categories_list(request):
-    categories = Category.objects.annotate(product_count=Count('products'))
+    categories = Category.objects.annotate(product_count=Count('products')).order_by('-id')
     return render(request, 'manager/categories.html', {'categories': categories})
 
 @staff_required
 def category_add(request):
     if request.method == 'POST':
-        name = request.POST.get('name')
-        slug = slugify(name)
+        name = request.POST.get('name', '').strip()
+        if not name:
+            messages.error(request, 'Category name is required.')
+            return redirect('manager:categories')
+        base_slug = slugify(name) or 'category'
+        slug = base_slug
+        if Category.objects.filter(slug=slug).exists():
+            import time
+            slug = f"{base_slug}-{int(time.time())}"
         image = request.FILES.get('image')
         Category.objects.create(name=name, slug=slug, image=image)
         messages.success(request, f'Category "{name}" added.')
+    return redirect('manager:categories')
+
+@staff_required
+def category_edit(request, pk):
+    cat = get_object_or_404(Category, pk=pk)
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        if name:
+            cat.name = name
+            base_slug = slugify(name) or f'category-{cat.pk}'
+            slug = base_slug
+            if Category.objects.filter(slug=slug).exclude(pk=cat.pk).exists():
+                slug = f"{base_slug}-{cat.pk}"
+            cat.slug = slug
+        if 'image' in request.FILES:
+            cat.image = request.FILES.get('image')
+        cat.save()
+        messages.success(request, f'Category "{cat.name}" updated.')
     return redirect('manager:categories')
 
 @staff_required
@@ -462,6 +519,10 @@ def category_delete(request, pk):
     cat.delete()
     messages.success(request, f'Category "{name}" deleted.')
     return redirect('manager:categories')
+
+@staff_required
+def categories_bulk_delete(request):
+    return _handle_bulk_delete(request, Category, 'category', 'categories', 'manager:categories')
 
 # ── Orders ────────────────────────────────────────────────────────────────────
 @staff_required

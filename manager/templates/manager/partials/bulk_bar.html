@@ -1,0 +1,17 @@
+<div class="bulk-toolbar" id="bulkToolbar">
+  <label class="bulk-select-all-label">
+    <input type="checkbox" id="bulkSelectAll" class="bulk-master-check">
+    <span>Select All</span>
+  </label>
+  <form method="POST" action="{{ bulk_action_url }}" id="bulkDeleteForm" class="bulk-actions-right" style="margin:0;">
+    {% csrf_token %}
+    <div id="bulkHiddenInputs"></div>
+    <span class="bulk-count-pill" id="bulkSelectedCount">0 selected</span>
+    <button type="button" id="bulkClearBtn" class="btn btn-sm btn-outline btn-outline-purple" style="display:none;">
+      Clear
+    </button>
+    <button type="submit" id="bulkDeleteBtn" class="btn btn-sm btn-danger" disabled>
+      <i class="fa fa-trash"></i> Bulk Delete Selected
+    </button>
+  </form>
+</div>

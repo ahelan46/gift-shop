@@ -79,12 +79,16 @@
   <div class="panel-header">
     <span class="panel-title">All Sub Products ({{ sub_products.count }})</span>
   </div>
+
+  {% url 'manager:sub_products_bulk_delete' as bulk_url %}
+  {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
+          <th style="width:42px;"></th>
           <th>#</th>
           <th>Image</th>
           <th>Sub Product Name</th>
@@ -97,6 +101,7 @@
       <tbody>
         {% for sp in sub_products %}
         <tr>
+          <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ sp.id }}" aria-label="Select {{ sp.name }}"></td>
           <td>{{ sp.id }}</td>
           <td>
             {% if sp.image %}
@@ -125,17 +130,29 @@
           </td>
           <td style="text-align: right;">
             <div style="display:inline-flex;gap:6px;">
-              <!-- Using standard delete for now -->
-              <form action="{% url 'manager:sub_product_delete' sp.id %}" method="POST" onsubmit="return confirm('Delete {{ sp.name }}?');">
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-sp"
+                      data-edit-url="{% url 'manager:sub_product_edit' sp.id %}"
+                      data-product-id="{{ sp.product_id }}"
+                      data-name="{{ sp.name }}"
+                      data-description="{{ sp.description|default:'' }}"
+                      data-features="{{ sp.extra_features|default:'' }}"
+                      data-price="{{ sp.price }}"
+                      data-discount="{{ sp.discount_price|default:'' }}"
+                      data-stock="{{ sp.stock }}"
+                      data-image="{% if sp.image %}{{ sp.image.url }}{% endif %}">
+                ✏ Edit
+              </button>
+              <form action="{% url 'manager:sub_product_delete' sp.id %}" method="POST" onsubmit="return confirm('Remove {{ sp.name }}?');" style="margin:0;">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑</button>
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
               </form>
             </div>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">No sub products found.</td>
+          <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No sub products found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -146,7 +163,10 @@
   <div id="gridView" class="view-container" style="padding: 24px;">
     <div class="products-grid-view">
       {% for sp in sub_products %}
-      <div class="prod-card">
+      <div class="prod-card card-select-wrap">
+        <label class="card-bulk-badge" title="Select {{ sp.name }}">
+          <input type="checkbox" class="bulk-check" data-bulk-id="{{ sp.id }}">
+        </label>
         {% if sp.image %}
         <img src="{{ sp.image.url }}" class="prod-card-img" alt="{{ sp.name }}">
         {% else %}
@@ -161,9 +181,23 @@
             <span class="badge {% if sp.stock <= 2 %}badge-danger{% elif sp.stock <= 5 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ sp.stock }}</span>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:6px;">
-            <form action="{% url 'manager:sub_product_delete' sp.id %}" method="POST" onsubmit="return confirm('Delete {{ sp.name }}?');">
+            <button type="button"
+                    class="btn btn-sm btn-outline btn-outline-purple js-edit-sp"
+                    style="padding: 4px 8px;"
+                    data-edit-url="{% url 'manager:sub_product_edit' sp.id %}"
+                    data-product-id="{{ sp.product_id }}"
+                    data-name="{{ sp.name }}"
+                    data-description="{{ sp.description|default:'' }}"
+                    data-features="{{ sp.extra_features|default:'' }}"
+                    data-price="{{ sp.price }}"
+                    data-discount="{{ sp.discount_price|default:'' }}"
+                    data-stock="{{ sp.stock }}"
+                    data-image="{% if sp.image %}{{ sp.image.url }}{% endif %}">
+              ✏ Edit
+            </button>
+            <form action="{% url 'manager:sub_product_delete' sp.id %}" method="POST" onsubmit="return confirm('Remove {{ sp.name }}?');" style="margin:0;">
               {% csrf_token %}
-              <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑</button>
+              <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑 Remove</button>
             </form>
           </div>
         </div>
@@ -257,6 +291,71 @@
   </form>
 </div>
 
+<!-- Drawer for Edit Sub Product -->
+<div class="drawer-overlay" id="editSpBackdrop" onclick="closeEditSpDrawer()"></div>
+<div class="drawer-panel" id="editSpOffcanvas">
+  <div class="drawer-header">
+    <h3 style="margin: 0; font-size: 1.25rem;">Edit Sub Product</h3>
+    <button type="button" class="btn btn-sm btn-outline" onclick="closeEditSpDrawer()" style="border:none;font-size:1.5rem;padding:0;">&times;</button>
+  </div>
+
+  <form action="" method="POST" enctype="multipart/form-data" id="editSubProductForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    {% csrf_token %}
+    <div class="drawer-body">
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Parent Product *</label>
+        <select name="product" id="editSpProduct" class="form-control" required>
+          {% for p in all_products %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Sub Product Name *</label>
+        <input type="text" name="name" id="editSpName" class="form-control" required list="itemsList">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Description</label>
+        <textarea name="description" id="editSpDesc" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Extra Features</label>
+        <textarea name="extra_features" id="editSpFeatures" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div class="form-row" style="display:flex; gap:16px; margin-bottom: 16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" name="price" id="editSpPrice" class="form-control" step="0.01" required>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Discount Price (₹)</label>
+          <input type="number" name="discount_price" id="editSpDiscount" class="form-control" step="0.01" placeholder="Optional">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Stock Quantity *</label>
+        <input type="number" name="stock" id="editSpStock" class="form-control" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Replace Image (optional)</label>
+        <img id="editSpPreview" src="" alt="Preview" style="display:none;max-width:100%;max-height:130px;border-radius:8px;margin-bottom:10px;border:1px solid var(--border);object-fit:contain;">
+        <input type="file" name="image" id="editSpImage" accept="image/*" class="form-control">
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" onclick="closeEditSpDrawer()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</div>
+
 <script>
   // View Toggle Logic
   function switchView(view) {
@@ -281,11 +380,60 @@
     localStorage.setItem('subProductsViewPref', view);
   }
 
-  // Init view pref
+  // Init view pref, bulk selection & edit drawer
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('subProductsViewPref') || 'table';
     switchView(pref);
+    if (window.initBulkSelection) {
+      window.initBulkSelection({ itemLabel: 'sub-products' });
+    }
+
+    const editForm = document.getElementById('editSubProductForm');
+    const editPreview = document.getElementById('editSpPreview');
+    const editImgInput = document.getElementById('editSpImage');
+
+    document.querySelectorAll('.js-edit-sp').forEach(btn => {
+      btn.addEventListener('click', function() {
+        editForm.action = this.dataset.editUrl;
+        document.getElementById('editSpProduct').value = this.dataset.productId || '';
+        document.getElementById('editSpName').value = this.dataset.name || '';
+        document.getElementById('editSpDesc').value = this.dataset.description || '';
+        document.getElementById('editSpFeatures').value = this.dataset.features || '';
+        document.getElementById('editSpPrice').value = this.dataset.price || '0.00';
+        document.getElementById('editSpDiscount').value = this.dataset.discount || '';
+        document.getElementById('editSpStock').value = this.dataset.stock || 0;
+        editImgInput.value = '';
+        if (this.dataset.image) {
+          editPreview.src = this.dataset.image;
+          editPreview.style.display = 'block';
+        } else {
+          editPreview.style.display = 'none';
+        }
+        document.getElementById('editSpBackdrop').classList.add('active');
+        document.getElementById('editSpOffcanvas').classList.add('active');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+
+    if (editImgInput) {
+      editImgInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            editPreview.src = e.target.result;
+            editPreview.style.display = 'block';
+          };
+          reader.readAsDataURL(this.files[0]);
+        }
+      });
+    }
   });
+
+  function closeEditSpDrawer() {
+    document.getElementById('editSpBackdrop').classList.remove('active');
+    document.getElementById('editSpOffcanvas').classList.remove('active');
+    document.body.style.overflow = '';
+  }
 
   // Drawer Logic
   function openSubProductDrawer() {

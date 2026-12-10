@@ -78,12 +78,16 @@
   <div class="panel-header">
     <span class="panel-title">All Items ({{ items.count }})</span>
   </div>
+
+  {% url 'manager:items_bulk_delete' as bulk_url %}
+  {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
+          <th style="width:42px;"></th>
           <th>#</th>
           <th>Image</th>
           <th>Name</th>
@@ -97,6 +101,7 @@
       <tbody>
         {% for item in items %}
         <tr>
+          <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ item.id }}" aria-label="Select {{ item.name }}"></td>
           <td>{{ item.id }}</td>
           <td>
             {% if item.image %}
@@ -116,17 +121,27 @@
           <td>{% if item.stock > 0 %}<span class="badge badge-success">In Stock</span>{% else %}<span class="badge badge-danger">Out of Stock</span>{% endif %}</td>
           <td style="text-align: right;">
             <div style="display:inline-flex;gap:6px;">
-              <a href="#" class="btn btn-sm btn-outline btn-outline-purple">✏ Edit</a>
-              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Delete {{ item.name }}?');">
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-item"
+                      data-edit-url="{% url 'manager:item_edit' item.id %}"
+                      data-name="{{ item.name }}"
+                      data-category-id="{{ item.category_id|default:'' }}"
+                      data-description="{{ item.description|default:'' }}"
+                      data-cost-price="{{ item.cost_price }}"
+                      data-stock="{{ item.stock }}"
+                      data-image="{% if item.image %}{{ item.image.url }}{% endif %}">
+                ✏ Edit
+              </button>
+              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Remove {{ item.name }}?');" style="margin:0;">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑</button>
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
               </form>
             </div>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No items found.</td>
+          <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">No items found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -137,7 +152,10 @@
   <div id="gridView" class="view-container" style="padding: 24px;">
     <div class="items-grid-view">
       {% for item in items %}
-      <div class="item-card">
+      <div class="item-card card-select-wrap">
+        <label class="card-bulk-badge" title="Select {{ item.name }}">
+          <input type="checkbox" class="bulk-check" data-bulk-id="{{ item.id }}">
+        </label>
         {% if item.image %}
         <img src="{{ item.image.url }}" class="item-card-img" alt="{{ item.name }}">
         {% else %}
@@ -152,10 +170,21 @@
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="badge {% if item.stock <= 5 %}badge-danger{% elif item.stock <= 15 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ item.stock }}</span>
             <div style="display:flex;gap:6px;">
-              <a href="#" class="btn btn-sm btn-outline btn-outline-purple" style="padding: 4px 8px;">✏</a>
-              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Delete {{ item.name }}?');">
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-item"
+                      style="padding: 4px 8px;"
+                      data-edit-url="{% url 'manager:item_edit' item.id %}"
+                      data-name="{{ item.name }}"
+                      data-category-id="{{ item.category_id|default:'' }}"
+                      data-description="{{ item.description|default:'' }}"
+                      data-cost-price="{{ item.cost_price }}"
+                      data-stock="{{ item.stock }}"
+                      data-image="{% if item.image %}{{ item.image.url }}{% endif %}">
+                ✏ Edit
+              </button>
+              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Remove {{ item.name }}?');" style="margin:0;">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑</button>
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑 Remove</button>
               </form>
             </div>
           </div>
@@ -235,6 +264,62 @@
   </form>
 </div>
 
+<!-- Drawer for Edit Item -->
+<div class="drawer-overlay" id="editItemOverlay" onclick="closeEditItemDrawer()"></div>
+<div class="drawer-panel" id="editItemDrawer">
+  <div class="drawer-header">
+    <h3 style="margin: 0; font-size: 1.25rem;">Edit Item</h3>
+    <button type="button" class="btn btn-sm btn-outline" onclick="closeEditItemDrawer()" style="border:none;font-size:1.5rem;padding:0;">&times;</button>
+  </div>
+
+  <form action="" method="POST" enctype="multipart/form-data" id="editItemForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    {% csrf_token %}
+    <div class="drawer-body">
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Item Name *</label>
+        <input type="text" name="name" id="editItemName" class="form-control" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Category</label>
+        <select name="category" id="editItemCategory" class="form-control">
+          <option value="">-- None --</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Description</label>
+        <textarea name="description" id="editItemDesc" class="form-control" rows="3"></textarea>
+      </div>
+
+      <div class="form-row" style="display:flex; gap:16px; margin-bottom: 16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Cost Price (₹) *</label>
+          <input type="number" name="cost_price" id="editItemCost" class="form-control" step="0.01" required>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Stock *</label>
+          <input type="number" name="stock" id="editItemStock" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Replace Image (optional)</label>
+        <img id="editItemPreview" src="" alt="Preview" style="display:none;max-width:100%;max-height:130px;border-radius:8px;margin-bottom:10px;border:1px solid var(--border);object-fit:contain;">
+        <input type="file" name="image" id="editItemImage" accept="image/*" class="form-control">
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" onclick="closeEditItemDrawer()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</div>
+
 <script>
   // View Toggle Logic
   function switchView(view) {
@@ -258,11 +343,58 @@
     localStorage.setItem('itemsViewPref', view);
   }
 
-  // Init view pref
+  // Init view pref, bulk selection & edit drawer
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('itemsViewPref') || 'table';
     switchView(pref);
+    if (window.initBulkSelection) {
+      window.initBulkSelection({ itemLabel: 'items' });
+    }
+
+    const editForm = document.getElementById('editItemForm');
+    const editPreview = document.getElementById('editItemPreview');
+    const editImgInput = document.getElementById('editItemImage');
+
+    document.querySelectorAll('.js-edit-item').forEach(btn => {
+      btn.addEventListener('click', function() {
+        editForm.action = this.dataset.editUrl;
+        document.getElementById('editItemName').value = this.dataset.name || '';
+        document.getElementById('editItemCategory').value = this.dataset.categoryId || '';
+        document.getElementById('editItemDesc').value = this.dataset.description || '';
+        document.getElementById('editItemCost').value = this.dataset.costPrice || '0.00';
+        document.getElementById('editItemStock').value = this.dataset.stock || 0;
+        editImgInput.value = '';
+        if (this.dataset.image) {
+          editPreview.src = this.dataset.image;
+          editPreview.style.display = 'block';
+        } else {
+          editPreview.style.display = 'none';
+        }
+        document.getElementById('editItemOverlay').classList.add('active');
+        document.getElementById('editItemDrawer').classList.add('active');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+
+    if (editImgInput) {
+      editImgInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            editPreview.src = e.target.result;
+            editPreview.style.display = 'block';
+          };
+          reader.readAsDataURL(this.files[0]);
+        }
+      });
+    }
   });
+
+  function closeEditItemDrawer() {
+    document.getElementById('editItemOverlay').classList.remove('active');
+    document.getElementById('editItemDrawer').classList.remove('active');
+    document.body.style.overflow = '';
+  }
 
   // Drawer Logic
   function openItemDrawer() {

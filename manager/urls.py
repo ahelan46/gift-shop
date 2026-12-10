@@ -15,22 +15,27 @@ urlpatterns = [
     path('products/', views.products_list, name='products'),
     path('products/add/', views.product_add, name='product_add'),
     path('products/edit/<int:pk>/', views.product_edit, name='product_edit'),
+    path('products/bulk-delete/', views.products_bulk_delete, name='products_bulk_delete'),
     path('products/sub-products/', views.sub_products_list, name='sub_products'),
     path('products/sub-products/add/', views.add_sub_product, name='add_sub_product'),
     path('products/sub-products/edit/<int:pk>/', views.sub_product_edit, name='sub_product_edit'),
     path('products/sub-products/delete/<int:pk>/', views.sub_product_delete, name='sub_product_delete'),
+    path('products/sub-products/bulk-delete/', views.sub_products_bulk_delete, name='sub_products_bulk_delete'),
     path('products/delete/<int:pk>/', views.product_delete, name='product_delete'),
 
     # Categories
     path('categories/', views.categories_list, name='categories'),
     path('categories/add/', views.category_add, name='category_add'),
+    path('categories/edit/<int:pk>/', views.category_edit, name='category_edit'),
     path('categories/delete/<int:pk>/', views.category_delete, name='category_delete'),
+    path('categories/bulk-delete/', views.categories_bulk_delete, name='categories_bulk_delete'),
 
     # Items
     path('items/', views.items_list, name='items'),
     path('items/add/', views.item_add, name='item_add'),
     path('items/edit/<int:pk>/', views.item_edit, name='item_edit'),
     path('items/delete/<int:pk>/', views.item_delete, name='item_delete'),
+    path('items/bulk-delete/', views.items_bulk_delete, name='items_bulk_delete'),
 
     # Orders
     path('orders/', views.orders_list, name='orders'),

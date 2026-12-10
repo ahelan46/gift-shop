@@ -79,12 +79,16 @@
   <div class="panel-header">
     <span class="panel-title">All Products ({{ products.count }})</span>
   </div>
+
+  {% url 'manager:products_bulk_delete' as bulk_url %}
+  {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
+          <th style="width:42px;"></th>
           <th>#</th>
           <th>Image</th>
           <th>Name</th>
@@ -99,6 +103,7 @@
       <tbody>
         {% for p in products %}
         <tr>
+          <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ p.id }}" aria-label="Select {{ p.name }}"></td>
           <td>{{ p.id }}</td>
           <td>
             {% if p.image_1 %}
@@ -129,16 +134,16 @@
           <td style="text-align: right;">
             <div style="display:inline-flex;gap:6px;">
               <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple">✏ Edit</a>
-              <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Delete {{ p.name }}?');">
+              <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Remove {{ p.name }}?');" style="margin:0;">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑</button>
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
               </form>
             </div>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">No products found.</td>
+          <td colspan="10" style="text-align:center;padding:30px;color:var(--text-muted);">No products found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -149,7 +154,10 @@
   <div id="gridView" class="view-container" style="padding: 24px;">
     <div class="products-grid-view">
       {% for p in products %}
-      <div class="prod-card">
+      <div class="prod-card card-select-wrap">
+        <label class="card-bulk-badge" title="Select {{ p.name }}">
+          <input type="checkbox" class="bulk-check" data-bulk-id="{{ p.id }}">
+        </label>
         {% if p.image_1 %}
         <img src="{{ p.image_1.url }}" class="prod-card-img" alt="{{ p.name }}">
         {% else %}
@@ -164,10 +172,10 @@
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="badge {% if p.stock <= 2 %}badge-danger{% elif p.stock <= 5 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ p.stock }}</span>
             <div style="display:flex;gap:6px;">
-              <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple" style="padding: 4px 8px;">✏</a>
-              <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Delete {{ p.name }}?');">
+              <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple" style="padding: 4px 8px;">✏ Edit</a>
+              <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Remove {{ p.name }}?');" style="margin:0;">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑</button>
+                <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑 Remove</button>
               </form>
             </div>
           </div>
@@ -293,10 +301,13 @@
     localStorage.setItem('productsViewPref', view);
   }
 
-  // Init view pref
+  // Init view pref & bulk selection
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('productsViewPref') || 'table';
     switchView(pref);
+    if (window.initBulkSelection) {
+      window.initBulkSelection({ itemLabel: 'products' });
+    }
   });
 
   // Drawer Logic
