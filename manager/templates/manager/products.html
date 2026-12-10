@@ -79,12 +79,32 @@
   <div class="panel-header">
     <span class="panel-title">All Products ({{ products.count }})</span>
   </div>
+
+  <!-- Bulk Action Bar -->
+  <div id="bulkActionBar" class="bulk-action-bar">
+    <div class="bulk-action-left">
+      <span class="bulk-selected-pill"><span id="bulkSelectedCount">0</span> selected</span>
+      <button type="button" id="bulkClearBtn" class="btn btn-sm btn-outline btn-outline-purple">Clear</button>
+    </div>
+    <div class="bulk-action-right">
+      <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">
+        <i class="fa fa-trash-can"></i> Delete Selected (0)
+      </button>
+    </div>
+  </div>
+  <form id="bulkDeleteForm" action="{% url 'manager:products_bulk_delete' %}" method="POST" style="display:none;">
+    {% csrf_token %}
+    <input type="hidden" name="q" value="{{ query|default:'' }}">
+  </form>
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
+          <th style="width:44px;">
+            <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products" title="Select all">
+          </th>
           <th>#</th>
           <th>Image</th>
           <th>Name</th>
@@ -99,6 +119,9 @@
       <tbody>
         {% for p in products %}
         <tr>
+          <td>
+            <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ p.id }}" aria-label="Select {{ p.name }}">
+          </td>
           <td>{{ p.id }}</td>
           <td>
             {% if p.image_1 %}
@@ -138,7 +161,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">No products found.</td>
+          <td colspan="10" style="text-align:center;padding:30px;color:var(--text-muted);">No products found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -147,9 +170,20 @@
   
   <!-- Grid View -->
   <div id="gridView" class="view-container" style="padding: 24px;">
+    {% if products %}
+    <div class="bulk-grid-toolbar">
+      <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products">
+        <span>Select All</span>
+      </label>
+    </div>
+    {% endif %}
     <div class="products-grid-view">
       {% for p in products %}
-      <div class="prod-card">
+      <div class="prod-card bulk-card">
+        <label class="bulk-card-check" title="Select {{ p.name }}">
+          <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ p.id }}" aria-label="Select {{ p.name }}">
+        </label>
         {% if p.image_1 %}
         <img src="{{ p.image_1.url }}" class="prod-card-img" alt="{{ p.name }}">
         {% else %}
@@ -297,6 +331,11 @@
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('productsViewPref') || 'table';
     switchView(pref);
+    initBulkDelete({
+      formId: 'bulkDeleteForm',
+      itemLabelSingular: 'product',
+      itemLabelPlural: 'products'
+    });
   });
 
   // Drawer Logic

@@ -997,3 +997,87 @@ ul {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ── Bulk Selection & Delete Bar ─────────────────────────────────────────── */
+.bulk-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--purple);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.bulk-action-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 22px;
+  background: var(--purple-50);
+  border-bottom: 1px solid var(--border);
+}
+
+.bulk-action-bar.visible {
+  display: flex;
+}
+
+.bulk-action-left,
+.bulk-action-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bulk-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mgr-table tr.bulk-selected td {
+  background: var(--purple-50);
+}
+
+.bulk-card {
+  position: relative;
+  transition: var(--transition);
+}
+
+.bulk-card.bulk-selected {
+  border-color: var(--purple) !important;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25) !important;
+}
+
+.bulk-card-check {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.bulk-grid-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
