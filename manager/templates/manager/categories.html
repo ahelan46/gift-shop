@@ -135,12 +135,34 @@
     {% url 'manager:categories_bulk_delete' as bulk_url %}
     {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
     
+    <!-- Bulk Action Bar -->
+    <div id="bulkActionBar" class="bulk-action-bar">
+      <div class="bulk-action-left">
+        <span class="bulk-selected-pill"><span id="bulkSelectedCount">0</span> selected</span>
+        <button type="button" id="bulkClearBtn" class="btn btn-sm btn-outline btn-outline-purple">Clear</button>
+      </div>
+      <div class="bulk-action-right">
+        <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">
+          <i class="fa fa-trash-can"></i> Delete Selected (0)
+        </button>
+      </div>
+    </div>
+    <form id="bulkDeleteForm" action="{% url 'manager:categories_bulk_delete' %}" method="POST" style="display:none;">
+      {% csrf_token %}
+    </form>
+
     <!-- Table View -->
     <div id="tableView" class="view-container active" style="overflow-x:auto;">
       <table class="mgr-table" style="width: 100%;">
         <thead>
           <tr>
+<<<<<<< HEAD
             <th style="width:42px;"></th>
+=======
+            <th style="width:44px;">
+              <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all categories" title="Select all">
+            </th>
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
             <th>#</th>
             <th>Image</th>
             <th>Name</th>
@@ -151,7 +173,13 @@
         <tbody>
           {% for cat in categories %}
           <tr>
+<<<<<<< HEAD
             <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ cat.id }}" aria-label="Select {{ cat.name }}"></td>
+=======
+            <td>
+              <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ cat.id }}" aria-label="Select {{ cat.name }}">
+            </td>
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
             <td>{{ cat.id }}</td>
             <td>
               {% if cat.image %}
@@ -189,11 +217,25 @@
     
     <!-- Grid View -->
     <div id="gridView" class="view-container">
+      {% if categories %}
+      <div class="bulk-grid-toolbar" style="padding: 18px 24px 0;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all categories">
+          <span>Select All</span>
+        </label>
+      </div>
+      {% endif %}
       <div class="categories-grid-view">
       {% for cat in categories %}
+<<<<<<< HEAD
       <div class="category-card card-select-wrap">
         <label class="card-bulk-badge" title="Select {{ cat.name }}">
           <input type="checkbox" class="bulk-check" data-bulk-id="{{ cat.id }}">
+=======
+      <div class="category-card bulk-card">
+        <label class="bulk-card-check" title="Select {{ cat.name }}">
+          <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ cat.id }}" aria-label="Select {{ cat.name }}">
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
         </label>
         {% if cat.image %}
           <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="category-card-img">
@@ -344,6 +386,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     let pref = localStorage.getItem('categoriesViewPref') || 'table';
     switchView(pref);
+<<<<<<< HEAD
     if (window.initBulkSelection) {
       window.initBulkSelection({ itemLabel: 'categories' });
     }
@@ -380,6 +423,14 @@
         }
       });
     }
+=======
+    initBulkDelete({
+      formId: 'bulkDeleteForm',
+      itemLabelSingular: 'category',
+      itemLabelPlural: 'categories',
+      extraConfirmNote: 'All products and items inside selected categories will also be removed.'
+    });
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   });
 
   // Drag and drop image preview logic

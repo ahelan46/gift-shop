@@ -173,6 +173,7 @@
     if (alerts) alerts.style.display = 'none';
   }, 4000);
 
+<<<<<<< HEAD
   // Shared Bulk Selection & Delete Helper for Catalogue Pages
   window.initBulkSelection = function(config) {
     const toolbar = document.getElementById(config.toolbarId || 'bulkToolbar');
@@ -261,6 +262,105 @@
 
     syncUI();
   };
+=======
+  // Shared multi-select & bulk delete helper for manager catalogue tables/grids
+  function initBulkDelete({ formId, itemLabelSingular, itemLabelPlural, extraConfirmNote = '' }) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+
+    const bar = document.getElementById('bulkActionBar');
+    const countEl = document.getElementById('bulkSelectedCount');
+    const deleteBtn = document.getElementById('bulkDeleteBtn');
+    const clearBtn = document.getElementById('bulkClearBtn');
+    const selectAllInputs = document.querySelectorAll('.bulk-select-all');
+    const itemCheckboxes = document.querySelectorAll('.bulk-item-checkbox');
+
+    function getSelectedIds() {
+      const ids = new Set();
+      itemCheckboxes.forEach(cb => {
+        if (cb.checked) ids.add(cb.dataset.id);
+      });
+      return Array.from(ids);
+    }
+
+    function syncId(id, checked) {
+      document.querySelectorAll(`.bulk-item-checkbox[data-id="${id}"]`).forEach(cb => {
+        cb.checked = checked;
+        const row = cb.closest('tr');
+        if (row) row.classList.toggle('bulk-selected', checked);
+        const card = cb.closest('.bulk-card');
+        if (card) card.classList.toggle('bulk-selected', checked);
+      });
+    }
+
+    function updateUI() {
+      const uniqueIds = new Set();
+      itemCheckboxes.forEach(cb => uniqueIds.add(cb.dataset.id));
+      const totalCount = uniqueIds.size;
+      const selectedIds = getSelectedIds();
+      const selectedCount = selectedIds.length;
+
+      if (countEl) countEl.textContent = selectedCount;
+      if (bar) bar.classList.toggle('visible', selectedCount > 0);
+      if (deleteBtn) {
+        deleteBtn.innerHTML = `<i class="fa fa-trash-can"></i> Delete Selected (${selectedCount})`;
+      }
+
+      const allChecked = totalCount > 0 && selectedCount === totalCount;
+      const someChecked = selectedCount > 0 && selectedCount < totalCount;
+      selectAllInputs.forEach(sa => {
+        sa.checked = allChecked;
+        sa.indeterminate = someChecked;
+      });
+    }
+
+    itemCheckboxes.forEach(cb => {
+      cb.addEventListener('change', () => {
+        syncId(cb.dataset.id, cb.checked);
+        updateUI();
+      });
+    });
+
+    selectAllInputs.forEach(sa => {
+      sa.addEventListener('change', () => {
+        const checked = sa.checked;
+        itemCheckboxes.forEach(cb => syncId(cb.dataset.id, checked));
+        updateUI();
+      });
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        itemCheckboxes.forEach(cb => syncId(cb.dataset.id, false));
+        updateUI();
+      });
+    }
+
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', () => {
+        const selectedIds = getSelectedIds();
+        if (!selectedIds.length) return;
+        const label = selectedIds.length === 1 ? itemLabelSingular : itemLabelPlural;
+        let msg = `Delete ${selectedIds.length} selected ${label}?`;
+        if (extraConfirmNote) msg += `\n\n${extraConfirmNote}`;
+        msg += '\nThis cannot be undone.';
+        if (!confirm(msg)) return;
+
+        form.querySelectorAll('input[name="ids"]').forEach(el => el.remove());
+        selectedIds.forEach(id => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'ids';
+          input.value = id;
+          form.appendChild(input);
+        });
+        form.submit();
+      });
+    }
+
+    updateUI();
+  }
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 </script>
 {% block extra_js %}{% endblock %}
 </body>

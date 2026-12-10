@@ -22,6 +22,7 @@ urlpatterns = [
     path('products/sub-products/delete/<int:pk>/', views.sub_product_delete, name='sub_product_delete'),
     path('products/sub-products/bulk-delete/', views.sub_products_bulk_delete, name='sub_products_bulk_delete'),
     path('products/delete/<int:pk>/', views.product_delete, name='product_delete'),
+    path('products/bulk-delete/', views.products_bulk_delete, name='products_bulk_delete'),
 
     # Categories
     path('categories/', views.categories_list, name='categories'),

@@ -1,4 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
+from urllib.parse import urlencode
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
@@ -383,6 +385,7 @@ def product_delete(request, pk):
     messages.success(request, f'Product "{name}" deleted.')
     return redirect('manager:products')
 
+<<<<<<< HEAD
 @staff_required
 def products_bulk_delete(request):
     return _handle_bulk_delete(request, Product, 'product', 'products', 'manager:products')
@@ -390,6 +393,38 @@ def products_bulk_delete(request):
 @staff_required
 def sub_products_bulk_delete(request):
     return _handle_bulk_delete(request, SubProduct, 'sub-product', 'sub-products', 'manager:sub_products')
+=======
+def _bulk_delete_records(request, model, redirect_url, singular_label, plural_label):
+    """Shared POST handler to delete multiple records by primary key."""
+    if request.method == 'POST':
+        raw_ids = request.POST.getlist('ids')
+        valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+        if not valid_ids:
+            messages.warning(request, f'No {plural_label} selected for deletion.')
+        else:
+            qs = model.objects.filter(pk__in=valid_ids)
+            count = qs.count()
+            if count:
+                qs.delete()
+                label = singular_label if count == 1 else plural_label
+                messages.success(request, f'Deleted {count} {label}.')
+            else:
+                messages.warning(request, f'No matching {plural_label} found.')
+
+    query = request.POST.get('q', '').strip()
+    target = reverse(redirect_url)
+    if query:
+        target = f'{target}?{urlencode({"q": query})}'
+    return redirect(target)
+
+@staff_required
+def products_bulk_delete(request):
+    return _bulk_delete_records(request, Product, 'manager:products', 'product', 'products')
+
+@staff_required
+def sub_products_bulk_delete(request):
+    return _bulk_delete_records(request, SubProduct, 'manager:sub_products', 'sub-product', 'sub-products')
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 
 # ── Items ─────────────────────────────────────────────────────────────────────
 @staff_required
@@ -469,7 +504,11 @@ def item_delete(request, pk):
 
 @staff_required
 def items_bulk_delete(request):
+<<<<<<< HEAD
     return _handle_bulk_delete(request, Item, 'item', 'items', 'manager:items')
+=======
+    return _bulk_delete_records(request, Item, 'manager:items', 'item', 'items')
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 
 # ── Categories ────────────────────────────────────────────────────────────────
 @staff_required
@@ -522,7 +561,11 @@ def category_delete(request, pk):
 
 @staff_required
 def categories_bulk_delete(request):
+<<<<<<< HEAD
     return _handle_bulk_delete(request, Category, 'category', 'categories', 'manager:categories')
+=======
+    return _bulk_delete_records(request, Category, 'manager:categories', 'category', 'categories')
+>>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 
 # ── Orders ────────────────────────────────────────────────────────────────────
 @staff_required
