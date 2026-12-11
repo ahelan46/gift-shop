@@ -3,6 +3,13 @@
 {% block page_title %}⭐ Review Moderation{% endblock %}
 
 {% block content %}
+<div id="alphaFilterResults" class="alpha-results-wrap">
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">Reviews ({{ total_count }})</span>
+    {% include 'manager/partials/per_page_filter.html' %}
+  </div>
+  <div class="panel-body">
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:20px;">
   {% for rev in reviews %}
   <div class="panel">
@@ -70,10 +77,29 @@
       </div>
     </div>
     {% empty %}
-    <div class="panel" style="grid-column:1/-1;text-align:center;padding:60px;">
+    <div style="grid-column:1/-1;text-align:center;padding:50px 20px;">
       <div style="font-size:3rem;">⭐</div>
-      <h3 style="color:var(--text-muted);margin-top:12px;">No reviews yet.</h3>
+      {% if selected_alpha != 'ALL' %}
+        <h3 style="color:var(--text-muted);margin-top:12px;">No reviews found for products starting with "{{ selected_alpha }}".</h3>
+        <div style="margin-top:12px;"><a href="?" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset">Show All</a></div>
+      {% else %}
+        <h3 style="color:var(--text-muted);margin-top:12px;">No reviews yet.</h3>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
-  {% endblock %}
+  </div>
+  {% include 'manager/partials/pagination.html' %}
+</div>
+</div>
+
+{% include 'manager/partials/alpha_filter_bar.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initAlphaFilter();
+  });
+</script>
+{% endblock %}

@@ -58,9 +58,27 @@
 <!-- Search & Actions -->
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
   <form method="GET" style="display:flex;gap:10px;align-items:center;">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search sub products…" class="form-control" style="max-width:300px;">
+    <div class="search-autocomplete-wrap">
+      <input type="text"
+             id="subProductSearchInput"
+             name="q"
+             value="{{ query }}"
+             placeholder="Search sub products…"
+             class="form-control"
+             autocomplete="off"
+             aria-autocomplete="list"
+             aria-controls="subProductSearchDropdown"
+             aria-expanded="false">
+      <div id="subProductSearchDropdown"
+           class="search-autocomplete-dropdown"
+           role="listbox"
+           aria-label="Sub product search suggestions"
+           hidden></div>
+    </div>
+    <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
     <button type="submit" class="btn btn-primary">🔍 Search</button>
-    {% if query %}<a href="{% url 'manager:sub_products' %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
+    {% if query %}<a href="{% url 'manager:sub_products' %}{% if selected_alpha != 'ALL' %}?alpha={{ selected_alpha }}{% endif %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
   </form>
   
   <div style="display:flex;gap:15px;align-items:center;">
@@ -75,15 +93,13 @@
   </div>
 </div>
 
+<div id="alphaFilterResults" class="alpha-results-wrap">
 <div class="panel">
   <div class="panel-header">
-    <span class="panel-title">All Sub Products ({{ sub_products.count }})</span>
+    <span class="panel-title">All Sub Products ({{ total_count }})</span>
+    {% include 'manager/partials/per_page_filter.html' %}
   </div>
 
-<<<<<<< HEAD
-  {% url 'manager:sub_products_bulk_delete' as bulk_url %}
-  {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
-=======
   <!-- Bulk Action Bar -->
   <div id="bulkActionBar" class="bulk-action-bar">
     <div class="bulk-action-left">
@@ -99,21 +115,18 @@
   <form id="bulkDeleteForm" action="{% url 'manager:sub_products_bulk_delete' %}" method="POST" style="display:none;">
     {% csrf_token %}
     <input type="hidden" name="q" value="{{ query|default:'' }}">
+    <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
   </form>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
-<<<<<<< HEAD
-          <th style="width:42px;"></th>
-=======
           <th style="width:44px;">
             <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all sub products" title="Select all">
           </th>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
           <th>#</th>
           <th>Image</th>
           <th>Sub Product Name</th>
@@ -126,13 +139,9 @@
       <tbody>
         {% for sp in sub_products %}
         <tr>
-<<<<<<< HEAD
-          <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ sp.id }}" aria-label="Select {{ sp.name }}"></td>
-=======
           <td>
             <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ sp.id }}" aria-label="Select {{ sp.name }}">
           </td>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
           <td>{{ sp.id }}</td>
           <td>
             {% if sp.image %}
@@ -183,7 +192,14 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No sub products found.</td>
+          <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">
+            {% if selected_alpha != 'ALL' %}
+              No sub products found starting with "{{ selected_alpha }}".
+              <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+            {% else %}
+              No sub products found.
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -202,15 +218,9 @@
     {% endif %}
     <div class="products-grid-view">
       {% for sp in sub_products %}
-<<<<<<< HEAD
-      <div class="prod-card card-select-wrap">
-        <label class="card-bulk-badge" title="Select {{ sp.name }}">
-          <input type="checkbox" class="bulk-check" data-bulk-id="{{ sp.id }}">
-=======
       <div class="prod-card bulk-card">
         <label class="bulk-card-check" title="Select {{ sp.name }}">
           <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ sp.id }}" aria-label="Select {{ sp.name }}">
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
         </label>
         {% if sp.image %}
         <img src="{{ sp.image.url }}" class="prod-card-img" alt="{{ sp.name }}">
@@ -248,11 +258,22 @@
         </div>
       </div>
       {% empty %}
-      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">No sub products found.</div>
+      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">
+        {% if selected_alpha != 'ALL' %}
+          No sub products found starting with "{{ selected_alpha }}".
+          <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+        {% else %}
+          No sub products found.
+        {% endif %}
+      </div>
       {% endfor %}
     </div>
   </div>
+  {% include 'manager/partials/pagination.html' %}
 </div>
+</div>
+
+{% include 'manager/partials/alpha_filter_bar.html' %}
 
 <!-- Drawer for Add Sub Product -->
 <div class="drawer-overlay" id="spBackdrop" onclick="closeSubProductDrawer()"></div>
@@ -425,40 +446,83 @@
     localStorage.setItem('subProductsViewPref', view);
   }
 
-  // Init view pref, bulk selection & edit drawer
+  // Init view pref, bulk selection, A-Z filter & edit drawer
   document.addEventListener('DOMContentLoaded', () => {
-    let pref = localStorage.getItem('subProductsViewPref') || 'table';
-    switchView(pref);
-<<<<<<< HEAD
-    if (window.initBulkSelection) {
-      window.initBulkSelection({ itemLabel: 'sub-products' });
-    }
+    const bulkConfig = {
+      formId: 'bulkDeleteForm',
+      itemLabelSingular: 'sub-product',
+      itemLabelPlural: 'sub-products'
+    };
+    switchView(localStorage.getItem('subProductsViewPref') || 'table');
+    initBulkDelete(bulkConfig);
 
     const editForm = document.getElementById('editSubProductForm');
     const editPreview = document.getElementById('editSpPreview');
     const editImgInput = document.getElementById('editSpImage');
 
-    document.querySelectorAll('.js-edit-sp').forEach(btn => {
-      btn.addEventListener('click', function() {
-        editForm.action = this.dataset.editUrl;
-        document.getElementById('editSpProduct').value = this.dataset.productId || '';
-        document.getElementById('editSpName').value = this.dataset.name || '';
-        document.getElementById('editSpDesc').value = this.dataset.description || '';
-        document.getElementById('editSpFeatures').value = this.dataset.features || '';
-        document.getElementById('editSpPrice').value = this.dataset.price || '0.00';
-        document.getElementById('editSpDiscount').value = this.dataset.discount || '';
-        document.getElementById('editSpStock').value = this.dataset.stock || 0;
-        editImgInput.value = '';
-        if (this.dataset.image) {
-          editPreview.src = this.dataset.image;
-          editPreview.style.display = 'block';
-        } else {
-          editPreview.style.display = 'none';
-        }
-        document.getElementById('editSpBackdrop').classList.add('active');
-        document.getElementById('editSpOffcanvas').classList.add('active');
-        document.body.style.overflow = 'hidden';
+    function openEditSubProductDrawer(spData) {
+      editForm.action = spData.editUrl;
+      document.getElementById('editSpProduct').value = spData.productId || '';
+      document.getElementById('editSpName').value = spData.name || '';
+      document.getElementById('editSpDesc').value = spData.description || '';
+      document.getElementById('editSpFeatures').value = spData.features || '';
+      document.getElementById('editSpPrice').value = spData.price || '0.00';
+      document.getElementById('editSpDiscount').value = spData.discount || '';
+      document.getElementById('editSpStock').value = spData.stock ?? 0;
+      editImgInput.value = '';
+      if (spData.image) {
+        editPreview.src = spData.image;
+        editPreview.style.display = 'block';
+      } else {
+        editPreview.style.display = 'none';
+      }
+      document.getElementById('editSpBackdrop').classList.add('active');
+      document.getElementById('editSpOffcanvas').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-edit-sp');
+      if (!btn) return;
+      openEditSubProductDrawer({
+        editUrl: btn.dataset.editUrl,
+        productId: btn.dataset.productId,
+        name: btn.dataset.name,
+        description: btn.dataset.description,
+        features: btn.dataset.features,
+        price: btn.dataset.price,
+        discount: btn.dataset.discount,
+        stock: btn.dataset.stock,
+        image: btn.dataset.image,
       });
+    });
+
+    initAlphaFilter({
+      onUpdated: () => {
+        switchView(localStorage.getItem('subProductsViewPref') || 'table');
+        initBulkDelete(bulkConfig);
+      }
+    });
+
+    initSearchAutocomplete({
+      inputId: 'subProductSearchInput',
+      dropdownId: 'subProductSearchDropdown',
+      searchUrl: "{% url 'manager:api_sub_products_search' %}",
+      emptyText: 'No results found',
+      placeholderIcon: '🧩',
+      onSelect: (item) => {
+        openEditSubProductDrawer({
+          editUrl: item.edit_url,
+          productId: item.product_id,
+          name: item.name,
+          description: item.description,
+          features: item.extra_features,
+          price: item.price,
+          discount: item.discount_price,
+          stock: item.stock,
+          image: item.image_url,
+        });
+      },
     });
 
     if (editImgInput) {
@@ -473,13 +537,6 @@
         }
       });
     }
-=======
-    initBulkDelete({
-      formId: 'bulkDeleteForm',
-      itemLabelSingular: 'sub-product',
-      itemLabelPlural: 'sub-products'
-    });
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   });
 
   function closeEditSpDrawer() {

@@ -15,7 +15,6 @@ urlpatterns = [
     path('products/', views.products_list, name='products'),
     path('products/add/', views.product_add, name='product_add'),
     path('products/edit/<int:pk>/', views.product_edit, name='product_edit'),
-    path('products/bulk-delete/', views.products_bulk_delete, name='products_bulk_delete'),
     path('products/sub-products/', views.sub_products_list, name='sub_products'),
     path('products/sub-products/add/', views.add_sub_product, name='add_sub_product'),
     path('products/sub-products/edit/<int:pk>/', views.sub_product_edit, name='sub_product_edit'),
@@ -77,4 +76,7 @@ urlpatterns = [
     # Reports / Analytics (AJAX endpoints)
     path('api/sales-data/', views.api_sales_data, name='api_sales_data'),
     path('api/order-status-data/', views.api_order_status_data, name='api_order_status_data'),
+    path('api/products/search/', views.api_products_search, name='api_products_search'),
+    path('api/sub-products/search/', views.api_sub_products_search, name='api_sub_products_search'),
+    path('api/items/search/', views.api_items_search, name='api_items_search'),
 ]

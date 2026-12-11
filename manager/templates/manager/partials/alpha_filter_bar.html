@@ -1,0 +1,18 @@
+<div class="alpha-filter-bar" id="alphaFilterBar" role="navigation" aria-label="Alphabetical filter">
+  <div class="alpha-filter-buttons">
+    <a href="?{% if base_query_string %}{{ base_query_string }}&{% endif %}alpha=ALL"
+       class="alpha-btn alpha-btn-wide {% if selected_alpha == 'ALL' %}active{% endif %}"
+       data-alpha="ALL"
+       aria-pressed="{% if selected_alpha == 'ALL' %}true{% else %}false{% endif %}">All</a>
+    <a href="?{% if base_query_string %}{{ base_query_string }}&{% endif %}alpha=0-9"
+       class="alpha-btn alpha-btn-wide {% if selected_alpha == '0-9' %}active{% endif %}"
+       data-alpha="0-9"
+       aria-pressed="{% if selected_alpha == '0-9' %}true{% else %}false{% endif %}">0–9</a>
+    {% for letter in alpha_letters %}
+    <a href="?{% if base_query_string %}{{ base_query_string }}&{% endif %}alpha={{ letter }}"
+       class="alpha-btn {% if selected_alpha == letter %}active{% endif %}"
+       data-alpha="{{ letter }}"
+       aria-pressed="{% if selected_alpha == letter %}true{% else %}false{% endif %}">{{ letter }}</a>
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,16 @@
+<form method="GET" class="per-page-form" data-per-page-form>
+  {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+  {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+  {% if selected_alpha and selected_alpha != 'ALL' %}<input type="hidden" name="alpha" value="{{ selected_alpha }}">{% endif %}
+  <label for="perPageInput" class="per-page-label">Show</label>
+  <input type="number"
+         id="perPageInput"
+         name="per_page"
+         value="{{ per_page }}"
+         min="1"
+         max="100"
+         inputmode="numeric"
+         class="form-control per-page-input"
+         aria-label="Rows per page"
+         title="Items per page">
+</form>

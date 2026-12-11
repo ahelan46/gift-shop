@@ -58,9 +58,27 @@
 <!-- Search & Actions -->
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
   <form method="GET" style="display:flex;gap:10px;align-items:center;">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search products…" class="form-control" style="max-width:300px;">
+    <div class="search-autocomplete-wrap">
+      <input type="text"
+             id="productSearchInput"
+             name="q"
+             value="{{ query }}"
+             placeholder="Search products…"
+             class="form-control"
+             autocomplete="off"
+             aria-autocomplete="list"
+             aria-controls="productSearchDropdown"
+             aria-expanded="false">
+      <div id="productSearchDropdown"
+           class="search-autocomplete-dropdown"
+           role="listbox"
+           aria-label="Product search suggestions"
+           hidden></div>
+    </div>
+    <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
     <button type="submit" class="btn btn-primary">🔍 Search</button>
-    {% if query %}<a href="{% url 'manager:products' %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
+    {% if query %}<a href="{% url 'manager:products' %}{% if selected_alpha != 'ALL' %}?alpha={{ selected_alpha }}{% endif %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
   </form>
   
   <div style="display:flex;gap:15px;align-items:center;">
@@ -75,15 +93,13 @@
   </div>
 </div>
 
+<div id="alphaFilterResults" class="alpha-results-wrap">
 <div class="panel">
   <div class="panel-header">
-    <span class="panel-title">All Products ({{ products.count }})</span>
+    <span class="panel-title">All Products ({{ total_count }})</span>
+    {% include 'manager/partials/per_page_filter.html' %}
   </div>
 
-<<<<<<< HEAD
-  {% url 'manager:products_bulk_delete' as bulk_url %}
-  {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
-=======
   <!-- Bulk Action Bar -->
   <div id="bulkActionBar" class="bulk-action-bar">
     <div class="bulk-action-left">
@@ -99,21 +115,18 @@
   <form id="bulkDeleteForm" action="{% url 'manager:products_bulk_delete' %}" method="POST" style="display:none;">
     {% csrf_token %}
     <input type="hidden" name="q" value="{{ query|default:'' }}">
+    <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
   </form>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
-<<<<<<< HEAD
-          <th style="width:42px;"></th>
-=======
           <th style="width:44px;">
             <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products" title="Select all">
           </th>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
           <th>#</th>
           <th>Image</th>
           <th>Name</th>
@@ -128,13 +141,9 @@
       <tbody>
         {% for p in products %}
         <tr>
-<<<<<<< HEAD
-          <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ p.id }}" aria-label="Select {{ p.name }}"></td>
-=======
           <td>
             <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ p.id }}" aria-label="Select {{ p.name }}">
           </td>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
           <td>{{ p.id }}</td>
           <td>
             {% if p.image_1 %}
@@ -174,7 +183,14 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="10" style="text-align:center;padding:30px;color:var(--text-muted);">No products found.</td>
+          <td colspan="10" style="text-align:center;padding:30px;color:var(--text-muted);">
+            {% if selected_alpha != 'ALL' %}
+              No products found starting with "{{ selected_alpha }}".
+              <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+            {% else %}
+              No products found.
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -193,15 +209,9 @@
     {% endif %}
     <div class="products-grid-view">
       {% for p in products %}
-<<<<<<< HEAD
-      <div class="prod-card card-select-wrap">
-        <label class="card-bulk-badge" title="Select {{ p.name }}">
-          <input type="checkbox" class="bulk-check" data-bulk-id="{{ p.id }}">
-=======
       <div class="prod-card bulk-card">
         <label class="bulk-card-check" title="Select {{ p.name }}">
           <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ p.id }}" aria-label="Select {{ p.name }}">
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
         </label>
         {% if p.image_1 %}
         <img src="{{ p.image_1.url }}" class="prod-card-img" alt="{{ p.name }}">
@@ -227,11 +237,22 @@
         </div>
       </div>
       {% empty %}
-      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">No products found.</div>
+      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">
+        {% if selected_alpha != 'ALL' %}
+          No products found starting with "{{ selected_alpha }}".
+          <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+        {% else %}
+          No products found.
+        {% endif %}
+      </div>
       {% endfor %}
     </div>
   </div>
+  {% include 'manager/partials/pagination.html' %}
 </div>
+</div>
+
+{% include 'manager/partials/alpha_filter_bar.html' %}
 
 <!-- Drawer for Add Product -->
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeProductDrawer()"></div>
@@ -346,21 +367,28 @@
     localStorage.setItem('productsViewPref', view);
   }
 
-  // Init view pref & bulk selection
+  // Init view pref, bulk selection, A-Z filter & live product autocomplete
   document.addEventListener('DOMContentLoaded', () => {
-    let pref = localStorage.getItem('productsViewPref') || 'table';
-    switchView(pref);
-<<<<<<< HEAD
-    if (window.initBulkSelection) {
-      window.initBulkSelection({ itemLabel: 'products' });
-    }
-=======
-    initBulkDelete({
+    const bulkConfig = {
       formId: 'bulkDeleteForm',
       itemLabelSingular: 'product',
       itemLabelPlural: 'products'
+    };
+    switchView(localStorage.getItem('productsViewPref') || 'table');
+    initBulkDelete(bulkConfig);
+    initAlphaFilter({
+      onUpdated: () => {
+        switchView(localStorage.getItem('productsViewPref') || 'table');
+        initBulkDelete(bulkConfig);
+      }
     });
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
+    initSearchAutocomplete({
+      inputId: 'productSearchInput',
+      dropdownId: 'productSearchDropdown',
+      searchUrl: "{% url 'manager:api_products_search' %}",
+      emptyText: 'No results found',
+      placeholderIcon: '🎁',
+    });
   });
 
   // Drawer Logic

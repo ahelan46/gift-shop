@@ -57,9 +57,27 @@
 <!-- Search & Actions -->
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
   <form method="GET" style="display:flex;gap:10px;align-items:center;">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search items…" class="form-control" style="max-width:300px;">
+    <div class="search-autocomplete-wrap">
+      <input type="text"
+             id="itemSearchInput"
+             name="q"
+             value="{{ query }}"
+             placeholder="Search items…"
+             class="form-control"
+             autocomplete="off"
+             aria-autocomplete="list"
+             aria-controls="itemSearchDropdown"
+             aria-expanded="false">
+      <div id="itemSearchDropdown"
+           class="search-autocomplete-dropdown"
+           role="listbox"
+           aria-label="Item search suggestions"
+           hidden></div>
+    </div>
+    <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
     <button type="submit" class="btn btn-primary">🔍 Search</button>
-    {% if query %}<a href="{% url 'manager:items' %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
+    {% if query %}<a href="{% url 'manager:items' %}{% if selected_alpha != 'ALL' %}?alpha={{ selected_alpha }}{% endif %}" class="btn btn-outline btn-outline-purple">Clear</a>{% endif %}
   </form>
   
   <div style="display:flex;gap:15px;align-items:center;">
@@ -74,15 +92,13 @@
   </div>
 </div>
 
+<div id="alphaFilterResults" class="alpha-results-wrap">
 <div class="panel">
   <div class="panel-header">
-    <span class="panel-title">All Items ({{ items.count }})</span>
+    <span class="panel-title">All Items ({{ total_count }})</span>
+    {% include 'manager/partials/per_page_filter.html' %}
   </div>
 
-<<<<<<< HEAD
-  {% url 'manager:items_bulk_delete' as bulk_url %}
-  {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
-=======
   <!-- Bulk Action Bar -->
   <div id="bulkActionBar" class="bulk-action-bar">
     <div class="bulk-action-left">
@@ -98,21 +114,18 @@
   <form id="bulkDeleteForm" action="{% url 'manager:items_bulk_delete' %}" method="POST" style="display:none;">
     {% csrf_token %}
     <input type="hidden" name="q" value="{{ query|default:'' }}">
+    <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
   </form>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   
   <!-- Table View -->
   <div id="tableView" class="view-container active" style="overflow-x:auto;">
     <table class="mgr-table" style="width: 100%;">
       <thead>
         <tr>
-<<<<<<< HEAD
-          <th style="width:42px;"></th>
-=======
           <th style="width:44px;">
             <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all items" title="Select all">
           </th>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
           <th>#</th>
           <th>Image</th>
           <th>Name</th>
@@ -126,13 +139,9 @@
       <tbody>
         {% for item in items %}
         <tr>
-<<<<<<< HEAD
-          <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ item.id }}" aria-label="Select {{ item.name }}"></td>
-=======
           <td>
             <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ item.id }}" aria-label="Select {{ item.name }}">
           </td>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
           <td>{{ item.id }}</td>
           <td>
             {% if item.image %}
@@ -172,7 +181,14 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">No items found.</td>
+          <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">
+            {% if selected_alpha != 'ALL' %}
+              No items found starting with "{{ selected_alpha }}".
+              <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+            {% else %}
+              No items found.
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -191,15 +207,9 @@
     {% endif %}
     <div class="items-grid-view">
       {% for item in items %}
-<<<<<<< HEAD
-      <div class="item-card card-select-wrap">
-        <label class="card-bulk-badge" title="Select {{ item.name }}">
-          <input type="checkbox" class="bulk-check" data-bulk-id="{{ item.id }}">
-=======
       <div class="item-card bulk-card">
         <label class="bulk-card-check" title="Select {{ item.name }}">
           <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ item.id }}" aria-label="Select {{ item.name }}">
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
         </label>
         {% if item.image %}
         <img src="{{ item.image.url }}" class="item-card-img" alt="{{ item.name }}">
@@ -236,11 +246,22 @@
         </div>
       </div>
       {% empty %}
-      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">No items found.</div>
+      <div style="grid-column: 1 / -1; text-align:center;padding:30px;color:var(--text-muted);">
+        {% if selected_alpha != 'ALL' %}
+          No items found starting with "{{ selected_alpha }}".
+          <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+        {% else %}
+          No items found.
+        {% endif %}
+      </div>
       {% endfor %}
     </div>
   </div>
+  {% include 'manager/partials/pagination.html' %}
 </div>
+</div>
+
+{% include 'manager/partials/alpha_filter_bar.html' %}
 
 <!-- Drawer for Add Item -->
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeItemDrawer()"></div>
@@ -388,38 +409,77 @@
     localStorage.setItem('itemsViewPref', view);
   }
 
-  // Init view pref, bulk selection & edit drawer
+  // Init view pref, bulk selection, A-Z filter & edit drawer
   document.addEventListener('DOMContentLoaded', () => {
-    let pref = localStorage.getItem('itemsViewPref') || 'table';
-    switchView(pref);
-<<<<<<< HEAD
-    if (window.initBulkSelection) {
-      window.initBulkSelection({ itemLabel: 'items' });
-    }
+    const bulkConfig = {
+      formId: 'bulkDeleteForm',
+      itemLabelSingular: 'item',
+      itemLabelPlural: 'items'
+    };
+    switchView(localStorage.getItem('itemsViewPref') || 'table');
+    initBulkDelete(bulkConfig);
 
     const editForm = document.getElementById('editItemForm');
     const editPreview = document.getElementById('editItemPreview');
     const editImgInput = document.getElementById('editItemImage');
 
-    document.querySelectorAll('.js-edit-item').forEach(btn => {
-      btn.addEventListener('click', function() {
-        editForm.action = this.dataset.editUrl;
-        document.getElementById('editItemName').value = this.dataset.name || '';
-        document.getElementById('editItemCategory').value = this.dataset.categoryId || '';
-        document.getElementById('editItemDesc').value = this.dataset.description || '';
-        document.getElementById('editItemCost').value = this.dataset.costPrice || '0.00';
-        document.getElementById('editItemStock').value = this.dataset.stock || 0;
-        editImgInput.value = '';
-        if (this.dataset.image) {
-          editPreview.src = this.dataset.image;
-          editPreview.style.display = 'block';
-        } else {
-          editPreview.style.display = 'none';
-        }
-        document.getElementById('editItemOverlay').classList.add('active');
-        document.getElementById('editItemDrawer').classList.add('active');
-        document.body.style.overflow = 'hidden';
+    function openEditItemDrawer(itemData) {
+      editForm.action = itemData.editUrl;
+      document.getElementById('editItemName').value = itemData.name || '';
+      document.getElementById('editItemCategory').value = itemData.categoryId || '';
+      document.getElementById('editItemDesc').value = itemData.description || '';
+      document.getElementById('editItemCost').value = itemData.costPrice || '0.00';
+      document.getElementById('editItemStock').value = itemData.stock ?? 0;
+      editImgInput.value = '';
+      if (itemData.image) {
+        editPreview.src = itemData.image;
+        editPreview.style.display = 'block';
+      } else {
+        editPreview.style.display = 'none';
+      }
+      document.getElementById('editItemOverlay').classList.add('active');
+      document.getElementById('editItemDrawer').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-edit-item');
+      if (!btn) return;
+      openEditItemDrawer({
+        editUrl: btn.dataset.editUrl,
+        name: btn.dataset.name,
+        categoryId: btn.dataset.categoryId,
+        description: btn.dataset.description,
+        costPrice: btn.dataset.costPrice,
+        stock: btn.dataset.stock,
+        image: btn.dataset.image,
       });
+    });
+
+    initAlphaFilter({
+      onUpdated: () => {
+        switchView(localStorage.getItem('itemsViewPref') || 'table');
+        initBulkDelete(bulkConfig);
+      }
+    });
+
+    initSearchAutocomplete({
+      inputId: 'itemSearchInput',
+      dropdownId: 'itemSearchDropdown',
+      searchUrl: "{% url 'manager:api_items_search' %}",
+      emptyText: 'No results found',
+      placeholderIcon: '📦',
+      onSelect: (item) => {
+        openEditItemDrawer({
+          editUrl: item.edit_url,
+          name: item.name,
+          categoryId: item.category_id,
+          description: item.description,
+          costPrice: item.price,
+          stock: item.stock,
+          image: item.image_url,
+        });
+      },
     });
 
     if (editImgInput) {
@@ -434,13 +494,6 @@
         }
       });
     }
-=======
-    initBulkDelete({
-      formId: 'bulkDeleteForm',
-      itemLabelSingular: 'item',
-      itemLabelPlural: 'items'
-    });
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   });
 
   function closeEditItemDrawer() {

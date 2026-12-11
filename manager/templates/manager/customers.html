@@ -3,11 +3,13 @@
 {% block page_title %}👥 Customer Directory{% endblock %}
 
 {% block content %}
+<div id="alphaFilterResults" class="alpha-results-wrap">
 <div class="panel">
   <div class="panel-header">
-    <span class="panel-title">All Customers ({{ customers.count }})</span>
-    <div style="display:flex;gap:8px;">
-      <span class="badge badge-success">{{ customers.count }} Registered</span>
+    <span class="panel-title">All Customers ({{ total_count }})</span>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      {% include 'manager/partials/per_page_filter.html' %}
+      <span class="badge badge-success">{{ total_count }} Registered</span>
     </div>
   </div>
   <div style="overflow-x:auto;">
@@ -27,7 +29,7 @@
       <tbody>
         {% for c in customers %}
         <tr>
-          <td>{{ forloop.counter }}</td>
+          <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
           <td>
             <div style="display:flex;align-items:center;gap:10px;">
               <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6A1B9A,#8E24AA);
@@ -72,11 +74,30 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No customers yet.</td>
+          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">
+            {% if selected_alpha != 'ALL' %}
+              No customers found starting with "{{ selected_alpha }}".
+              <a href="?" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+            {% else %}
+              No customers yet.
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% include 'manager/partials/pagination.html' %}
 </div>
+</div>
+
+{% include 'manager/partials/alpha_filter_bar.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initAlphaFilter();
+  });
+</script>
 {% endblock %}

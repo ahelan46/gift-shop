@@ -117,10 +117,12 @@
 <div style="display:block;">
 
   <!-- Category List -->
+  <div id="alphaFilterResults" class="alpha-results-wrap">
   <div class="panel">
-    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <span class="panel-title">All Categories ({{ categories.count }})</span>
-      <div style="display:flex;gap:15px;align-items:center;">
+    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <span class="panel-title">All Categories ({{ total_count }})</span>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        {% include 'manager/partials/per_page_filter.html' %}
         <!-- View Toggles -->
         <div style="display:flex;gap:5px;background:var(--bg);border:1px solid var(--border-color);border-radius:8px;padding:4px;">
           <button class="btn btn-sm view-btn active" id="btnTableView" onclick="switchView('table')" style="background:transparent;border:none;color:var(--text-primary);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-list"></i> Table</button>
@@ -132,9 +134,6 @@
       </div>
     </div>
 
-    {% url 'manager:categories_bulk_delete' as bulk_url %}
-    {% include 'manager/partials/bulk_bar.html' with bulk_action_url=bulk_url %}
-    
     <!-- Bulk Action Bar -->
     <div id="bulkActionBar" class="bulk-action-bar">
       <div class="bulk-action-left">
@@ -149,6 +148,8 @@
     </div>
     <form id="bulkDeleteForm" action="{% url 'manager:categories_bulk_delete' %}" method="POST" style="display:none;">
       {% csrf_token %}
+      <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
+      <input type="hidden" name="per_page" value="{{ per_page }}">
     </form>
 
     <!-- Table View -->
@@ -156,13 +157,9 @@
       <table class="mgr-table" style="width: 100%;">
         <thead>
           <tr>
-<<<<<<< HEAD
-            <th style="width:42px;"></th>
-=======
             <th style="width:44px;">
               <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all categories" title="Select all">
             </th>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
             <th>#</th>
             <th>Image</th>
             <th>Name</th>
@@ -173,13 +170,9 @@
         <tbody>
           {% for cat in categories %}
           <tr>
-<<<<<<< HEAD
-            <td><input type="checkbox" class="bulk-check" data-bulk-id="{{ cat.id }}" aria-label="Select {{ cat.name }}"></td>
-=======
             <td>
               <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ cat.id }}" aria-label="Select {{ cat.name }}">
             </td>
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
             <td>{{ cat.id }}</td>
             <td>
               {% if cat.image %}
@@ -209,7 +202,16 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No categories yet.</td></tr>
+          <tr>
+            <td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">
+              {% if selected_alpha != 'ALL' %}
+                No categories found starting with "{{ selected_alpha }}".
+                <a href="?" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+              {% else %}
+                No categories yet.
+              {% endif %}
+            </td>
+          </tr>
           {% endfor %}
         </tbody>
       </table>
@@ -227,15 +229,9 @@
       {% endif %}
       <div class="categories-grid-view">
       {% for cat in categories %}
-<<<<<<< HEAD
-      <div class="category-card card-select-wrap">
-        <label class="card-bulk-badge" title="Select {{ cat.name }}">
-          <input type="checkbox" class="bulk-check" data-bulk-id="{{ cat.id }}">
-=======
       <div class="category-card bulk-card">
         <label class="bulk-card-check" title="Select {{ cat.name }}">
           <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ cat.id }}" aria-label="Select {{ cat.name }}">
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
         </label>
         {% if cat.image %}
           <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="category-card-img">
@@ -270,12 +266,21 @@
       {% empty %}
       <div style="grid-column: 1 / -1; text-align:center;padding:40px;color:var(--text-muted);background:#fff;border-radius:8px;border:1px dashed var(--border-color);">
         <i class="fa fa-folder-open" style="font-size: 2rem; margin-bottom: 10px; color: #ccc;"></i><br>
-        No categories yet.
+        {% if selected_alpha != 'ALL' %}
+          No categories found starting with "{{ selected_alpha }}".
+          <div style="margin-top:10px;"><a href="?" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset">Show All</a></div>
+        {% else %}
+          No categories yet.
+        {% endif %}
       </div>
       {% endfor %}
       </div>
     </div>
+    {% include 'manager/partials/pagination.html' %}
   </div>
+  </div>
+
+  {% include 'manager/partials/alpha_filter_bar.html' %}
 
   <!-- Drawer Overlay -->
   <div class="drawer-overlay" id="drawerOverlay" onclick="closeCategoryDrawer()"></div>
@@ -382,33 +387,42 @@
     localStorage.setItem('categoriesViewPref', view);
   }
 
-  // Init view pref, bulk selection & edit drawer
+  // Init view pref, bulk selection, A-Z filter & edit drawer
   document.addEventListener('DOMContentLoaded', () => {
-    let pref = localStorage.getItem('categoriesViewPref') || 'table';
-    switchView(pref);
-<<<<<<< HEAD
-    if (window.initBulkSelection) {
-      window.initBulkSelection({ itemLabel: 'categories' });
-    }
+    const bulkConfig = {
+      formId: 'bulkDeleteForm',
+      itemLabelSingular: 'category',
+      itemLabelPlural: 'categories',
+      extraConfirmNote: 'All products and items inside selected categories will also be removed.'
+    };
+    switchView(localStorage.getItem('categoriesViewPref') || 'table');
+    initBulkDelete(bulkConfig);
 
     const editForm = document.getElementById('editCategoryForm');
     const editPreview = document.getElementById('editCatPreview');
     const editImgInput = document.getElementById('editCatImage');
 
-    document.querySelectorAll('.js-edit-cat').forEach(btn => {
-      btn.addEventListener('click', function() {
-        editForm.action = this.dataset.editUrl;
-        document.getElementById('editCatName').value = this.dataset.name || '';
-        editImgInput.value = '';
-        if (this.dataset.image) {
-          editPreview.src = this.dataset.image;
-          editPreview.style.display = 'block';
-        } else {
-          editPreview.style.display = 'none';
-        }
-        document.getElementById('editCategoryDrawer').classList.add('open');
-        document.getElementById('editCatOverlay').classList.add('active');
-      });
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-edit-cat');
+      if (!btn) return;
+      editForm.action = btn.dataset.editUrl;
+      document.getElementById('editCatName').value = btn.dataset.name || '';
+      editImgInput.value = '';
+      if (btn.dataset.image) {
+        editPreview.src = btn.dataset.image;
+        editPreview.style.display = 'block';
+      } else {
+        editPreview.style.display = 'none';
+      }
+      document.getElementById('editCategoryDrawer').classList.add('open');
+      document.getElementById('editCatOverlay').classList.add('active');
+    });
+
+    initAlphaFilter({
+      onUpdated: () => {
+        switchView(localStorage.getItem('categoriesViewPref') || 'table');
+        initBulkDelete(bulkConfig);
+      }
     });
 
     if (editImgInput) {
@@ -423,14 +437,6 @@
         }
       });
     }
-=======
-    initBulkDelete({
-      formId: 'bulkDeleteForm',
-      itemLabelSingular: 'category',
-      itemLabelPlural: 'categories',
-      extraConfirmNote: 'All products and items inside selected categories will also be removed.'
-    });
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
   });
 
   // Drag and drop image preview logic

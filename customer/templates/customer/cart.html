@@ -35,7 +35,12 @@
                                     {% endif %}
                                     
                                     <div>
-                                        <h4 style="font-size: 1.1rem; margin-bottom: 5px;">{{ item.subproduct.name }}</h4>
+                                        <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
+                                            {{ item.subproduct.name }}
+                                            {% if item.quantity == 0 %}
+                                                <span style="font-size: 0.78rem; color: #ff6b81; font-weight: 600; margin-left: 6px;">({% trans "Removed" %})</span>
+                                            {% endif %}
+                                        </h4>
                                         <span style="font-size: 0.85rem; color: #aaa;">{% trans "Included in:" %} {{ item.product.name }}</span>
                                     </div>
                                 {% else %}
@@ -61,7 +66,9 @@
                                         {% if item.custom_message %}
                                             <p><strong>{% trans "Message:" %}</strong> "{{ item.custom_message }}"</p>
                                         {% endif %}
+                                        {% if item.custom_font or item.custom_color %}
                                         <p><strong>{% trans "Font:" %}</strong> {{ item.custom_font }} | <strong>{% trans "Color:" %}</strong> <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:{{ item.custom_color }};"></span> {{ item.custom_color }}</p>
+                                        {% endif %}
                                     </div>
                                     {% endif %}
 

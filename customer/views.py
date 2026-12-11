@@ -171,7 +171,8 @@ def product_details_view(request, slug):
             in_wishlist = request.user.wishlist.products.filter(id=product.id).exists()
             
     sub_products = product.sub_products.all()
-            
+    available_items = Item.objects.filter(stock__gt=0).select_related('category').order_by('name')
+
     context = {
         'product': product,
         'reviews': reviews,
@@ -179,6 +180,7 @@ def product_details_view(request, slug):
         'est_delivery': est_delivery,
         'in_wishlist': in_wishlist,
         'sub_products': sub_products,
+        'available_items': available_items,
     }
     return render(request, 'customer/product_details.html', context)
 
@@ -251,13 +253,18 @@ def cart_view(request):
 # Add to Cart
 def add_to_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id)
+    if request.method != 'POST':
+        return redirect('customer:product_details', slug=product.slug)
     cart = get_or_create_cart(request)
-    
-    qty = int(request.POST.get('quantity', 1))
+
+    try:
+        qty = max(1, int(request.POST.get('quantity', 1)))
+    except (TypeError, ValueError):
+        qty = 1
     
     # Customization data
     custom_name = request.POST.get('custom_name', '')
-    custom_message = request.POST.get('custom_message', '')
+    custom_message = request.POST.get('custom_message', '') or request.POST.get('box_note', '')
     custom_font = request.POST.get('custom_font', '')
     custom_color = request.POST.get('custom_color', '')
     variant = request.POST.get('variant', '')
@@ -305,7 +312,18 @@ def add_to_cart(request, product_id):
                     sp = SubProduct.objects.filter(id=sp_id).first()
                     if sp:
                         sp_item = cart.items.filter(product=product, subproduct=sp, custom_name='', custom_message='', addons__isnull=True).first()
-                        if sp_item:
+                        if sp_qty == 0:
+                            if sp_item:
+                                sp_item.quantity = 0
+                                sp_item.save()
+                            else:
+                                CartItem.objects.create(
+                                    cart=cart,
+                                    product=product,
+                                    subproduct=sp,
+                                    quantity=0,
+                                )
+                        elif sp_item:
                             sp_item.quantity += sp_qty
                             sp_item.save()
                         else:
@@ -318,6 +336,9 @@ def add_to_cart(request, product_id):
             except ValueError:
                 pass
     
+    if request.POST.get('buy_now') == '1':
+        return redirect('customer:checkout')
+
     messages.success(request, f"Added {qty} x {product.name} to Cart.")
     return redirect('customer:cart')
 

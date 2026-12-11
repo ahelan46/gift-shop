@@ -1,0 +1,26 @@
+{% if page_obj and page_obj.paginator.count > 0 %}
+<div class="mgr-pagination-bar" id="mgrPaginationBar">
+  <nav class="mgr-pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+      <a href="?{% if pagination_query_string %}{{ pagination_query_string }}&{% endif %}page={{ page_obj.previous_page_number }}"
+         class="mgr-page-link" data-page="{{ page_obj.previous_page_number }}" aria-label="Previous" title="Previous">&laquo;</a>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span class="mgr-page-link active" aria-current="page">{{ num }}</span>
+      {% elif num == 1 or num == page_obj.paginator.num_pages or num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+        <a href="?{% if pagination_query_string %}{{ pagination_query_string }}&{% endif %}page={{ num }}"
+           class="mgr-page-link" data-page="{{ num }}">{{ num }}</a>
+      {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+        <span class="mgr-page-ellipsis">&hellip;</span>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <a href="?{% if pagination_query_string %}{{ pagination_query_string }}&{% endif %}page={{ page_obj.next_page_number }}"
+         class="mgr-page-link" data-page="{{ page_obj.next_page_number }}" aria-label="Next" title="Next">&raquo;</a>
+    {% endif %}
+  </nav>
+</div>
+{% endif %}

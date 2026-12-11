@@ -6,10 +6,13 @@
 <div style="display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:flex-start;">
 
   <!-- Coupon List -->
-  <div class="panel">
-    <div class="panel-header">
-      <span class="panel-title">All Coupons ({{ coupons.count }})</span>
-    </div>
+  <div>
+    <div id="alphaFilterResults" class="alpha-results-wrap">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">All Coupons ({{ total_count }})</span>
+        {% include 'manager/partials/per_page_filter.html' %}
+      </div>
     <div style="overflow-x:auto;">
       <table class="mgr-table">
         <thead>
@@ -62,12 +65,23 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">No coupons created yet.</td>
+            <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">
+              {% if selected_alpha != 'ALL' %}
+                No coupons found starting with "{{ selected_alpha }}".
+                <a href="?" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+              {% else %}
+                No coupons created yet.
+              {% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    {% include 'manager/partials/pagination.html' %}
+  </div>
+  </div>
+  {% include 'manager/partials/alpha_filter_bar.html' %}
   </div>
 
   <!-- Add Coupon Form -->
@@ -117,4 +131,12 @@
   </div>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initAlphaFilter();
+  });
+</script>
 {% endblock %}

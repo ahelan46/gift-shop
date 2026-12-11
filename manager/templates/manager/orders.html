@@ -12,21 +12,23 @@
 
 <!-- Status Filter Tabs -->
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
-  <a href="{% url 'manager:orders' %}"
-     class="btn {% if not selected_status %}btn-primary{% else %}btn-outline btn-outline-purple{% endif %}">
+  <a href="{% url 'manager:orders' %}{% if selected_alpha != 'ALL' %}?alpha={{ selected_alpha }}{% endif %}"
+     class="btn js-order-status-tab {% if not selected_status %}btn-primary{% else %}btn-outline btn-outline-purple{% endif %}">
     All
   </a>
   {% for sc in status_choices %}
-  <a href="?status={{ sc|urlencode }}"
-     class="btn {% if selected_status == sc %}btn-primary{% else %}btn-outline btn-outline-purple{% endif %} btn-sm">
+  <a href="?status={{ sc|urlencode }}{% if selected_alpha != 'ALL' %}&alpha={{ selected_alpha }}{% endif %}"
+     class="btn js-order-status-tab {% if selected_status == sc %}btn-primary{% else %}btn-outline btn-outline-purple{% endif %} btn-sm">
     {{ sc }}
   </a>
   {% endfor %}
 </div>
 
+<div id="alphaFilterResults" class="alpha-results-wrap">
 <div class="panel">
   <div class="panel-header">
-    <span class="panel-title">Orders — {% if selected_status %}{{ selected_status }}{% else %}All{% endif %} ({{ orders.count }})</span>
+    <span class="panel-title">Orders — {% if selected_status %}{{ selected_status }}{% else %}All{% endif %} ({{ total_count }})</span>
+    {% include 'manager/partials/per_page_filter.html' %}
   </div>
   <div style="overflow-x:auto;">
     <table class="mgr-table">
@@ -116,10 +118,43 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted);">No orders found.</td></tr>
+        <tr>
+          <td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted);">
+            {% if selected_alpha != 'ALL' %}
+              No orders found for customer names starting with "{{ selected_alpha }}".
+              <a href="?{% if base_query_string %}{{ base_query_string }}{% endif %}" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset" style="margin-left:8px;">Show All</a>
+            {% else %}
+              No orders found.
+            {% endif %}
+          </td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% include 'manager/partials/pagination.html' %}
 </div>
+</div>
+
+{% include 'manager/partials/alpha_filter_bar.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initAlphaFilter({
+      onUpdated: (alpha) => {
+        document.querySelectorAll('.js-order-status-tab').forEach(link => {
+          const u = new URL(link.getAttribute('href'), window.location.href);
+          if (alpha && alpha !== 'ALL') {
+            u.searchParams.set('alpha', alpha);
+          } else {
+            u.searchParams.delete('alpha');
+          }
+          link.setAttribute('href', u.pathname + u.search);
+        });
+      }
+    });
+  });
+</script>
 {% endblock %}

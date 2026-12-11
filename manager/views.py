@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from urllib.parse import urlencode
+from django.core.paginator import Paginator
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
@@ -183,35 +184,175 @@ def api_order_status_data(request):
         data.append(Order.objects.filter(status=s).count())
     return JsonResponse({'labels': labels, 'data': data})
 
-# ── Bulk Delete Helper ────────────────────────────────────────────────────────
-def _handle_bulk_delete(request, model, singular_label, plural_label, redirect_url):
-    if request.method == 'POST':
-        raw_ids = request.POST.getlist('selected_ids')
-        valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
-        if not valid_ids:
-            messages.warning(request, f'No {plural_label} selected for deletion.')
-            return redirect(redirect_url)
-        qs = model.objects.filter(id__in=valid_ids)
-        count = qs.count()
-        qs.delete()
-        label = singular_label if count == 1 else plural_label
-        messages.success(request, f'Deleted {count} {label}.')
-    return redirect(redirect_url)
+
+@staff_required
+def api_products_search(request):
+    """Return matching products as JSON for live autocomplete suggestions."""
+    query = request.GET.get('q', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    products = (
+        Product.objects.select_related('category')
+        .filter(Q(name__icontains=query) | Q(category__name__icontains=query))
+        .order_by('-created_at')[:8]
+    )
+    results = [
+        {
+            'id': p.id,
+            'name': p.name,
+            'category': p.category.name if p.category else '',
+            'badge': p.category.name if p.category else '',
+            'price': str(p.final_price),
+            'stock': p.stock,
+            'image_url': p.image_1.url if p.image_1 else '',
+            'edit_url': reverse('manager:product_edit', args=[p.pk]),
+            'url': reverse('manager:product_edit', args=[p.pk]),
+        }
+        for p in products
+    ]
+    return JsonResponse({'results': results})
+
+
+@staff_required
+def api_sub_products_search(request):
+    """Return matching sub-products as JSON for live autocomplete suggestions."""
+    query = request.GET.get('q', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    sub_products = (
+        SubProduct.objects.select_related('product')
+        .filter(Q(name__icontains=query) | Q(product__name__icontains=query))
+        .order_by('-created_at')[:8]
+    )
+    base_url = reverse('manager:sub_products')
+    results = [
+        {
+            'id': sp.id,
+            'name': sp.name,
+            'badge': sp.product.name,
+            'price': str(sp.price),
+            'discount_price': str(sp.discount_price) if sp.discount_price is not None else '',
+            'stock': sp.stock,
+            'product_id': sp.product_id,
+            'description': sp.description or '',
+            'extra_features': sp.extra_features or '',
+            'image_url': sp.image.url if sp.image else '',
+            'edit_url': reverse('manager:sub_product_edit', args=[sp.pk]),
+            'url': f'{base_url}?{urlencode({"q": sp.name})}',
+        }
+        for sp in sub_products
+    ]
+    return JsonResponse({'results': results})
+
+
+@staff_required
+def api_items_search(request):
+    """Return matching items as JSON for live autocomplete suggestions."""
+    query = request.GET.get('q', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    items = (
+        Item.objects.select_related('category')
+        .filter(Q(name__icontains=query) | Q(category__name__icontains=query))
+        .order_by('-created_at')[:8]
+    )
+    base_url = reverse('manager:items')
+    results = [
+        {
+            'id': item.id,
+            'name': item.name,
+            'badge': item.category.name if item.category else 'Uncategorized',
+            'price': str(item.cost_price),
+            'stock': item.stock,
+            'category_id': item.category_id or '',
+            'description': item.description or '',
+            'image_url': item.image.url if item.image else '',
+            'edit_url': reverse('manager:item_edit', args=[item.pk]),
+            'url': f'{base_url}?{urlencode({"q": item.name})}',
+        }
+        for item in items
+    ]
+    return JsonResponse({'results': results})
+
+# ── Alphabetical Filter & Pagination Helpers ─────────────────────────────────
+ALPHA_FILTER_LETTERS = list('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+MANAGER_PAGE_SIZE = 6
+
+
+def _apply_alpha_filter(request, qs, field_name='name'):
+    """Filter a queryset case-insensitively by starting letter (A-Z), digits (0-9), or ALL."""
+    raw_alpha = request.GET.get('alpha', '').strip().upper()
+    if raw_alpha == '0-9':
+        return qs.filter(**{f'{field_name}__regex': r'^[0-9]'}), '0-9'
+    if len(raw_alpha) == 1 and 'A' <= raw_alpha <= 'Z':
+        return qs.filter(**{f'{field_name}__istartswith': raw_alpha}), raw_alpha
+    return qs, 'ALL'
+
+
+def _resolve_per_page(request, default=MANAGER_PAGE_SIZE, session_key=None):
+    """Resolve and optionally persist the per-page size independently per listing."""
+    raw = request.GET.get('per_page', '').strip()
+    full_key = f'catalog_per_page_{session_key}' if session_key else None
+    if raw.isdigit():
+        value = max(1, min(int(raw), 100))
+        if full_key:
+            request.session[full_key] = value
+        return value
+    if full_key:
+        saved = request.session.get(full_key)
+        if isinstance(saved, int) and 1 <= saved <= 100:
+            return saved
+    return default
+
+
+def _build_listing_context(
+    request, qs, item_key, field_name='name', per_page=MANAGER_PAGE_SIZE, per_page_key=None
+):
+    """Apply A-Z filter and pagination while preserving existing query parameters."""
+    resolved_per_page = _resolve_per_page(
+        request, default=per_page, session_key=per_page_key
+    )
+    filtered_qs, selected_alpha = _apply_alpha_filter(request, qs, field_name=field_name)
+    paginator = Paginator(filtered_qs, resolved_per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    base_params = request.GET.copy()
+    base_params.pop('alpha', None)
+    base_params.pop('page', None)
+
+    pagination_params = request.GET.copy()
+    pagination_params.pop('page', None)
+
+    return {
+        item_key: page_obj,
+        'page_obj': page_obj,
+        'per_page': resolved_per_page,
+        'total_count': paginator.count,
+        'alpha_letters': ALPHA_FILTER_LETTERS,
+        'selected_alpha': selected_alpha,
+        'base_query_string': base_params.urlencode(),
+        'pagination_query_string': pagination_params.urlencode(),
+    }
 
 
 # ── Products ──────────────────────────────────────────────────────────────────
 @staff_required
 def products_list(request):
     query = request.GET.get('q', '')
-    products = Product.objects.select_related('category').order_by('-created_at')
+    products = Product.objects.select_related('category').order_by('-created_at', '-id')
     categories = Category.objects.all()
     if query:
         products = products.filter(
             Q(name__icontains=query) | Q(category__name__icontains=query)
         )
-    return render(request, 'manager/products.html', {
-        'products': products, 'query': query, 'categories': categories
-    })
+    context = _build_listing_context(
+        request, products, 'products', field_name='name', per_page_key='products'
+    )
+    context.update({'query': query, 'categories': categories})
+    return render(request, 'manager/products.html', context)
 
 @staff_required
 def product_add(request):
@@ -336,19 +477,22 @@ def add_sub_product(request):
 @staff_required
 def sub_products_list(request):
     query = request.GET.get('q', '')
-    sub_products = SubProduct.objects.select_related('product').order_by('-created_at')
+    sub_products = SubProduct.objects.select_related('product').order_by('-created_at', '-id')
     if query:
         sub_products = sub_products.filter(
             Q(name__icontains=query) | Q(product__name__icontains=query)
         )
     all_products = Product.objects.all()
     all_items = Item.objects.all()
-    return render(request, 'manager/sub_products.html', {
-        'sub_products': sub_products,
+    context = _build_listing_context(
+        request, sub_products, 'sub_products', field_name='name', per_page_key='sub_products'
+    )
+    context.update({
         'query': query,
         'all_products': all_products,
         'all_items': all_items,
     })
+    return render(request, 'manager/sub_products.html', context)
 
 @staff_required
 def sub_product_edit(request, pk):
@@ -385,15 +529,6 @@ def product_delete(request, pk):
     messages.success(request, f'Product "{name}" deleted.')
     return redirect('manager:products')
 
-<<<<<<< HEAD
-@staff_required
-def products_bulk_delete(request):
-    return _handle_bulk_delete(request, Product, 'product', 'products', 'manager:products')
-
-@staff_required
-def sub_products_bulk_delete(request):
-    return _handle_bulk_delete(request, SubProduct, 'sub-product', 'sub-products', 'manager:sub_products')
-=======
 def _bulk_delete_records(request, model, redirect_url, singular_label, plural_label):
     """Shared POST handler to delete multiple records by primary key."""
     if request.method == 'POST':
@@ -411,10 +546,19 @@ def _bulk_delete_records(request, model, redirect_url, singular_label, plural_la
             else:
                 messages.warning(request, f'No matching {plural_label} found.')
 
+    params = {}
     query = request.POST.get('q', '').strip()
-    target = reverse(redirect_url)
+    alpha = request.POST.get('alpha', '').strip().upper()
+    per_page = request.POST.get('per_page', '').strip()
     if query:
-        target = f'{target}?{urlencode({"q": query})}'
+        params['q'] = query
+    if alpha and alpha != 'ALL':
+        params['alpha'] = alpha
+    if per_page.isdigit():
+        params['per_page'] = per_page
+    target = reverse(redirect_url)
+    if params:
+        target = f'{target}?{urlencode(params)}'
     return redirect(target)
 
 @staff_required
@@ -424,21 +568,22 @@ def products_bulk_delete(request):
 @staff_required
 def sub_products_bulk_delete(request):
     return _bulk_delete_records(request, SubProduct, 'manager:sub_products', 'sub-product', 'sub-products')
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 
 # ── Items ─────────────────────────────────────────────────────────────────────
 @staff_required
 def items_list(request):
     query = request.GET.get('q', '')
-    items = Item.objects.select_related('category').order_by('-created_at')
+    items = Item.objects.select_related('category').order_by('-created_at', '-id')
     categories = Category.objects.all()
     if query:
         items = items.filter(
             Q(name__icontains=query) | Q(category__name__icontains=query)
         )
-    return render(request, 'manager/items.html', {
-        'items': items, 'query': query, 'categories': categories
-    })
+    context = _build_listing_context(
+        request, items, 'items', field_name='name', per_page_key='items'
+    )
+    context.update({'query': query, 'categories': categories})
+    return render(request, 'manager/items.html', context)
 
 @staff_required
 def item_add(request):
@@ -504,17 +649,16 @@ def item_delete(request, pk):
 
 @staff_required
 def items_bulk_delete(request):
-<<<<<<< HEAD
-    return _handle_bulk_delete(request, Item, 'item', 'items', 'manager:items')
-=======
     return _bulk_delete_records(request, Item, 'manager:items', 'item', 'items')
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 
 # ── Categories ────────────────────────────────────────────────────────────────
 @staff_required
 def categories_list(request):
     categories = Category.objects.annotate(product_count=Count('products')).order_by('-id')
-    return render(request, 'manager/categories.html', {'categories': categories})
+    context = _build_listing_context(
+        request, categories, 'categories', field_name='name', per_page_key='categories'
+    )
+    return render(request, 'manager/categories.html', context)
 
 @staff_required
 def category_add(request):
@@ -561,28 +705,28 @@ def category_delete(request, pk):
 
 @staff_required
 def categories_bulk_delete(request):
-<<<<<<< HEAD
-    return _handle_bulk_delete(request, Category, 'category', 'categories', 'manager:categories')
-=======
     return _bulk_delete_records(request, Category, 'manager:categories', 'category', 'categories')
->>>>>>> f06e991e00edf56f148f07faee14058530e2e4b3
 
 # ── Orders ────────────────────────────────────────────────────────────────────
 @staff_required
 def orders_list(request):
     status_filter = request.GET.get('status', '')
-    orders = Order.objects.select_related('user').prefetch_related('items__product').order_by('-created_at')
+    orders = Order.objects.select_related('user').prefetch_related('items__product').order_by('-created_at', '-id')
     if status_filter:
         orders = orders.filter(status=status_filter)
     status_choices = [
         'Order Confirmed', 'Customization Started', 'Printing',
         'Packing', 'Shipped', 'Out for Delivery', 'Delivered'
     ]
-    return render(request, 'manager/orders.html', {
-        'orders': orders,
+    status_slug = slugify(status_filter) if status_filter else 'all'
+    context = _build_listing_context(
+        request, orders, 'orders', field_name='full_name', per_page_key=f'orders_{status_slug}'
+    )
+    context.update({
         'status_choices': status_choices,
         'selected_status': status_filter,
     })
+    return render(request, 'manager/orders.html', context)
 
 @staff_required
 def order_update_status(request, pk):
@@ -610,7 +754,7 @@ def order_update_status(request, pk):
 def custom_orders(request):
     custom_items = OrderItem.objects.filter(
         Q(custom_name__gt='') | Q(custom_image__isnull=False)
-    ).select_related('order', 'product', 'order__user').order_by('-order__created_at')
+    ).select_related('order', 'product', 'order__user').order_by('-order__created_at', '-id')
 
     stage_list = [
         {'label': 'Order Confirmed',       'icon': '⏳', 'bg': '#FEF3C7', 'color': '#92400E'},
@@ -619,10 +763,15 @@ def custom_orders(request):
         {'label': 'Shipped',               'icon': '📦', 'bg': '#D1FAE5', 'color': '#065F46'},
     ]
 
-    return render(request, 'manager/custom_orders.html', {
-        'custom_items': custom_items,
-        'stage_list': stage_list,
-    })
+    context = _build_listing_context(
+        request,
+        custom_items,
+        'custom_items',
+        field_name='order__full_name',
+        per_page_key='custom_orders',
+    )
+    context.update({'stage_list': stage_list})
+    return render(request, 'manager/custom_orders.html', context)
 
 
 @staff_required
@@ -643,8 +792,11 @@ def customers_list(request):
     ).select_related('profile').annotate(
         order_count=Count('orders'),
         total_spent=Sum('orders__total_price')
-    ).order_by('-date_joined')
-    return render(request, 'manager/customers.html', {'customers': customers})
+    ).order_by('-date_joined', '-id')
+    context = _build_listing_context(
+        request, customers, 'customers', field_name='username', per_page_key='customers'
+    )
+    return render(request, 'manager/customers.html', context)
 
 @staff_required
 def customer_delete(request, pk):
@@ -658,15 +810,29 @@ def customer_delete(request, pk):
 # ── Inventory ─────────────────────────────────────────────────────────────────
 @staff_required
 def inventory(request):
-    products = Product.objects.select_related('category').order_by('stock')
-    sub_products = SubProduct.objects.select_related('product').order_by('stock')
-    items = Item.objects.select_related('category').order_by('stock')
+    products, selected_alpha = _apply_alpha_filter(
+        request, Product.objects.select_related('category').order_by('stock'), field_name='name'
+    )
+    sub_products, _ = _apply_alpha_filter(
+        request, SubProduct.objects.select_related('product').order_by('stock'), field_name='name'
+    )
+    items, _ = _apply_alpha_filter(
+        request, Item.objects.select_related('category').order_by('stock'), field_name='name'
+    )
     LOW_STOCK_THRESHOLD = 5
+    base_params = request.GET.copy()
+    base_params.pop('alpha', None)
+    base_params.pop('page', None)
     return render(request, 'manager/inventory.html', {
         'products': products,
         'sub_products': sub_products,
         'items': items,
+        'critical_count': products.filter(stock__lte=2).count(),
+        'low_stock_count': products.filter(stock__lte=LOW_STOCK_THRESHOLD).count(),
         'LOW_STOCK_THRESHOLD': LOW_STOCK_THRESHOLD,
+        'alpha_letters': ALPHA_FILTER_LETTERS,
+        'selected_alpha': selected_alpha,
+        'base_query_string': base_params.urlencode(),
     })
 
 @staff_required
@@ -705,16 +871,19 @@ def inventory_update_item_stock(request, pk):
 # ── Reviews ───────────────────────────────────────────────────────────────────
 @staff_required
 def reviews_list(request):
-    reviews = ProductReview.objects.select_related(
+    reviews_qs = ProductReview.objects.select_related(
         'user', 'product'
-    ).order_by('-created_at')
+    ).order_by('-created_at', '-id')
     # Ensure StoreReview exists for each
-    for rev in reviews:
+    for rev in reviews_qs:
         StoreReview.objects.get_or_create(product_review=rev)
     reviews = ProductReview.objects.select_related(
         'user', 'product', 'store_review'
-    ).order_by('-created_at')
-    return render(request, 'manager/reviews.html', {'reviews': reviews})
+    ).order_by('-created_at', '-id')
+    context = _build_listing_context(
+        request, reviews, 'reviews', field_name='product__name', per_page_key='reviews'
+    )
+    return render(request, 'manager/reviews.html', context)
 
 @staff_required
 def review_approve(request, pk):
@@ -748,8 +917,11 @@ def review_reply(request, pk):
 # ── Coupons ───────────────────────────────────────────────────────────────────
 @staff_required
 def coupons_list(request):
-    coupons = Coupon.objects.order_by('-created_at')
-    return render(request, 'manager/coupons.html', {'coupons': coupons})
+    coupons = Coupon.objects.order_by('-created_at', '-id')
+    context = _build_listing_context(
+        request, coupons, 'coupons', field_name='code', per_page_key='coupons'
+    )
+    return render(request, 'manager/coupons.html', context)
 
 @staff_required
 def coupon_add(request):

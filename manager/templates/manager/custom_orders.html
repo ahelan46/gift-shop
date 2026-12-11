@@ -4,8 +4,16 @@
 
 {% block content %}
 
-<!-- Pipeline Columns -->
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;">
+<div id="alphaFilterResults" class="alpha-results-wrap">
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">Custom Orders ({{ total_count }})</span>
+    {% include 'manager/partials/per_page_filter.html' %}
+  </div>
+  <div class="panel-body">
+    {% if custom_items %}
+    <!-- Pipeline Columns -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;">
 
   {% for stage_data in stage_list %}
   <div>
@@ -61,19 +69,37 @@
   </div>
   {% endfor %}
 
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:50px 20px;">
+      <div style="font-size:3rem;">🎨</div>
+      {% if selected_alpha != 'ALL' %}
+        <h3 style="color:var(--text-muted);margin-top:12px;">No custom orders found starting with "{{ selected_alpha }}".</h3>
+        <div style="margin-top:12px;">
+          <a href="?" class="btn btn-sm btn-outline btn-outline-purple js-alpha-reset">Show All</a>
+        </div>
+      {% else %}
+        <h3 style="color:var(--text-muted);margin-top:12px;">No custom orders at the moment.</h3>
+        <p style="color:var(--text-muted);font-size:.9rem;margin-top:6px;">
+          Custom orders will appear here once customers place personalized orders.
+        </p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% include 'manager/partials/pagination.html' %}
+</div>
 </div>
 
-{% if not custom_items %}
-<div class="panel" style="text-align:center;padding:60px;">
-  <div style="font-size:3rem;">🎨</div>
-  <h3 style="color:var(--text-muted);margin-top:12px;">No custom orders at the moment.</h3>
-  <p style="color:var(--text-muted);font-size:.9rem;margin-top:6px;">
-    Custom orders will appear here once customers place personalized orders.
-  </p>
-</div>
-{% endif %}
+{% include 'manager/partials/alpha_filter_bar.html' %}
 
 {% endblock %}
 
-{% block extra_js %}{% endblock %}
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initAlphaFilter();
+  });
+</script>
+{% endblock %}
 
