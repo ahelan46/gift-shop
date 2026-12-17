@@ -67,6 +67,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'customer.context_processors.cart_count',
+                'customer.context_processors.footer_settings',
             ],
         },
     },
@@ -145,4 +146,12 @@ LANGUAGES = [
 LOCALE_PATHS = [
     BASE_DIR / 'locale',
 ]
+
+# Razorpay Payment Gateway Configuration
+# Add your Razorpay Test/Live API keys via environment variables
+# (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) or set the fallback values below.
+RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', 'rzp_test_T74UjNLpKNa4sH').strip()
+RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '7yX940vhaw7IYgIJ9u2x4XW8').strip()
+RAZORPAY_CURRENCY = os.environ.get('RAZORPAY_CURRENCY', 'INR').strip() or 'INR'
+
 

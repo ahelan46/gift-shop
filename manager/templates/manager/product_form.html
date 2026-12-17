@@ -119,22 +119,28 @@
         <textarea name="description" class="form-control" rows="4">{{ product.description|default:'' }}</textarea>
       </div>
       
-      <div class="form-row" style="display:flex; gap:20px; margin-bottom:16px; background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #e2e8f0;">
-        <div class="form-group" style="flex:1; margin-bottom:0;">
-          <label class="form-label" style="color:#64748b;">Total Price (₹)</label>
-          <div style="font-size:1.2rem; font-weight:600; color:#1e293b;">{{ product.price|default:'0.00' }}</div>
+      <div class="form-row" style="display:flex; gap:20px; margin-bottom:16px; background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #e2e8f0; flex-wrap:wrap;">
+        <div class="form-group" style="flex:1; min-width:160px; margin-bottom:0;">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" name="price" class="form-control" step="0.01" min="0" value="{{ product.price|default:'0.00' }}" required>
         </div>
-        <div class="form-group" style="flex:1; margin-bottom:0;">
-          <label class="form-label" style="color:#64748b;">Total Discount Price (₹)</label>
-          <div style="font-size:1.2rem; font-weight:600; color:#1e293b;">{{ product.discount_price|default:'-' }}</div>
+        <div class="form-group" style="flex:1; min-width:160px; margin-bottom:0;">
+          <label class="form-label">Discount Price (₹)</label>
+          <input type="number" name="discount_price" class="form-control" step="0.01" min="0" value="{{ product.discount_price|default:'' }}" placeholder="Optional">
         </div>
-        <div class="form-group" style="flex:1; margin-bottom:0;">
-          <label class="form-label" style="color:#64748b;">Total Stock</label>
-          <div style="font-size:1.2rem; font-weight:600; color:#1e293b;">{{ product.stock|default:'0' }}</div>
+        <div class="form-group" style="flex:1; min-width:140px; margin-bottom:0;">
+          <label class="form-label">Stock Quantity *</label>
+          <input type="number" name="stock" class="form-control" min="0" value="{{ product.stock|default:'10' }}" required>
         </div>
-        <div style="width:100%; font-size:0.85rem; color:#64748b; margin-top:8px;">
-          <i class="fa fa-info-circle"></i> These values are automatically calculated from the sum of this product's subproducts.
+        <div class="form-group" style="flex:1; min-width:160px; margin-bottom:0;">
+          <label class="form-label">Item Limit (0 = Unlimited)</label>
+          <input type="number" name="item_limit" class="form-control" min="0" value="{{ product.item_limit|default:'0' }}">
         </div>
+        {% if sub_products %}
+        <div style="width:100%; font-size:0.85rem; color:#64748b; margin-top:4px;">
+          <i class="fa fa-info-circle"></i> Note: Adding, editing, or deleting sub-products below will automatically recalculate total price and stock.
+        </div>
+        {% endif %}
       </div>
       
       <div class="form-row" style="display:flex; gap:20px; margin-bottom:16px;">
@@ -148,9 +154,27 @@
         </div>
       </div>
       
+      {% if all_items %}
+      <div class="form-group" style="margin-bottom:20px;">
+        <input type="hidden" name="allowed_items_submitted" value="1">
+        <label class="form-label" style="display:block; margin-bottom:8px;">Allowed Items for Build Your Own Box (leave unchecked to display all items)</label>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; max-height:180px; overflow-y:auto; padding:12px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc;">
+          {% for it in all_items %}
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer;">
+            <input type="checkbox" name="allowed_items" value="{{ it.id }}" {% if it.id in selected_allowed_item_ids %}checked{% endif %}>
+            <span>{{ it.name }} (₹{{ it.cost_price }})</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
       <div class="form-group" style="margin-bottom:20px;">
         <label class="form-label" style="display:block; margin-bottom:10px;">Flags</label>
-        <div style="display:flex; gap:20px;">
+        <div style="display:flex; gap:20px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="is_available" {% if not product or product.is_available %}checked{% endif %}> Available on Storefront &amp; Box Builder
+          </label>
           <label style="display:flex; align-items:center; gap:8px;">
             <input type="checkbox" name="is_customizable" {% if product.is_customizable %}checked{% endif %}> Is Customizable
           </label>

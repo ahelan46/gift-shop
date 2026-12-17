@@ -186,6 +186,13 @@
             <td style="text-align: right;">
               <div style="display:inline-flex;gap:6px;">
                 <button type="button"
+                        class="btn btn-sm btn-outline btn-outline-purple js-assign-cat"
+                        data-assign-url="{% url 'manager:category_assign_products' cat.id %}"
+                        data-cat-id="{{ cat.id }}"
+                        data-name="{{ cat.name }}">
+                  📦 Assign Products
+                </button>
+                <button type="button"
                         class="btn btn-sm btn-outline btn-outline-purple js-edit-cat"
                         data-edit-url="{% url 'manager:category_edit' cat.id %}"
                         data-name="{{ cat.name }}"
@@ -242,7 +249,15 @@
           <h4 style="margin: 0 0 12px 0; color: var(--text-dark); font-size: 1.1rem; text-align: center; font-weight: 600;">{{ cat.name }}</h4>
           <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f0f0f0; padding-top: 12px;">
             <span class="badge badge-purple" style="font-size: 0.8rem;">{{ cat.product_count }} Products</span>
-            <div style="display:inline-flex;gap:6px;align-items:center;">
+            <div style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-assign-cat"
+                      style="padding: 4px 8px;"
+                      data-assign-url="{% url 'manager:category_assign_products' cat.id %}"
+                      data-cat-id="{{ cat.id }}"
+                      data-name="{{ cat.name }}">
+                📦 Assign
+              </button>
               <button type="button"
                       class="btn btn-sm btn-outline btn-outline-purple js-edit-cat"
                       style="padding: 4px 8px;"
@@ -346,6 +361,30 @@
     </div>
   </div>
 
+  <!-- Assign Existing Products to Category Drawer -->
+  <div class="drawer-overlay" id="assignCatOverlay" onclick="closeAssignCategoryDrawer()"></div>
+  <div class="category-drawer" id="assignCategoryDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title" id="assignCatDrawerTitle">📦 Assign Products</div>
+      <button type="button" class="drawer-close" onclick="closeAssignCategoryDrawer()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <form method="POST" id="assignCategoryForm">
+        {% csrf_token %}
+        <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">
+          Select existing products to move/assign into <strong id="assignCatNameLabel"></strong>:
+        </p>
+        <input type="text" id="assignProdFilter" class="form-control" placeholder="Filter products…" style="margin-bottom:12px;">
+        <div id="assignProdList" style="max-height:58vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;">
+          <div style="padding:20px;text-align:center;color:var(--text-muted);">Loading products…</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;margin-top:14px;">
+          Assign Selected Products
+        </button>
+      </form>
+    </div>
+  </div>
+
 </div>
 {% endblock %}
 
@@ -362,6 +401,10 @@
   function closeEditCategoryDrawer() {
     document.getElementById('editCatOverlay').classList.remove('active');
     document.getElementById('editCategoryDrawer').classList.remove('open');
+  }
+  function closeAssignCategoryDrawer() {
+    document.getElementById('assignCatOverlay').classList.remove('active');
+    document.getElementById('assignCategoryDrawer').classList.remove('open');
   }
 
   // View Toggle Logic
@@ -403,6 +446,47 @@
     const editImgInput = document.getElementById('editCatImage');
 
     document.addEventListener('click', (e) => {
+      const assignBtn = e.target.closest('.js-assign-cat');
+      if (assignBtn) {
+        const assignForm = document.getElementById('assignCategoryForm');
+        const assignList = document.getElementById('assignProdList');
+        const catId = String(assignBtn.dataset.catId || '');
+        assignForm.action = assignBtn.dataset.assignUrl;
+        document.getElementById('assignCatDrawerTitle').textContent = '📦 Assign to ' + (assignBtn.dataset.name || 'Category');
+        document.getElementById('assignCatNameLabel').textContent = assignBtn.dataset.name || '';
+        document.getElementById('assignCategoryDrawer').classList.add('open');
+        document.getElementById('assignCatOverlay').classList.add('active');
+
+        if (assignList) {
+          assignList.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">Loading products…</div>';
+          fetch("{% url 'manager:api_category_assign_products' %}", {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          })
+          .then(r => r.json())
+          .then(data => {
+            const prods = Array.isArray(data.products) ? data.products : [];
+            if (!prods.length) {
+              assignList.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">No products created yet.</div>';
+              return;
+            }
+            const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+            assignList.innerHTML = prods.map(p => `
+              <label class="js-assign-prod-row" data-prod-name="${esc(p.name.toLowerCase())}" style="display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid #f1f5f9;cursor:pointer;">
+                <input type="checkbox" name="product_ids" value="${esc(p.id)}" ${String(p.category_id) === catId ? 'checked' : ''} class="js-assign-prod-cb">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:600;font-size:0.88rem;">${esc(p.name)}</div>
+                  <div style="font-size:0.75rem;color:var(--text-muted);">Current: ${esc(p.category_name)} · ₹${esc(p.final_price)} · Stock: ${esc(p.stock)}</div>
+                </div>
+              </label>
+            `).join('');
+          })
+          .catch(() => {
+            assignList.innerHTML = '<div style="padding:20px;text-align:center;color:#ef4444;">Failed to load products.</div>';
+          });
+        }
+        return;
+      }
+
       const btn = e.target.closest('.js-edit-cat');
       if (!btn) return;
       editForm.action = btn.dataset.editUrl;
@@ -435,6 +519,16 @@
           };
           reader.readAsDataURL(this.files[0]);
         }
+      });
+    }
+
+    const assignFilter = document.getElementById('assignProdFilter');
+    if (assignFilter) {
+      assignFilter.addEventListener('input', function() {
+        const q = this.value.trim().toLowerCase();
+        document.querySelectorAll('.js-assign-prod-row').forEach(row => {
+          row.style.display = (!q || row.dataset.prodName.includes(q)) ? 'flex' : 'none';
+        });
       });
     }
   });

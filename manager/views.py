@@ -15,7 +15,8 @@ import json
 
 from customer.models import (
     Category, Product, SubProduct, Item, Order, OrderItem, CartItem,
-    ProductReview, UserProfile, Coupon, CalendarEvent, StoreReview, HeroSlide
+    ProductReview, UserProfile, Coupon, CalendarEvent, StoreReview, HeroSlide,
+    FooterSettings
 )
 
 # ── Auth helpers ──────────────────────────────────────────────────────────────
@@ -59,8 +60,8 @@ def dashboard(request):
     total_customers = User.objects.filter(is_staff=False).count()
     pending_orders = Order.objects.filter(status='Order Confirmed').count()
     custom_orders = OrderItem.objects.filter(
-        Q(custom_name__isnull=False) | Q(custom_image__isnull=False)
-    ).exclude(custom_name='').count()
+        Q(is_custom_box=True) | Q(custom_name__gt='') | Q(custom_image__gt='')
+    ).count()
 
     # Average order value
     avg_order = Order.objects.filter(
@@ -79,14 +80,16 @@ def dashboard(request):
 
     # Custom orders pending design
     custom_order_items = OrderItem.objects.filter(
-        Q(custom_name__gt='') | Q(custom_image__gt='')
-    ).select_related('order', 'product').order_by('-order__created_at')[:10]
+        Q(is_custom_box=True) | Q(custom_name__gt='') | Q(custom_image__gt='')
+    ).select_related('order', 'product', 'category').prefetch_related('box_items').order_by('-order__created_at')[:10]
 
     # Inventory: low stock (<=5)
     low_stock = Product.objects.filter(stock__lte=5).order_by('stock')[:6]
 
     # Best-selling products (by total ordered quantity)
-    best_sellers = OrderItem.objects.values(
+    best_sellers = OrderItem.objects.filter(
+        product__isnull=False
+    ).values(
         'product__id', 'product__name'
     ).annotate(
         total_sold=Sum('quantity'),
@@ -249,7 +252,7 @@ def api_sub_products_search(request):
 
 @staff_required
 def api_items_search(request):
-    """Return matching items as JSON for live autocomplete suggestions."""
+    """Return matching items and sub-products as JSON for live autocomplete suggestions."""
     query = request.GET.get('q', '').strip()
     if len(query) < 2:
         return JsonResponse({'results': []})
@@ -259,10 +262,21 @@ def api_items_search(request):
         .filter(Q(name__icontains=query) | Q(category__name__icontains=query))
         .order_by('-created_at')[:8]
     )
+    sub_products = (
+        SubProduct.objects.select_related('product', 'product__category')
+        .filter(
+            Q(name__icontains=query)
+            | Q(product__name__icontains=query)
+            | Q(product__category__name__icontains=query)
+        )
+        .order_by('-created_at')[:8]
+    )
     base_url = reverse('manager:items')
-    results = [
-        {
+    combined = []
+    for item in items:
+        combined.append((item.created_at, item.id, {
             'id': item.id,
+            'entry_type': 'item',
             'name': item.name,
             'badge': item.category.name if item.category else 'Uncategorized',
             'price': str(item.cost_price),
@@ -272,9 +286,25 @@ def api_items_search(request):
             'image_url': item.image.url if item.image else '',
             'edit_url': reverse('manager:item_edit', args=[item.pk]),
             'url': f'{base_url}?{urlencode({"q": item.name})}',
-        }
-        for item in items
-    ]
+        }))
+    for sp in sub_products:
+        combined.append((sp.created_at, sp.id, {
+            'id': sp.id,
+            'entry_type': 'subproduct',
+            'name': sp.name,
+            'badge': f'Sub Product • {sp.product.name}' if sp.product else 'Sub Product',
+            'price': str(sp.price),
+            'discount_price': str(sp.discount_price) if sp.discount_price is not None else '',
+            'stock': sp.stock,
+            'product_id': sp.product_id or '',
+            'description': sp.description or '',
+            'extra_features': sp.extra_features or '',
+            'image_url': sp.image.url if sp.image else '',
+            'edit_url': reverse('manager:sub_product_edit', args=[sp.pk]),
+            'url': f'{base_url}?{urlencode({"q": sp.name})}',
+        }))
+    combined.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    results = [row[2] for row in combined[:8]]
     return JsonResponse({'results': results})
 
 # ── Alphabetical Filter & Pagination Helpers ─────────────────────────────────
@@ -342,8 +372,9 @@ def _build_listing_context(
 @staff_required
 def products_list(request):
     query = request.GET.get('q', '')
-    products = Product.objects.select_related('category').order_by('-created_at', '-id')
+    products = Product.objects.select_related('category').prefetch_related('allowed_items').order_by('-created_at', '-id')
     categories = Category.objects.all()
+    all_items = Item.objects.select_related('category').order_by('name')
     if query:
         products = products.filter(
             Q(name__icontains=query) | Q(category__name__icontains=query)
@@ -351,22 +382,48 @@ def products_list(request):
     context = _build_listing_context(
         request, products, 'products', field_name='name', per_page_key='products'
     )
-    context.update({'query': query, 'categories': categories})
+    context.update({'query': query, 'categories': categories, 'all_items': all_items})
     return render(request, 'manager/products.html', context)
+
+def _parse_decimal(raw, default=None):
+    from decimal import Decimal, InvalidOperation
+    val = str(raw or '').strip()
+    if not val:
+        return default
+    try:
+        parsed = Decimal(val)
+        return parsed if parsed >= 0 else default
+    except (InvalidOperation, ValueError):
+        return default
+
+
+def _parse_non_neg_int(raw, default=0):
+    val = str(raw or '').strip()
+    if not val:
+        return default
+    try:
+        return max(0, int(val))
+    except ValueError:
+        return default
+
 
 @staff_required
 def product_add(request):
     if request.method == 'POST':
-        name = request.POST.get('name')
+        name = request.POST.get('name', '').strip()
         category_id = request.POST.get('category')
         description = request.POST.get('description', '')
-        price = 0
-        discount_price = None
-        stock = 0
+        price = _parse_decimal(request.POST.get('price'), default=0)
+        discount_price = _parse_decimal(request.POST.get('discount_price'), default=None)
+        stock = _parse_non_neg_int(request.POST.get('stock'), default=10)
+        item_limit = _parse_non_neg_int(request.POST.get('item_limit'), default=0)
+        is_available = 'is_available' in request.POST
         is_customizable = 'is_customizable' in request.POST
         is_trending = 'is_trending' in request.POST
         is_best_seller = 'is_best_seller' in request.POST
         is_personalized = 'is_personalized' in request.POST
+        occasion = request.POST.get('occasion', '')
+        color = request.POST.get('color', '')
         image_1 = request.FILES.get('image_1')
         image_2 = request.FILES.get('image_2')
         image_3 = request.FILES.get('image_3')
@@ -374,13 +431,13 @@ def product_add(request):
         category = get_object_or_404(Category, id=category_id)
         
         # Generate unique slug
-        base_slug = slugify(name)
+        base_slug = slugify(name) or 'product'
         slug = base_slug
         import time
         if Product.objects.filter(slug=slug).exists():
             slug = f"{base_slug}-{int(time.time())}"
             
-        Product.objects.create(
+        prod = Product.objects.create(
             name=name,
             slug=slug,
             category=category,
@@ -388,6 +445,10 @@ def product_add(request):
             price=price,
             discount_price=discount_price,
             stock=stock,
+            item_limit=item_limit,
+            is_available=is_available,
+            occasion=occasion,
+            color=color,
             is_customizable=is_customizable,
             is_trending=is_trending,
             is_best_seller=is_best_seller,
@@ -396,6 +457,9 @@ def product_add(request):
             image_2=image_2,
             image_3=image_3
         )
+        allowed_item_ids = [int(i) for i in request.POST.getlist('allowed_items') if str(i).isdigit()]
+        if allowed_item_ids:
+            prod.allowed_items.set(Item.objects.filter(pk__in=allowed_item_ids))
         messages.success(request, f'Product "{name}" added successfully.')
         return redirect('manager:products')
 
@@ -422,13 +486,22 @@ def product_edit(request, pk):
         product.description = request.POST.get('description', product.description)
         product.occasion = request.POST.get('occasion', product.occasion)
         product.color = request.POST.get('color', product.color)
+        if 'price' in request.POST:
+            product.price = _parse_decimal(request.POST.get('price'), default=product.price)
+        if 'discount_price' in request.POST:
+            product.discount_price = _parse_decimal(request.POST.get('discount_price'), default=None)
+        if 'stock' in request.POST:
+            product.stock = _parse_non_neg_int(request.POST.get('stock'), default=product.stock)
+        if 'item_limit' in request.POST:
+            product.item_limit = _parse_non_neg_int(request.POST.get('item_limit'), default=product.item_limit)
+        product.is_available = 'is_available' in request.POST
         product.is_customizable = 'is_customizable' in request.POST
         product.is_trending = 'is_trending' in request.POST
         product.is_best_seller = 'is_best_seller' in request.POST
         product.is_personalized = 'is_personalized' in request.POST
         cat_id = request.POST.get('category')
         if cat_id:
-            product.category = Category.objects.get(id=cat_id)
+            product.category = get_object_or_404(Category, id=cat_id)
         if request.FILES.get('image_1'):
             product.image_1 = request.FILES['image_1']
         if request.FILES.get('image_2'):
@@ -436,14 +509,63 @@ def product_edit(request, pk):
         if request.FILES.get('image_3'):
             product.image_3 = request.FILES['image_3']
         product.save()
+        if 'allowed_items_submitted' in request.POST:
+            allowed_item_ids = [int(i) for i in request.POST.getlist('allowed_items') if str(i).isdigit()]
+            product.allowed_items.set(Item.objects.filter(pk__in=allowed_item_ids))
         messages.success(request, f'Product "{product.name}" updated.')
         return redirect('manager:products')
     
     all_products = Product.objects.all()
-    all_items = Item.objects.all()
+    all_items = Item.objects.select_related('category').order_by('name')
+    selected_allowed_item_ids = set(product.allowed_items.values_list('id', flat=True))
     return render(request, 'manager/product_form.html', {
-        'product': product, 'categories': categories, 'action': 'Edit', 'sub_products': sub_products, 'all_products': all_products, 'all_items': all_items
+        'product': product,
+        'categories': categories,
+        'action': 'Edit',
+        'sub_products': sub_products,
+        'all_products': all_products,
+        'all_items': all_items,
+        'selected_allowed_item_ids': selected_allowed_item_ids,
     })
+
+
+@staff_required
+def product_update_item_limit(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'POST':
+        product.item_limit = _parse_non_neg_int(request.POST.get('item_limit'), default=0)
+        product.save(update_fields=['item_limit'])
+        limit_label = f'{product.item_limit} item(s)' if product.item_limit > 0 else 'Unlimited'
+        messages.success(request, f'Item limit for "{product.name}" updated to {limit_label}.')
+    return redirect(request.META.get('HTTP_REFERER') or 'manager:products')
+
+
+@staff_required
+def product_toggle_availability(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'POST':
+        product.is_available = not product.is_available
+        product.save(update_fields=['is_available'])
+        state = 'available' if product.is_available else 'hidden'
+        messages.success(request, f'"{product.name}" is now {state}.')
+    return redirect(request.META.get('HTTP_REFERER') or 'manager:products')
+
+
+@staff_required
+def products_bulk_assign_category(request):
+    if request.method == 'POST':
+        raw_ids = request.POST.getlist('ids')
+        valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+        target_cat_id = request.POST.get('target_category')
+        if not valid_ids:
+            messages.warning(request, 'No products selected to assign.')
+        elif not target_cat_id:
+            messages.warning(request, 'Please select a target category.')
+        else:
+            category = get_object_or_404(Category, pk=target_cat_id)
+            updated = Product.objects.filter(pk__in=valid_ids).update(category=category)
+            messages.success(request, f'Assigned {updated} product(s) to "{category.name}".')
+    return redirect('manager:products')
 
 @staff_required
 def add_sub_product(request):
@@ -494,6 +616,13 @@ def sub_products_list(request):
     })
     return render(request, 'manager/sub_products.html', context)
 
+def _safe_manager_redirect(request, default_url_name):
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url.startswith('/manager/'):
+        return redirect(next_url)
+    return redirect(default_url_name)
+
+
 @staff_required
 def sub_product_edit(request, pk):
     sp = get_object_or_404(SubProduct, pk=pk)
@@ -511,7 +640,7 @@ def sub_product_edit(request, pk):
             sp.image = request.FILES.get('image')
         sp.save()
         messages.success(request, f'Sub-product "{sp.name}" updated.')
-    return redirect('manager:sub_products')
+    return _safe_manager_redirect(request, 'manager:sub_products')
 
 @staff_required
 def sub_product_delete(request, pk):
@@ -519,7 +648,7 @@ def sub_product_delete(request, pk):
     name = sp.name
     sp.delete()
     messages.success(request, f'Sub-product "{name}" deleted.')
-    return redirect('manager:sub_products')
+    return _safe_manager_redirect(request, 'manager:sub_products')
 
 @staff_required
 def product_delete(request, pk):
@@ -570,19 +699,113 @@ def sub_products_bulk_delete(request):
     return _bulk_delete_records(request, SubProduct, 'manager:sub_products', 'sub-product', 'sub-products')
 
 # ── Items ─────────────────────────────────────────────────────────────────────
+def _serialize_item_row(item):
+    return {
+        'id': item.id,
+        'entry_type': 'item',
+        'bulk_id': str(item.id),
+        'name': item.name,
+        'category_name': item.category.name if item.category else 'Uncategorized',
+        'category_id': item.category_id or '',
+        'parent_product_name': '',
+        'parent_product_id': '',
+        'description': item.description or '',
+        'extra_features': '',
+        'cost_price': item.cost_price,
+        'price': item.cost_price,
+        'discount_price': '',
+        'stock': item.stock,
+        'image_url': item.image.url if item.image else '',
+        'edit_url': reverse('manager:item_edit', args=[item.pk]),
+        'delete_url': reverse('manager:item_delete', args=[item.pk]),
+        'created_at': item.created_at,
+    }
+
+
+def _serialize_subproduct_item_row(sp):
+    cat_name = (
+        sp.product.category.name
+        if sp.product and sp.product.category
+        else 'Sub Product'
+    )
+    return {
+        'id': sp.id,
+        'entry_type': 'subproduct',
+        'bulk_id': f'sp-{sp.id}',
+        'name': sp.name,
+        'category_name': cat_name,
+        'category_id': sp.product.category_id if sp.product and sp.product.category_id else '',
+        'parent_product_name': sp.product.name if sp.product else '',
+        'parent_product_id': sp.product_id or '',
+        'description': sp.description or '',
+        'extra_features': sp.extra_features or '',
+        'cost_price': sp.final_price,
+        'price': sp.price,
+        'discount_price': sp.discount_price if sp.discount_price is not None else '',
+        'stock': sp.stock,
+        'image_url': sp.image.url if sp.image else '',
+        'edit_url': reverse('manager:sub_product_edit', args=[sp.pk]),
+        'delete_url': reverse('manager:sub_product_delete', args=[sp.pk]),
+        'created_at': sp.created_at,
+    }
+
+
 @staff_required
 def items_list(request):
-    query = request.GET.get('q', '')
-    items = Item.objects.select_related('category').order_by('-created_at', '-id')
+    query = request.GET.get('q', '').strip()
+    items_qs = Item.objects.select_related('category').order_by('-created_at', '-id')
+    subproducts_qs = SubProduct.objects.select_related('product', 'product__category').order_by('-created_at', '-id')
     categories = Category.objects.all()
+    all_products = Product.objects.order_by('name')
+
     if query:
-        items = items.filter(
+        items_qs = items_qs.filter(
             Q(name__icontains=query) | Q(category__name__icontains=query)
         )
-    context = _build_listing_context(
-        request, items, 'items', field_name='name', per_page_key='items'
+        subproducts_qs = subproducts_qs.filter(
+            Q(name__icontains=query)
+            | Q(product__name__icontains=query)
+            | Q(product__category__name__icontains=query)
+        )
+
+    filtered_items, selected_alpha = _apply_alpha_filter(request, items_qs, field_name='name')
+    filtered_sps, _ = _apply_alpha_filter(request, subproducts_qs, field_name='name')
+
+    combined_entries = (
+        [_serialize_item_row(it) for it in filtered_items]
+        + [_serialize_subproduct_item_row(sp) for sp in filtered_sps]
     )
-    context.update({'query': query, 'categories': categories})
+    combined_entries.sort(
+        key=lambda row: (row['created_at'], 1 if row['entry_type'] == 'item' else 0, row['id']),
+        reverse=True,
+    )
+
+    resolved_per_page = _resolve_per_page(
+        request, default=MANAGER_PAGE_SIZE, session_key='items'
+    )
+    paginator = Paginator(combined_entries, resolved_per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    base_params = request.GET.copy()
+    base_params.pop('alpha', None)
+    base_params.pop('page', None)
+
+    pagination_params = request.GET.copy()
+    pagination_params.pop('page', None)
+
+    context = {
+        'items': page_obj,
+        'page_obj': page_obj,
+        'per_page': resolved_per_page,
+        'total_count': paginator.count,
+        'alpha_letters': ALPHA_FILTER_LETTERS,
+        'selected_alpha': selected_alpha,
+        'base_query_string': base_params.urlencode(),
+        'pagination_query_string': pagination_params.urlencode(),
+        'query': query,
+        'categories': categories,
+        'all_products': all_products,
+    }
     return render(request, 'manager/items.html', context)
 
 @staff_required
@@ -649,7 +872,48 @@ def item_delete(request, pk):
 
 @staff_required
 def items_bulk_delete(request):
-    return _bulk_delete_records(request, Item, 'manager:items', 'item', 'items')
+    if request.method == 'POST':
+        raw_ids = request.POST.getlist('ids')
+        item_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+        sp_ids = [
+            int(str(i)[3:])
+            for i in raw_ids
+            if str(i).startswith('sp-') and str(i)[3:].isdigit()
+        ]
+        if not item_ids and not sp_ids:
+            messages.warning(request, 'No items selected for deletion.')
+        else:
+            deleted_count = 0
+            if item_ids:
+                item_qs = Item.objects.filter(pk__in=item_ids)
+                deleted_count += item_qs.count()
+                if item_qs.exists():
+                    item_qs.delete()
+            if sp_ids:
+                sp_qs = SubProduct.objects.filter(pk__in=sp_ids)
+                deleted_count += sp_qs.count()
+                if sp_qs.exists():
+                    sp_qs.delete()
+            if deleted_count:
+                label = 'item' if deleted_count == 1 else 'items'
+                messages.success(request, f'Deleted {deleted_count} {label}.')
+            else:
+                messages.warning(request, 'No matching items found.')
+
+    params = {}
+    query = request.POST.get('q', '').strip()
+    alpha = request.POST.get('alpha', '').strip().upper()
+    per_page = request.POST.get('per_page', '').strip()
+    if query:
+        params['q'] = query
+    if alpha and alpha != 'ALL':
+        params['alpha'] = alpha
+    if per_page.isdigit():
+        params['per_page'] = per_page
+    target = reverse('manager:items')
+    if params:
+        target = f'{target}?{urlencode(params)}'
+    return redirect(target)
 
 # ── Categories ────────────────────────────────────────────────────────────────
 @staff_required
@@ -659,6 +923,38 @@ def categories_list(request):
         request, categories, 'categories', field_name='name', per_page_key='categories'
     )
     return render(request, 'manager/categories.html', context)
+
+
+@staff_required
+def api_products_for_category_assign(request):
+    products = Product.objects.select_related('category').order_by('name')
+    return JsonResponse({
+        'products': [
+            {
+                'id': p.id,
+                'name': p.name,
+                'category_id': p.category_id,
+                'category_name': p.category.name if p.category else '',
+                'final_price': str(p.final_price),
+                'stock': p.stock,
+            }
+            for p in products
+        ]
+    })
+
+
+@staff_required
+def category_assign_products(request, pk):
+    cat = get_object_or_404(Category, pk=pk)
+    if request.method == 'POST':
+        raw_ids = request.POST.getlist('product_ids')
+        valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+        if valid_ids:
+            updated = Product.objects.filter(pk__in=valid_ids).update(category=cat)
+            messages.success(request, f'Assigned {updated} product(s) to "{cat.name}".')
+        else:
+            messages.warning(request, 'No products selected to assign.')
+    return redirect('manager:categories')
 
 @staff_required
 def category_add(request):
@@ -711,7 +1007,7 @@ def categories_bulk_delete(request):
 @staff_required
 def orders_list(request):
     status_filter = request.GET.get('status', '')
-    orders = Order.objects.select_related('user').prefetch_related('items__product').order_by('-created_at', '-id')
+    orders = Order.objects.select_related('user').prefetch_related('items__product', 'items__box_items').order_by('-created_at', '-id')
     if status_filter:
         orders = orders.filter(status=status_filter)
     status_choices = [
@@ -753,8 +1049,8 @@ def order_update_status(request, pk):
 @staff_required
 def custom_orders(request):
     custom_items = OrderItem.objects.filter(
-        Q(custom_name__gt='') | Q(custom_image__isnull=False)
-    ).select_related('order', 'product', 'order__user').order_by('-order__created_at', '-id')
+        Q(is_custom_box=True) | Q(custom_name__gt='') | Q(custom_image__isnull=False)
+    ).select_related('order', 'product', 'category', 'order__user').prefetch_related('box_items').order_by('-order__created_at', '-id')
 
     stage_list = [
         {'label': 'Order Confirmed',       'icon': '⏳', 'bg': '#FEF3C7', 'color': '#92400E'},
@@ -1037,3 +1333,57 @@ def hero_banner_delete(request, pk):
         slide.delete()
         messages.success(request, f'Hero banner "{title}" deleted.')
     return redirect('manager:hero_banners')
+
+
+# ── Storefront Footer Settings ───────────────────────────────────────────────
+FOOTER_EDITABLE_FIELDS = [
+    'brand_name', 'brand_tagline', 'brand_description',
+    'col1_title',
+    'col1_link1_label', 'col1_link1_url',
+    'col1_link2_label', 'col1_link2_url',
+    'col1_link3_label', 'col1_link3_url',
+    'col1_link4_label', 'col1_link4_url',
+    'col1_link5_label', 'col1_link5_url',
+    'col2_title',
+    'col2_link1_label', 'col2_link1_url',
+    'col2_link2_label', 'col2_link2_url',
+    'col2_link3_label', 'col2_link3_url',
+    'col2_link4_label', 'col2_link4_url',
+    'col2_link5_label', 'col2_link5_url',
+    'contact_title', 'address_line_1', 'address_line_2',
+    'phone_number', 'contact_email', 'opening_hours', 'extra_note',
+    'social_title',
+    'instagram_label', 'instagram_url',
+    'whatsapp_label', 'whatsapp_url',
+    'mail_label', 'mail_url',
+    'facebook_label', 'facebook_url',
+    'threads_label', 'threads_url',
+    'copyright_text', 'bottom_tagline',
+    'bottom_link1_label', 'bottom_link1_url',
+    'bottom_link2_label', 'bottom_link2_url',
+]
+
+
+@staff_required
+def footer_edit(request):
+    footer = FooterSettings.get_solo()
+    if request.method == 'POST':
+        for field in FOOTER_EDITABLE_FIELDS:
+            value = request.POST.get(field, '').strip()
+            if field == 'brand_name' and not value:
+                value = 'KAVS GIFT STUDIO'
+            setattr(footer, field, value)
+        footer.save()
+        messages.success(request, 'Storefront footer details updated successfully!')
+        return redirect('manager:footer_edit')
+
+    return render(request, 'manager/footer_edit.html', {'footer': footer})
+
+
+@staff_required
+def footer_reset(request):
+    if request.method == 'POST':
+        FooterSettings.objects.all().delete()
+        FooterSettings.get_solo()
+        messages.success(request, 'Footer details reset to default studio values.')
+    return redirect('manager:footer_edit')

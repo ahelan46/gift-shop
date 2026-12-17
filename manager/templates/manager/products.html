@@ -106,7 +106,16 @@
       <span class="bulk-selected-pill"><span id="bulkSelectedCount">0</span> selected</span>
       <button type="button" id="bulkClearBtn" class="btn btn-sm btn-outline btn-outline-purple">Clear</button>
     </div>
-    <div class="bulk-action-right">
+    <div class="bulk-action-right" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <select id="bulkTargetCategory" class="form-control" style="padding:5px 10px;font-size:0.8rem;height:32px;min-width:150px;">
+        <option value="">Move to Category…</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}">{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" id="bulkAssignCategoryBtn" class="btn btn-sm btn-outline btn-outline-purple">
+        <i class="fa fa-folder-tree"></i> Assign Category
+      </button>
       <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">
         <i class="fa fa-trash-can"></i> Delete Selected (0)
       </button>
@@ -117,6 +126,10 @@
     <input type="hidden" name="q" value="{{ query|default:'' }}">
     <input type="hidden" name="alpha" value="{% if selected_alpha != 'ALL' %}{{ selected_alpha }}{% endif %}">
     <input type="hidden" name="per_page" value="{{ per_page }}">
+  </form>
+  <form id="bulkAssignCategoryForm" action="{% url 'manager:products_bulk_assign_category' %}" method="POST" style="display:none;">
+    {% csrf_token %}
+    <input type="hidden" name="target_category" id="bulkAssignCategoryTargetInput" value="">
   </form>
   
   <!-- Table View -->
@@ -133,6 +146,7 @@
           <th>Category</th>
           <th>Price</th>
           <th>Stock</th>
+          <th>Item Limit</th>
           <th>Status</th>
           <th>Flags</th>
           <th style="text-align: right;">Actions</th>
@@ -165,7 +179,14 @@
               {{ p.stock }}
             </span>
           </td>
-          <td>{% if p.stock > 0 %}<span class="badge badge-success">In Stock</span>{% else %}<span class="badge badge-danger">Out of Stock</span>{% endif %}</td>
+          <td>
+            <form action="{% url 'manager:product_update_item_limit' p.id %}" method="POST" style="display:inline-flex;align-items:center;gap:4px;margin:0;">
+              {% csrf_token %}
+              <input type="number" name="item_limit" min="0" value="{{ p.item_limit }}" title="Max items inside this product (0 = unlimited)" class="form-control" style="width:62px;padding:3px 6px;font-size:0.78rem;height:28px;">
+              <button type="submit" class="btn btn-sm btn-outline btn-outline-purple" style="padding:3px 7px;height:28px;" title="Save item limit">✓</button>
+            </form>
+          </td>
+          <td>{% if p.is_available and p.stock > 0 %}<span class="badge badge-success">Available</span>{% elif not p.is_available %}<span class="badge badge-warning">Hidden</span>{% else %}<span class="badge badge-danger">Out of Stock</span>{% endif %}</td>
           <td>
             {% if p.is_trending %}<span class="badge badge-gold" title="Trending">🔥</span>{% endif %}
             {% if p.is_best_seller %}<span class="badge badge-warning" title="Best Seller">🏆</span>{% endif %}
@@ -173,6 +194,12 @@
           </td>
           <td style="text-align: right;">
             <div style="display:inline-flex;gap:6px;">
+              <form action="{% url 'manager:product_toggle_availability' p.id %}" method="POST" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline {% if p.is_available %}btn-outline-purple{% else %}btn-outline-success{% endif %}" title="{% if p.is_available %}Hide product{% else %}Make available{% endif %}">
+                  {% if p.is_available %}👁 Hide{% else %}✓ Show{% endif %}
+                </button>
+              </form>
               <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple">✏ Edit</a>
               <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Remove {{ p.name }}?');" style="margin:0;">
                 {% csrf_token %}
@@ -224,9 +251,13 @@
             <span class="badge badge-purple">{{ p.category.name }}</span>
             <span style="font-weight:bold;color:var(--gold-dark);">₹{{ p.final_price }}</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="badge {% if p.stock <= 2 %}badge-danger{% elif p.stock <= 5 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ p.stock }}</span>
             <div style="display:flex;gap:6px;">
+              <form action="{% url 'manager:product_toggle_availability' p.id %}" method="POST" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline {% if p.is_available %}btn-outline-purple{% else %}btn-outline-success{% endif %}" style="padding: 4px 8px;">{% if p.is_available %}👁 Hide{% else %}✓ Show{% endif %}</button>
+              </form>
               <a href="{% url 'manager:product_edit' p.id %}" class="btn btn-sm btn-outline btn-outline-purple" style="padding: 4px 8px;">✏ Edit</a>
               <form action="{% url 'manager:product_delete' p.id %}" method="POST" onsubmit="return confirm('Remove {{ p.name }}?');" style="margin:0;">
                 {% csrf_token %}
@@ -283,8 +314,40 @@
         <label class="form-label">Description</label>
         <textarea name="description" class="form-control" rows="3" placeholder="Describe the product..."></textarea>
       </div>
-      
-      <!-- Price and Stock are now auto-calculated from subproducts -->
+
+      <div class="form-row" style="display:flex;gap:12px;margin-bottom:16px;">
+        <div class="form-group" style="flex:1;margin-bottom:0;">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" name="price" class="form-control" step="0.01" min="0" value="0.00" required>
+        </div>
+        <div class="form-group" style="flex:1;margin-bottom:0;">
+          <label class="form-label">Discount Price (₹)</label>
+          <input type="number" name="discount_price" class="form-control" step="0.01" min="0" placeholder="Optional">
+        </div>
+        <div class="form-group" style="flex:1;margin-bottom:0;">
+          <label class="form-label">Stock *</label>
+          <input type="number" name="stock" class="form-control" min="0" value="10" required>
+        </div>
+        <div class="form-group" style="flex:1;margin-bottom:0;">
+          <label class="form-label">Item Limit (0 = Unlimited)</label>
+          <input type="number" name="item_limit" class="form-control" min="0" value="0">
+        </div>
+      </div>
+
+      {% if all_items %}
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Allowed Items Inside Product (optional)</label>
+        <div style="max-height:140px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;background:#f8fafc;">
+          {% for it in all_items %}
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;padding:3px 0;cursor:pointer;">
+            <input type="checkbox" name="allowed_items" value="{{ it.id }}">
+            <span>{{ it.name }} (₹{{ it.cost_price }})</span>
+          </label>
+          {% endfor %}
+        </div>
+        <span style="font-size:0.74rem;color:var(--text-muted);">Leave unchecked to allow all items.</span>
+      </div>
+      {% endif %}
       
       <!-- Drag & Drop Images -->
       <div class="form-group" style="margin-bottom: 24px;">
@@ -321,6 +384,9 @@
       
       <!-- Toggles -->
       <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+        <label class="form-check" style="width:100%;color:var(--text-primary);font-weight:500;">
+          <input type="checkbox" name="is_available" checked> ✓ Available on Storefront &amp; Box Builder
+        </label>
         <label class="form-check" style="width:100%;color:var(--text-primary);font-weight:500;">
           <input type="checkbox" name="is_customizable"> 🎨 Customizable (allows name/photo)
         </label>
@@ -389,6 +455,35 @@
       emptyText: 'No results found',
       placeholderIcon: '🎁',
     });
+
+    const assignBtn = document.getElementById('bulkAssignCategoryBtn');
+    const assignSelect = document.getElementById('bulkTargetCategory');
+    const assignForm = document.getElementById('bulkAssignCategoryForm');
+    const assignTargetInput = document.getElementById('bulkAssignCategoryTargetInput');
+    if (assignBtn && assignSelect && assignForm && assignTargetInput) {
+      assignBtn.addEventListener('click', () => {
+        const selected = Array.from(document.querySelectorAll('.bulk-item-checkbox:checked')).map(cb => cb.dataset.id);
+        const uniqueIds = Array.from(new Set(selected));
+        if (!uniqueIds.length) {
+          alert('Please select at least one product first.');
+          return;
+        }
+        if (!assignSelect.value) {
+          alert('Please choose a category to assign.');
+          return;
+        }
+        assignTargetInput.value = assignSelect.value;
+        assignForm.querySelectorAll('input[name="ids"]').forEach(el => el.remove());
+        uniqueIds.forEach(id => {
+          const inp = document.createElement('input');
+          inp.type = 'hidden';
+          inp.name = 'ids';
+          inp.value = id;
+          assignForm.appendChild(inp);
+        });
+        assignForm.submit();
+      });
+    }
   });
 
   // Drawer Logic

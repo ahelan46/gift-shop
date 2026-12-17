@@ -21,12 +21,16 @@ urlpatterns = [
     path('products/sub-products/delete/<int:pk>/', views.sub_product_delete, name='sub_product_delete'),
     path('products/sub-products/bulk-delete/', views.sub_products_bulk_delete, name='sub_products_bulk_delete'),
     path('products/delete/<int:pk>/', views.product_delete, name='product_delete'),
+    path('products/toggle-availability/<int:pk>/', views.product_toggle_availability, name='product_toggle_availability'),
+    path('products/update-item-limit/<int:pk>/', views.product_update_item_limit, name='product_update_item_limit'),
     path('products/bulk-delete/', views.products_bulk_delete, name='products_bulk_delete'),
+    path('products/bulk-assign-category/', views.products_bulk_assign_category, name='products_bulk_assign_category'),
 
     # Categories
     path('categories/', views.categories_list, name='categories'),
     path('categories/add/', views.category_add, name='category_add'),
     path('categories/edit/<int:pk>/', views.category_edit, name='category_edit'),
+    path('categories/assign-products/<int:pk>/', views.category_assign_products, name='category_assign_products'),
     path('categories/delete/<int:pk>/', views.category_delete, name='category_delete'),
     path('categories/bulk-delete/', views.categories_bulk_delete, name='categories_bulk_delete'),
 
@@ -73,10 +77,15 @@ urlpatterns = [
     path('hero-banners/toggle/<int:pk>/', views.hero_banner_toggle, name='hero_banner_toggle'),
     path('hero-banners/delete/<int:pk>/', views.hero_banner_delete, name='hero_banner_delete'),
 
+    # Storefront Footer Settings
+    path('footer/', views.footer_edit, name='footer_edit'),
+    path('footer/reset/', views.footer_reset, name='footer_reset'),
+
     # Reports / Analytics (AJAX endpoints)
     path('api/sales-data/', views.api_sales_data, name='api_sales_data'),
     path('api/order-status-data/', views.api_order_status_data, name='api_order_status_data'),
     path('api/products/search/', views.api_products_search, name='api_products_search'),
     path('api/sub-products/search/', views.api_sub_products_search, name='api_sub_products_search'),
     path('api/items/search/', views.api_items_search, name='api_items_search'),
+    path('api/categories/products/', views.api_products_for_category_assign, name='api_category_assign_products'),
 ]

@@ -1,4 +1,4 @@
-from .models import Cart
+from .models import Cart, FooterSettings
 
 def cart_count(request):
     try:
@@ -17,3 +17,10 @@ def cart_count(request):
     except Exception:
         pass
     return {'cart_count': 0}
+
+
+def footer_settings(request):
+    try:
+        return {'footer': FooterSettings.get_solo()}
+    except Exception:
+        return {'footer': None}

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Manager Dashboard – Kavs Gift Studio{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'manager/css/manager.css' %}?v=2.3">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
 
@@ -87,6 +87,11 @@
       <a href="{% url 'manager:hero_banners' %}" title="Hero Banners"
          class="mgr-nav-item {% if 'hero_banner' in request.resolver_match.view_name %}active{% endif %}">
         <div class="icon-text"><span class="icon">🖼️</span> <span class="text">Hero Banners</span></div>
+        <i class="fa fa-chevron-right chevron"></i>
+      </a>
+      <a href="{% url 'manager:footer_edit' %}" title="Footer Edit"
+         class="mgr-nav-item {% if 'footer' in request.resolver_match.view_name %}active{% endif %}">
+        <div class="icon-text"><span class="icon">📋</span> <span class="text">Footer Edit</span></div>
         <i class="fa fa-chevron-right chevron"></i>
       </a>
 

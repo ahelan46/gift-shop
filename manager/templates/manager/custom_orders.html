@@ -33,8 +33,15 @@
       </div>
 
       <div style="font-size:.82rem;margin-bottom:8px;">
-        <strong>{{ item.product.name }}</strong> ×{{ item.quantity }}
-        {% if item.custom_name %}
+        <strong>{{ item.display_name }}</strong> ×{{ item.quantity }}
+        {% if item.is_custom_box and item.box_items.all %}
+        <div style="margin-top:4px;font-size:.78rem;color:var(--text-muted);">
+          {% for bi in item.box_items.all %}
+          <div>• {{ bi.quantity }} × {{ bi.product_name }} (₹{{ bi.unit_price }})</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if item.custom_name and not item.is_custom_box %}
         <div style="margin-top:4px;">📝 Name: <em>"{{ item.custom_name }}"</em></div>
         {% endif %}
         {% if item.custom_message %}

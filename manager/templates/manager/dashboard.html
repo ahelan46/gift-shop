@@ -124,7 +124,7 @@
             <td>{{ order.full_name }}</td>
             <td>
               {% for item in order.items.all|slice:":2" %}
-              <div style="font-size:.8rem;">{{ item.product.name }} ×{{ item.quantity }}</div>
+              <div style="font-size:.8rem;">{{ item.display_name }} ×{{ item.quantity }}</div>
               {% endfor %}
             </td>
             <td><strong>₹{{ order.total_price|floatformat:0 }}</strong></td>
@@ -196,7 +196,7 @@
           <div class="custom-avatar">{{ item.order.full_name|first|upper }}</div>
           <div>
             <div style="font-weight:600;font-size:.95rem;">{{ item.order.full_name }}</div>
-            <div style="font-size:.78rem;color:var(--text-muted);">{{ item.product.name }}</div>
+            <div style="font-size:.78rem;color:var(--text-muted);">{{ item.display_name }}</div>
           </div>
         </div>
         {% if item.custom_name %}

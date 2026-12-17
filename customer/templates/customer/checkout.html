@@ -46,13 +46,13 @@
                     <textarea name="address" id="address" rows="3" required>{{ request.user.profile.address|default:'' }}</textarea>
                 </div>
 
-                <div class="form-row" style="margin-bottom: 20px;">
+                <!-- <div class="form-row" style="margin-bottom: 20px;">
                     <div class="form-group">
                         <label for="delivery_date">{% trans "Requested Delivery Date" %}</label>
                         <input type="date" name="delivery_date" id="delivery_date" style="padding: 12px; border-radius: 8px; width: 100%;">
                         <span style="font-size: 0.8rem; color: var(--text-muted);">{% trans "Optional. Leave blank for standard dispatch." %}</span>
                     </div>
-                </div>
+                </div> -->
 
                 <!-- Gift Options -->
                 <div class="form-group" style="margin-bottom: 20px; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color);">
@@ -82,28 +82,33 @@
 
                 <!-- Payment Methods -->
                 <h3 style="font-family: 'Outfit'; margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold);">{% trans "Payment Method" %}</h3>
-                <div class="form-group" style="margin-bottom: 30px;">
+                <div class="form-group" style="margin-bottom: 20px;">
                     <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
-                            <input type="radio" name="payment_method" value="UPI" checked>
-                            <span><i class="fa fa-mobile-screen" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "UPI (GPay / PhonePe / Paytm)" %}</span>
+                        <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: normal; background: rgba(197, 160, 89, 0.08); padding: 14px; border-radius: 8px; border: 1px solid rgba(197, 160, 89, 0.35);">
+                            <span style="display: flex; align-items: center; gap: 10px;">
+                                <input type="radio" name="payment_method" value="Razorpay" checked>
+                                <span>
+                                    <i class="fa fa-shield-halved" style="margin-right: 8px; color: var(--accent-gold);"></i>
+                                    <strong>{% trans "Razorpay" %}</strong>
+                                    <span style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 2px;">{% trans "UPI (GPay / PhonePe), Credit/Debit Cards, Net Banking & Wallets" %}</span>
+                                </span>
+                            </span>
+                            {% if razorpay_configured %}
+                                <span style="font-size: 0.72rem; background: rgba(46, 213, 115, 0.15); color: #2ed573; padding: 3px 8px; border-radius: 12px; font-weight: 600; white-space: nowrap;">{% trans "Ready" %}</span>
+                            {% else %}
+                                <span style="font-size: 0.72rem; background: rgba(255, 165, 2, 0.15); color: #ffa502; padding: 3px 8px; border-radius: 12px; font-weight: 600; white-space: nowrap;">{% trans "API Key Pending" %}</span>
+                            {% endif %}
                         </label>
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
-                            <input type="radio" name="payment_method" value="Card">
-                            <span><i class="fa fa-credit-card" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Credit or Debit Card" %}</span>
-                        </label>
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
-                            <input type="radio" name="payment_method" value="Net Banking">
-                            <span><i class="fa fa-building-columns" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Net Banking" %}</span>
-                        </label>
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">
                             <input type="radio" name="payment_method" value="Cash on Delivery">
                             <span><i class="fa fa-hand-holding-dollar" style="margin-right: 8px; color: var(--accent-gold);"></i>{% trans "Cash on Delivery (COD)" %}</span>
                         </label>
                     </div>
                 </div>
 
-                <button type="submit" class="btn-primary" style="width: 100%; padding: 15px; font-size: 1.1rem;"><i class="fa fa-circle-check" style="margin-right: 8px;"></i>{% trans "Place Secure Order" %}</button>
+                <div id="paymentErrorAlert" style="display: none; background: rgba(255, 71, 87, 0.12); border: 1px solid rgba(255, 71, 87, 0.5); color: #ff6b81; padding: 12px 14px; border-radius: 8px; margin-bottom: 18px; font-size: 0.9rem;"></div>
+
+                <button type="submit" id="placeOrderBtn" class="btn-primary" style="width: 100%; padding: 15px; font-size: 1.1rem;"><i class="fa fa-circle-check" style="margin-right: 8px;"></i>{% trans "Pay & Place Secure Order" %}</button>
             </form>
         </div>
 
@@ -113,19 +118,36 @@
             
             <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
                 {% for item in items %}
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        {% if item.custom_image %}
-                            <img src="/media/{{ item.custom_image }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                    <div style="display: flex; align-items: flex-start; gap: 12px;">
+                        {% if item.is_custom_box %}
+                            <div style="width: 45px; height: 45px; border-radius: 6px; background: #1D1B18; color: #D4B47B; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <i class="fa fa-box-open"></i>
+                            </div>
+                            <div>
+                                <span style="font-weight: 600; font-size: 0.92rem; display: block;">{{ item.display_name }}</span>
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Box Qty: {{ item.quantity }}</span>
+                                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                                    {% for bi in item.box_items.all %}
+                                    <div>• {{ bi.quantity }} × {{ bi.item_name }} (₹{{ bi.line_total }})</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
                         {% else %}
-                            <img src="/media/{{ item.product.image_1 }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                            {% if item.custom_image %}
+                                <img src="/media/{{ item.custom_image }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                            {% elif item.product.image_1 %}
+                                <img src="/media/{{ item.product.image_1 }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                            {% else %}
+                                <div style="width: 45px; height: 45px; border-radius: 6px; background: #f3efe8; display:flex; align-items:center; justify-content:center;">🎁</div>
+                            {% endif %}
+                            <div>
+                                <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.display_name }}</span>
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: {{ item.quantity }}</span>
+                            </div>
                         {% endif %}
-                        <div>
-                            <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.product.name }}</span>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: {{ item.quantity }}</span>
-                        </div>
                     </div>
-                    <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-light);">₹{{ item.total_item_price }}</span>
+                    <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-light); white-space: nowrap;">₹{{ item.total_item_price }}</span>
                 </div>
                 {% endfor %}
             </div>
@@ -291,5 +313,146 @@
         const totalPay = subtotal + shipping + giftWrap - pointsDiscount - couponDiscount;
         document.getElementById('grandTotalVal').innerText = `₹${Math.max(0, totalPay).toFixed(2)}`;
     }
+
+    const checkoutForm = document.getElementById('checkoutForm');
+    const placeOrderBtn = document.getElementById('placeOrderBtn');
+    const paymentErrorAlert = document.getElementById('paymentErrorAlert');
+    const defaultBtnHtml = placeOrderBtn ? placeOrderBtn.innerHTML : '';
+
+    function showPaymentError(msg) {
+        if (paymentErrorAlert) {
+            paymentErrorAlert.textContent = msg;
+            paymentErrorAlert.style.display = 'block';
+        }
+        if (placeOrderBtn) {
+            placeOrderBtn.disabled = false;
+            placeOrderBtn.innerHTML = defaultBtnHtml;
+        }
+    }
+
+    function hidePaymentError() {
+        if (paymentErrorAlert) {
+            paymentErrorAlert.style.display = 'none';
+            paymentErrorAlert.textContent = '';
+        }
+    }
+
+    function updateSubmitButtonLabel() {
+        const selected = checkoutForm.querySelector('input[name="payment_method"]:checked');
+        if (!selected || !placeOrderBtn) return;
+        if (selected.value === 'Razorpay') {
+            placeOrderBtn.innerHTML = '<i class="fa fa-shield-halved" style="margin-right: 8px;"></i>{% trans "Pay & Place Secure Order" %}';
+        } else {
+            placeOrderBtn.innerHTML = '<i class="fa fa-circle-check" style="margin-right: 8px;"></i>{% trans "Place COD Order" %}';
+        }
+    }
+
+    checkoutForm.querySelectorAll('input[name="payment_method"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            hidePaymentError();
+            updateSubmitButtonLabel();
+        });
+    });
+
+    checkoutForm.addEventListener('submit', function(e) {
+        const selected = checkoutForm.querySelector('input[name="payment_method"]:checked');
+        if (!selected || selected.value !== 'Razorpay') {
+            return;
+        }
+        e.preventDefault();
+        hidePaymentError();
+
+        if (placeOrderBtn) {
+            placeOrderBtn.disabled = true;
+            placeOrderBtn.innerHTML = '<i class="fa fa-spinner fa-spin" style="margin-right: 8px;"></i>{% trans "Connecting to Razorpay..." %}';
+        }
+
+        const payload = {
+            full_name: document.getElementById('full_name').value,
+            phone: document.getElementById('phone').value,
+            address: document.getElementById('address').value,
+            delivery_date: document.getElementById('delivery_date') ? document.getElementById('delivery_date').value : '',
+            gift_wrap: document.getElementById('gift_wrap') ? document.getElementById('gift_wrap').checked : false,
+            gift_message: document.getElementById('gift_message') ? document.getElementById('gift_message').value : '',
+            redeem_points: pointsInput ? pointsInput.value : 0,
+            applied_coupon: document.getElementById('applied_coupon_hidden') ? document.getElementById('applied_coupon_hidden').value : '',
+        };
+
+        fetch('{% url "customer:create_razorpay_order" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                showPaymentError(data.message || 'Unable to start Razorpay payment.');
+                return;
+            }
+            if (typeof window.Razorpay === 'undefined') {
+                showPaymentError('Razorpay Checkout script failed to load. Please check your internet connection and try again.');
+                return;
+            }
+
+            const options = {
+                key: data.key_id,
+                amount: data.amount,
+                currency: data.currency,
+                name: data.name,
+                description: data.description,
+                order_id: data.razorpay_order_id,
+                prefill: data.prefill || {},
+                theme: { color: '#C5A059' },
+                handler: function(response) {
+                    if (placeOrderBtn) {
+                        placeOrderBtn.disabled = true;
+                        placeOrderBtn.innerHTML = '<i class="fa fa-spinner fa-spin" style="margin-right: 8px;"></i>{% trans "Verifying Payment..." %}';
+                    }
+                    fetch('{% url "customer:verify_razorpay_payment" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature
+                        })
+                    })
+                    .then(r => r.json())
+                    .then(verifyData => {
+                        if (verifyData.success && verifyData.redirect_url) {
+                            window.location.href = verifyData.redirect_url;
+                        } else {
+                            showPaymentError(verifyData.message || 'Payment verification failed.');
+                        }
+                    })
+                    .catch(() => {
+                        showPaymentError('Network error while verifying payment. Please contact support with your payment ID.');
+                    });
+                },
+                modal: {
+                    ondismiss: function() {
+                        showPaymentError('Payment cancelled. You can retry with Razorpay or choose Cash on Delivery.');
+                    }
+                }
+            };
+
+            const rzp = new window.Razorpay(options);
+            rzp.on('payment.failed', function(resp) {
+                const desc = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment failed.';
+                showPaymentError('Razorpay payment failed: ' + desc);
+            });
+            rzp.open();
+        })
+        .catch(() => {
+            showPaymentError('Unable to reach server to initialize payment. Please try again.');
+        });
+    });
 </script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 {% endblock %}

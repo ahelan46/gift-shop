@@ -72,6 +72,10 @@
                 <p><strong>{% trans "Phone:" %}</strong> {{ order.phone }}</p>
                 <p><strong>{% trans "Shipping Address:" %}</strong> <br><span style="color: var(--text-muted);">{{ order.address }}</span></p>
                 <p><strong>{% trans "Est. Delivery Date:" %}</strong> <span class="text-gold">{{ order.estimated_delivery|date:"M d, Y"|default:"3-5 Business Days" }}</span></p>
+                <p><strong>{% trans "Payment:" %}</strong> {{ order.payment_method }} (<span style="color: {% if order.payment_status == 'Completed' %}#2ed573{% else %}var(--accent-gold){% endif %}; font-weight: 600;">{{ order.payment_status }}</span>)</p>
+                {% if order.razorpay_payment_id %}
+                <p><strong>{% trans "Transaction ID:" %}</strong> <span style="color: var(--text-muted); font-size: 0.85rem;">{{ order.razorpay_payment_id }}</span></p>
+                {% endif %}
                 {% if order.gift_wrap %}
                 <div style="background-color: rgba(255,117,151,0.08); border: 1px dashed var(--accent-rose); border-radius: 6px; padding: 12px; margin-top: 10px;">
                     <span style="color: var(--accent-rose); font-weight: 600; display: block; font-size: 0.85rem;"><i class="fa fa-gift"></i>{% trans "Gift Wrapping Included" %}</span>
@@ -89,22 +93,42 @@
             <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
                 {% for item in items %}
                 <div style="display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            {% if item.custom_image %}
-                                <img src="/media/{{ item.custom_image }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                        <div style="display: flex; align-items: flex-start; gap: 12px;">
+                            {% if item.is_custom_box %}
+                                <div style="width: 45px; height: 45px; border-radius: 6px; background: #1D1B18; color: #D4B47B; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    <i class="fa fa-box-open"></i>
+                                </div>
+                                <div>
+                                    <span style="font-weight: 600; font-size: 0.92rem; display: block;">{{ item.display_name }}</span>
+                                    <span style="font-size: 0.8rem; color: var(--text-muted);">Box Qty: {{ item.quantity }}</span>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+                                        {% for bi in item.box_items.all %}
+                                        <div>• {{ bi.quantity }} × {{ bi.product_name }} (₹{{ bi.unit_price }} each)</div>
+                                        {% endfor %}
+                                    </div>
+                                    {% if item.custom_message %}
+                                    <div style="font-size: 0.78rem; color: var(--accent-gold); margin-top: 4px;">Note: "{{ item.custom_message }}"</div>
+                                    {% endif %}
+                                </div>
                             {% else %}
-                                <img src="/media/{{ item.product.image_1 }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                                {% if item.custom_image %}
+                                    <img src="/media/{{ item.custom_image }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                                {% elif item.product.image_1 %}
+                                    <img src="/media/{{ item.product.image_1 }}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">
+                                {% else %}
+                                    <div style="width: 45px; height: 45px; border-radius: 6px; background: #f3efe8; display:flex; align-items:center; justify-content:center;">🎁</div>
+                                {% endif %}
+                                <div>
+                                    <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.display_name }}</span>
+                                    <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: {{ item.quantity }}</span>
+                                </div>
                             {% endif %}
-                            <div>
-                                <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.product.name }}</span>
-                                <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: {{ item.quantity }}</span>
-                            </div>
                         </div>
                         <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-light);">₹{{ item.total_item_price }}</span>
                     </div>
                     
-                    {% if order.status == 'Delivered' %}
+                    {% if order.status == 'Delivered' and item.product %}
                     <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 6px; margin-top: 5px; border: 1px solid rgba(255,255,255,0.05);">
                         <span style="font-size: 0.85rem; color: var(--accent-gold); display: block; margin-bottom: 10px;"><i class="fa fa-star" style="margin-right: 5px;"></i>Leave Feedback</span>
                         <form action="{% url 'customer:submit_feedback' item.id %}" method="POST" style="display: flex; flex-direction: column; gap: 10px;">

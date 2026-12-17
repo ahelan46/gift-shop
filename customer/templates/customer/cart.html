@@ -26,7 +26,34 @@
                     <tr>
                         <td>
                             <div class="cart-item-preview">
-                                {% if item.subproduct %}
+                                {% if item.is_custom_box %}
+                                    <div class="cart-item-img" style="background: #1D1B18; color: #D4B47B; display:flex; align-items:center; justify-content:center; font-size:1.5rem; border: 1px solid var(--accent-gold);">
+                                        <i class="fa fa-box-open"></i>
+                                    </div>
+                                    <div>
+                                        <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
+                                            <a href="{% url 'customer:build_your_own_box' %}{% if item.category %}?category={{ item.category.slug }}{% endif %}" style="color: var(--text-primary); text-decoration: none;">{{ item.display_name }}</a>
+                                            <span style="font-size: 0.72rem; background: #1D1B18; color: #D4B47B; padding: 2px 8px; border-radius: 999px; margin-left: 6px; font-weight: 600;">{% trans "Custom Box" %}</span>
+                                        </h4>
+                                        {% if item.category %}
+                                        <span style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px;">{% trans "Category:" %} {{ item.category.name }}</span>
+                                        {% endif %}
+                                        <div style="background: rgba(197, 160, 89, 0.08); border: 1px solid rgba(197,160,89,0.28); border-radius: 6px; padding: 8px 10px; font-size: 0.84rem;">
+                                            <span style="color: #9A7234; font-weight: 600; display: block; margin-bottom: 4px;">{% trans "Included Products:" %}</span>
+                                            <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px;">
+                                                {% for bi in item.box_items.all %}
+                                                <li style="display: flex; justify-content: space-between; gap: 16px;">
+                                                    <span>{{ bi.quantity }} × {{ bi.item_name }}</span>
+                                                    <span style="font-weight: 600;">₹{{ bi.line_total }}</span>
+                                                </li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                        {% if item.custom_message %}
+                                        <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px;"><strong>{% trans "Gift Note:" %}</strong> "{{ item.custom_message }}"</p>
+                                        {% endif %}
+                                    </div>
+                                {% elif item.subproduct %}
                                     <!-- Render Subproduct Details -->
                                     {% if item.subproduct.image %}
                                         <img src="/media/{{ item.subproduct.image }}" alt="{{ item.subproduct.name }}" class="cart-item-img">
@@ -47,13 +74,15 @@
                                     <!-- Render Main Product Details -->
                                     {% if item.custom_image %}
                                         <img src="/media/{{ item.custom_image }}" alt="Custom Mock" class="cart-item-img" style="border: 1px solid var(--accent-gold);">
-                                    {% else %}
+                                    {% elif item.product.image_1 %}
                                         <img src="/media/{{ item.product.image_1 }}" alt="{{ item.product.name }}" class="cart-item-img">
+                                    {% else %}
+                                        <div class="cart-item-img" style="background: #f3efe8; display:flex; align-items:center; justify-content:center;">🎁</div>
                                     {% endif %}
                                     
                                     <div>
                                         <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
-                                            <a href="{% url 'customer:product_details' item.product.slug %}" style="color: white; text-decoration: none; hover:color: var(--accent-gold);">{{ item.product.name }}</a>
+                                            <a href="{% url 'customer:product_details' item.product.slug %}" style="color: var(--text-primary); text-decoration: none;">{{ item.product.name }}</a>
                                         </h4>
                                         
                                         <!-- Customization Details -->
@@ -73,7 +102,7 @@
                                     {% endif %}
 
                                     <!-- Addons Details -->
-                                    {% if item.addons.all %}
+                                    {% if item.addons.all or item.addon_subproducts.all %}
                                     <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.85rem;">
                                         <span style="color: var(--text-primary); font-weight: 600; display: block; margin-bottom: 5px;"><i class="fa fa-plus-circle"></i> {% trans "Added Extras:" %}</span>
                                         <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px;">
@@ -81,6 +110,12 @@
                                             <li style="display: flex; justify-content: space-between;">
                                                 <span>{{ addon.name }}</span>
                                                 <span style="color: var(--gold);">+₹{{ addon.cost_price }}</span>
+                                            </li>
+                                            {% endfor %}
+                                            {% for sp_addon in item.addon_subproducts.all %}
+                                            <li style="display: flex; justify-content: space-between;">
+                                                <span>{{ sp_addon.name }}</span>
+                                                <span style="color: var(--gold);">+₹{{ sp_addon.final_price }}</span>
                                             </li>
                                             {% endfor %}
                                         </ul>
@@ -98,7 +133,9 @@
                             </form>
                         </td>
                         <td style="font-weight: 500; font-size: 1rem; color: var(--accent-gold-light);">
-                            {% if item.subproduct %}
+                            {% if item.is_custom_box %}
+                                ₹{{ item.box_unit_price }}
+                            {% elif item.subproduct %}
                                 -
                             {% else %}
                                 ₹{{ item.product.final_price }}

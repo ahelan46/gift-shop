@@ -172,53 +172,66 @@
         </div>
 
         <div class="options-subsection-title">{% trans "Included in This Box" %}</div>
-        <div class="options-grid" id="includedBoxGrid">
-            {% for sp in sub_products %}
-            <div class="option-box-card"
-                 id="subproductCard_{{ sp.id }}"
-                 data-sp-id="{{ sp.id }}"
-                 data-sp-name="{{ sp.name }}"
-                 data-sp-price="{% if sp.discount_price %}{{ sp.discount_price }}{% else %}{{ sp.price }}{% endif %}">
-                <div class="option-box-status-row">
-                    <span class="option-status-badge status-included">{% trans "Included" %}</span>
+        <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll subproducts left' %}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="options-grid" id="includedBoxGrid">
+                {% if not sub_products %}
+                <div id="includedBoxEmptyHint" style="padding: 16px 20px; border: 1px dashed var(--border-color); border-radius: 10px; background: rgba(255,255,255,0.65); color: var(--text-muted); font-size: 0.85rem; align-self: center;">
+                    {% trans "No default items in this box yet. Click 'Add to Box' below to add items here." %}
                 </div>
-                <div class="option-box-img-wrap">
-                    {% if sp.image %}
-                        <img src="{{ sp.image.url }}" alt="{{ sp.name }}">
-                    {% else %}
-                        <i class="fa fa-box text-muted" style="font-size: 1.6rem;"></i>
-                    {% endif %}
-                </div>
-                <div class="option-box-body">
-                    <h4 class="option-box-title" title="{{ sp.name }}">{{ sp.name }}</h4>
-                    <div class="option-box-price-row">
-                        {% if sp.discount_price %}
-                            <span class="option-box-price">₹{{ sp.discount_price }}</span>
-                            <del class="option-box-old-price">₹{{ sp.price }}</del>
+                {% endif %}
+                {% for sp in sub_products %}
+                <div class="option-box-card"
+                     id="subproductCard_{{ sp.id }}"
+                     data-sp-id="{{ sp.id }}"
+                     data-sp-name="{{ sp.name }}"
+                     data-sp-price="{% if sp.discount_price %}{{ sp.discount_price }}{% else %}{{ sp.price }}{% endif %}">
+                    <div class="option-box-status-row">
+                        <span class="option-status-badge status-included">{% trans "Included" %}</span>
+                    </div>
+                    <div class="option-box-img-wrap">
+                        {% if sp.image %}
+                            <img src="{{ sp.image.url }}" alt="{{ sp.name }}">
                         {% else %}
-                            <span class="option-box-price">₹{{ sp.price }}</span>
+                            <i class="fa fa-box text-muted" style="font-size: 1.6rem;"></i>
+                        {% endif %}
+                    </div>
+                    <div class="option-box-body">
+                        <h4 class="option-box-title" title="{{ sp.name }}">{{ sp.name }}</h4>
+                        <div class="option-box-price-row">
+                            {% if sp.discount_price %}
+                                <span class="option-box-price">₹{{ sp.discount_price }}</span>
+                                <del class="option-box-old-price">₹{{ sp.price }}</del>
+                            {% else %}
+                                <span class="option-box-price">₹{{ sp.price }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="option-box-footer" style="display:flex; flex-direction:column; gap:6px;">
+                        <button type="button"
+                                class="option-toggle-btn option-remove-btn js-toggle-subproduct"
+                                data-sp-id="{{ sp.id }}">
+                            <i class="fa fa-trash-can"></i> {% trans "Remove" %}
+                        </button>
+                        {% if sp.stock > 0 %}
+                        <form action="{% url 'customer:add_to_cart' product.id %}" method="POST" style="margin: 0; width: 100%;">
+                            {% csrf_token %}
+                            <input type="hidden" name="subproduct_id" value="{{ sp.id }}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="btn-primary option-box-btn">{% trans "Add Extra" %}</button>
+                        </form>
+                        {% else %}
+                            <button disabled class="btn-secondary option-box-btn option-box-btn-disabled">{% trans "Out of Stock" %}</button>
                         {% endif %}
                     </div>
                 </div>
-                <div class="option-box-footer" style="display:flex; flex-direction:column; gap:6px;">
-                    <button type="button"
-                            class="option-toggle-btn option-remove-btn js-toggle-subproduct"
-                            data-sp-id="{{ sp.id }}">
-                        <i class="fa fa-trash-can"></i> {% trans "Remove" %}
-                    </button>
-                    {% if sp.stock > 0 %}
-                    <form action="{% url 'customer:add_to_cart' product.id %}" method="POST" style="margin: 0; width: 100%;">
-                        {% csrf_token %}
-                        <input type="hidden" name="subproduct_id" value="{{ sp.id }}">
-                        <input type="hidden" name="quantity" value="1">
-                        <button type="submit" class="btn-primary option-box-btn">{% trans "Add Extra" %}</button>
-                    </form>
-                    {% else %}
-                        <button disabled class="btn-secondary option-box-btn option-box-btn-disabled">{% trans "Out of Stock" %}</button>
-                    {% endif %}
-                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
+            <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll subproducts right' %}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
 
         <!-- Add / Swap Replacement Items from Database -->
@@ -238,39 +251,50 @@
             </div>
 
             {% if available_items %}
-            <div class="options-grid" id="addonItemsGrid">
-                {% for item in available_items %}
-                <div class="option-box-card addon-box-card"
-                     id="addonCard_{{ item.id }}"
-                     data-addon-id="{{ item.id }}"
-                     data-addon-name="{{ item.name }}"
-                     data-addon-price="{{ item.cost_price }}"
-                     data-addon-image="{% if item.image %}{{ item.image.url }}{% endif %}">
-                    <div class="option-box-status-row">
-                        <span class="option-status-badge status-available">{% if item.category %}{{ item.category.name }}{% else %}{% trans "Extra" %}{% endif %}</span>
-                    </div>
-                    <div class="option-box-img-wrap">
-                        {% if item.image %}
-                            <img src="{{ item.image.url }}" alt="{{ item.name }}">
-                        {% else %}
-                            <i class="fa fa-gift text-muted" style="font-size: 1.6rem;"></i>
-                        {% endif %}
-                    </div>
-                    <div class="option-box-body">
-                        <h4 class="option-box-title" title="{{ item.name }}">{{ item.name }}</h4>
-                        <div class="option-box-price-row">
-                            <span class="option-box-price">+₹{{ item.cost_price }}</span>
+            <div class="kavs-scroll-wrap">
+                <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll items left' %}">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="options-grid" id="addonItemsGrid">
+                    {% for item in available_items %}
+                    <div class="option-box-card addon-box-card"
+                         id="addonCard_{{ item.token }}"
+                         data-addon-id="{{ item.token }}"
+                         data-addon-name="{{ item.name }}"
+                         data-addon-price="{{ item.price }}"
+                         data-addon-image="{{ item.image_url }}">
+                        <div class="option-box-status-row">
+                            <span class="option-status-badge status-available">{{ item.category_name }}</span>
+                        </div>
+                        <div class="option-box-img-wrap">
+                            {% if item.image_url %}
+                                <img src="{{ item.image_url }}" alt="{{ item.name }}">
+                            {% else %}
+                                <i class="fa fa-gift text-muted" style="font-size: 1.6rem;"></i>
+                            {% endif %}
+                        </div>
+                        <div class="option-box-body">
+                            <h4 class="option-box-title" title="{{ item.name }}">{{ item.name }}</h4>
+                            {% if item.parent_product_name %}
+                            <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.parent_product_name }}</div>
+                            {% endif %}
+                            <div class="option-box-price-row">
+                                <span class="option-box-price">+₹{{ item.price }}</span>
+                            </div>
+                        </div>
+                        <div class="option-box-footer">
+                            <button type="button"
+                                    class="option-toggle-btn option-add-btn js-toggle-addon"
+                                    data-addon-id="{{ item.token }}">
+                                <i class="fa fa-plus"></i> {% trans "Add to Box" %}
+                            </button>
                         </div>
                     </div>
-                    <div class="option-box-footer">
-                        <button type="button"
-                                class="option-toggle-btn option-add-btn js-toggle-addon"
-                                data-addon-id="{{ item.id }}">
-                            <i class="fa fa-plus"></i> {% trans "Add to Box" %}
-                        </button>
-                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
+                <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll items right' %}">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
             </div>
             <div id="addonEmptySearchMsg" style="display:none; text-align:center; padding:20px; color:var(--text-muted); font-size:0.9rem;">
                 {% trans "No matching items found." %}
@@ -336,21 +360,29 @@
     {% if similar_products %}
     <section style="margin-top: 60px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,0.1);">
         <h2 style="font-size: 1.5rem; margin-bottom: 25px;">{% trans "Products related to this item" %}</h2>
-        <div class="amz-scroller">
-            {% for prod in similar_products %}
-                <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
-                    {% if prod.image_1 %}
-                    <img src="{{ prod.image_1.url }}" class="amz-item-img" alt="{{ prod.name }}">
-                    {% else %}
-                    <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
-                    {% endif %}
-                    <div style="font-size: 13px; color: var(--amz-link); margin-bottom: 5px; height: 36px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
-                        {{ prod.name }}
-                    </div>
-                    <div class="rating-stars" style="font-size: 11px; margin-bottom: 5px;">★★★★★ 4.8</div>
-                    <div style="font-size: 17px; color: #cc0c39; font-weight: bold; margin-bottom: 5px;">₹{{ prod.final_price }}</div>
-                </a>
-            {% endfor %}
+        <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll related products left' %}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="amz-scroller kavs-scroll-track">
+                {% for prod in similar_products %}
+                    <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                        {% if prod.image_1 %}
+                        <img src="{{ prod.image_1.url }}" class="amz-item-img" alt="{{ prod.name }}">
+                        {% else %}
+                        <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                        {% endif %}
+                        <div style="font-size: 13px; color: var(--amz-link); margin-bottom: 5px; height: 36px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                            {{ prod.name }}
+                        </div>
+                        <div class="rating-stars" style="font-size: 11px; margin-bottom: 5px;">★★★★★ 4.8</div>
+                        <div style="font-size: 17px; color: #cc0c39; font-weight: bold; margin-bottom: 5px;">₹{{ prod.final_price }}</div>
+                    </a>
+                {% endfor %}
+            </div>
+            <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll related products right' %}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
     </section>
     {% endif %}
@@ -485,7 +517,12 @@
             if (buyBoxPriceEl) buyBoxPriceEl.textContent = '₹' + finalTotal;
             if (boxLivePriceEl) boxLivePriceEl.textContent = '₹' + finalTotal;
 
-            if (includedCountEl) includedCountEl.textContent = Math.max(0, totalSubCount - removedSubIds.size);
+            const emptyIncludedHint = document.getElementById('includedBoxEmptyHint');
+            if (emptyIncludedHint) {
+                emptyIncludedHint.style.display = addedItemIds.size > 0 ? 'none' : 'block';
+            }
+
+            if (includedCountEl) includedCountEl.textContent = Math.max(0, totalSubCount - removedSubIds.size) + addedItemIds.size;
             if (removedCountEl && removedPillEl) {
                 removedCountEl.textContent = removedSubIds.size;
                 removedPillEl.style.display = removedSubIds.size > 0 ? 'inline-flex' : 'none';
@@ -522,6 +559,9 @@
             });
             const emptyMsg = document.getElementById('addonEmptySearchMsg');
             if (emptyMsg) emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+            if (typeof window.refreshScrollButtons === 'function') {
+                window.refreshScrollButtons();
+            }
         }
 
         function addCardToIncludedGrid(addonCard) {
@@ -537,12 +577,12 @@
                 : `<i class="fa fa-gift text-muted" style="font-size: 1.6rem;"></i>`;
 
             const card = document.createElement('div');
-            card.className = 'option-box-card is-added';
+            card.className = 'option-box-card option-glass-card is-added';
             card.id = 'includedAddonCard_' + addonId;
             card.dataset.includedAddonId = addonId;
             card.innerHTML = `
                 <div class="option-box-status-row">
-                    <span class="option-status-badge status-added">{% trans "Added" %}</span>
+                    <span class="option-status-badge status-added">{% trans "ADDED" %}</span>
                 </div>
                 <div class="option-box-img-wrap">
                     ${imgHtml}
@@ -550,14 +590,14 @@
                 <div class="option-box-body">
                     <h4 class="option-box-title" title="${escapeHtml(name)}">${escapeHtml(name)}</h4>
                     <div class="option-box-price-row">
-                        <span class="option-box-price">+₹${escapeHtml(price)}</span>
+                        <span class="option-box-price option-glass-price">+₹${escapeHtml(price)}</span>
                     </div>
                 </div>
-                <div class="option-box-footer">
+                <div class="option-box-footer" style="display:flex; flex-direction:column; gap:6px;">
                     <button type="button"
-                            class="option-toggle-btn option-remove-btn js-remove-added-item"
+                            class="option-toggle-btn option-remove-btn is-undo js-remove-added-item"
                             data-addon-id="${escapeHtml(addonId)}">
-                        <i class="fa fa-trash-can"></i> {% trans "Remove" %}
+                        <i class="fa fa-rotate-left"></i> {% trans "Remove from Box" %}
                     </button>
                 </div>
             `;
@@ -677,9 +717,18 @@
         border-radius: 999px;
     }
     .options-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        display: flex;
+        overflow-x: auto;
         gap: 16px;
+        padding: 4px 8px 10px;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+    }
+    .options-grid::-webkit-scrollbar {
+        display: none;
+    }
+    .options-grid .option-box-card {
+        flex: 0 0 185px;
     }
     .options-summary-pills {
         display: flex;
@@ -763,14 +812,29 @@
         color: #065f46;
     }
     .option-box-card.is-removed {
-        opacity: 0.58;
-        border-style: dashed;
-        border-color: #fca5a5;
-        background: #fffafa;
+        opacity: 0.72;
+        border: 1.5px dashed #fca5a5;
+        background: linear-gradient(135deg, rgba(255, 250, 250, 0.72), rgba(254, 226, 226, 0.42));
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 8px 20px rgba(244, 63, 94, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.75);
     }
-    .option-box-card.is-added {
-        border-color: #10b981;
-        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+    .option-box-card.is-added,
+    .option-box-card.option-glass-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(240, 253, 244, 0.56));
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px dashed rgba(16, 185, 129, 0.55);
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .option-box-card.option-glass-card .option-box-img-wrap,
+    .option-box-card.is-removed .option-box-img-wrap {
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(255, 255, 255, 0.88);
+        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .option-box-card.option-glass-card .option-glass-price {
+        color: #be185d;
     }
     .option-toggle-btn {
         width: 100%;
@@ -896,8 +960,10 @@
     }
     @media (max-width: 520px) {
         .options-grid {
-            grid-template-columns: repeat(2, 1fr);
             gap: 10px;
+        }
+        .options-grid .option-box-card {
+            flex: 0 0 155px;
         }
     }
 </style>

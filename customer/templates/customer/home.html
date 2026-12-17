@@ -42,7 +42,7 @@
                 <p class="kavs-hero-desc">{% trans "Discover curated trays, and build your own unique happiness box." %}</p>
                 <div class="kavs-hero-actions">
                     <a href="{% url 'customer:shop' %}?q=hamper" class="kavs-hero-btn kavs-hero-btn-gold">{% trans "SHOP CURATED TRAYS" %}</a>
-                    <a href="{% url 'customer:shop' %}?customizable=yes" class="kavs-hero-btn kavs-hero-btn-white">{% trans "BUILD YOUR OWN BOX" %}</a>
+                    <a href="{% url 'customer:build_your_own_box' %}" class="kavs-hero-btn kavs-hero-btn-white">{% trans "BUILD YOUR OWN BOX" %}</a>
                 </div>
             </div>
         </div>
@@ -63,18 +63,31 @@
 
 <!-- Category Circles -->
 <div class="amz-hero-container" style="padding-top: 34px;">
-    <div class="category-circle-container">
-        
-        {% for cat in categories %}
-        <a href="{% url 'customer:shop' %}?category={{ cat.slug }}" class="category-circle-item">
-            {% if cat.image %}
-            <img src="{{ cat.image.url }}" class="category-circle-img" alt="{{ cat.name }}">
-            {% else %}
-            <div class="category-circle-img" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--amz-orange);">🎁</div>
-            {% endif %}
-            <span class="category-circle-name">{{ cat.name }}</span>
-        </a>
-        {% endfor %}
+    <div class="amz-carousel-section">
+        <div class="amz-carousel-title" style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span>{% trans "Shop by Category" %}</span>
+            <a href="{% url 'customer:categories' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
+        </div>
+        <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll categories left' %}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="category-circle-container kavs-scroll-track">
+                {% for cat in categories %}
+                <a href="{% url 'customer:shop' %}?category={{ cat.slug }}" class="category-circle-item">
+                    {% if cat.image %}
+                    <img src="{{ cat.image.url }}" class="category-circle-img" alt="{{ cat.name }}">
+                    {% else %}
+                    <div class="category-circle-img" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--amz-orange);">🎁</div>
+                    {% endif %}
+                    <span class="category-circle-name">{{ cat.name }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll categories right' %}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
     </div>
 </div>
 
@@ -87,22 +100,30 @@
             <span>{% trans "Keep shopping for" %}</span>
             <a href="{% url 'customer:shop' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
         </div>
-        <div class="amz-scroller">
-            {% for prod in new_arrivals %}
-            <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
-                {% if prod.image_1 %}
-                <img src="{{ prod.image_1.url }}" class="amz-item-img">
-                {% else %}
-                <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
-                {% endif %}
-                <span class="amz-item-badge">{% trans "75% off" %}</span>
-                <span class="amz-item-deal-text">{% trans "Limited time deal" %}</span>
-                <span style="color:var(--text-primary); font-size:16px; font-weight: 500; line-height: 1.3; margin-top: 5px;">{{ prod.name|truncatechars:35 }}</span>
-                <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
-                    <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
-                </div>
-            </a>
-            {% endfor %}
+        <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll products left' %}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="amz-scroller kavs-scroll-track">
+                {% for prod in new_arrivals %}
+                <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                    {% if prod.image_1 %}
+                    <img src="{{ prod.image_1.url }}" class="amz-item-img">
+                    {% else %}
+                    <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                    {% endif %}
+                    <span class="amz-item-badge">{% trans "75% off" %}</span>
+                    <span class="amz-item-deal-text">{% trans "Limited time deal" %}</span>
+                    <span style="color:var(--text-primary); font-size:16px; font-weight: 500; line-height: 1.3; margin-top: 5px;">{{ prod.name|truncatechars:35 }}</span>
+                    <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
+                        <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll products right' %}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
     </div>
 
@@ -112,21 +133,29 @@
             <span>{% trans "Bestsellers in Gifts" %}</span>
             <a href="{% url 'customer:shop' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
         </div>
-        <div class="amz-scroller">
-            {% for prod in trending_products %}
-            <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
-                {% if prod.image_1 %}
-                <img src="{{ prod.image_1.url }}" class="amz-item-img">
-                {% else %}
-                <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
-                {% endif %}
-                
-                <span style="color:var(--text-primary); font-size:16px; font-weight: 500; line-height: 1.3; margin-top: 5px;">{{ prod.name|truncatechars:35 }}</span>
-                <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
-                    <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
-                </div>
-            </a>
-            {% endfor %}
+        <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll bestsellers left' %}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="amz-scroller kavs-scroll-track">
+                {% for prod in trending_products %}
+                <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                    {% if prod.image_1 %}
+                    <img src="{{ prod.image_1.url }}" class="amz-item-img">
+                    {% else %}
+                    <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                    {% endif %}
+                    
+                    <span style="color:var(--text-primary); font-size:16px; font-weight: 500; line-height: 1.3; margin-top: 5px;">{{ prod.name|truncatechars:35 }}</span>
+                    <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
+                        <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll bestsellers right' %}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
     </div>
 
@@ -136,21 +165,29 @@
             <span>{% trans "Deal for you" %}</span>
             <a href="{% url 'customer:shop' %}" class="amz-card-link" style="font-size: 14px;">{% trans "View all" %}</a>
         </div>
-        <div class="amz-scroller">
-            {% for prod in new_arrivals reversed %}
-            <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
-                {% if prod.image_1 %}
-                <img src="{{ prod.image_1.url }}" class="amz-item-img">
-                {% else %}
-                <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
-                {% endif %}
-                <span class="amz-item-badge">{% trans "Deal of the Day" %}</span>
-                <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
-                    <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
-                </div>
-                <span style="color:var(--text-muted); font-size:13px; font-weight: normal; margin-top: 3px; text-decoration: line-through;">M.R.P: ₹{{ prod.price }}</span>
-            </a>
-            {% endfor %}
+        <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev" aria-label="{% trans 'Scroll deals left' %}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="amz-scroller kavs-scroll-track">
+                {% for prod in new_arrivals reversed %}
+                <a href="{% url 'customer:product_details' prod.slug %}" class="amz-item-card">
+                    {% if prod.image_1 %}
+                    <img src="{{ prod.image_1.url }}" class="amz-item-img">
+                    {% else %}
+                    <div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>
+                    {% endif %}
+                    <span class="amz-item-badge">{% trans "Deal of the Day" %}</span>
+                    <div style="font-size: 18px; color: var(--text-primary); font-weight: 700; margin-top: 8px;">
+                        <span style="font-size: 12px; position: relative; top: -5px; margin-right: 2px;">₹</span>{{ prod.final_price }}
+                    </div>
+                    <span style="color:var(--text-muted); font-size:13px; font-weight: normal; margin-top: 3px; text-decoration: line-through;">M.R.P: ₹{{ prod.price }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            <button type="button" class="kavs-scroll-btn next" aria-label="{% trans 'Scroll deals right' %}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
     </div>
 </div>

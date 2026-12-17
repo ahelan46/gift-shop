@@ -1,0 +1,624 @@
+{% extends 'manager/base.html' %}
+{% block title %}Footer Edit – Manager – Kavs Gift Studio{% endblock %}
+
+{% block content %}
+<style>
+  .footer-mgr-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .footer-mgr-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .footer-mgr-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .footer-mgr-full {
+    grid-column: 1 / -1;
+  }
+  .link-pair-row {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  @media (max-width: 600px) {
+    .link-pair-row {
+      grid-template-columns: 1fr;
+    }
+  }
+  .link-pair-row .form-group {
+    margin-bottom: 0;
+  }
+  .social-row-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #F8FAFC;
+  }
+  .social-row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    color: var(--text-primary);
+  }
+  .social-row-head i {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #EEF2FF;
+    color: var(--purple);
+  }
+  .footer-save-bar {
+    position: sticky;
+    bottom: 16px;
+    z-index: 50;
+    margin-top: 24px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 20px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .footer-live-preview {
+    background: #1D1B18;
+    color: #EAE2D6;
+    border-top: 2px solid #B89352;
+    border-radius: 14px;
+    padding: 26px;
+    margin-bottom: 22px;
+  }
+  .footer-live-preview-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr 0.9fr 1.1fr 1.1fr;
+    gap: 20px;
+    font-size: 0.82rem;
+  }
+  @media (max-width: 1120px) {
+    .footer-live-preview-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .footer-live-preview-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .footer-preview-title {
+    color: #D4B47B;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .footer-preview-item {
+    color: rgba(251, 248, 243, 0.85);
+    margin-bottom: 6px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+</style>
+
+<div class="footer-mgr-topbar">
+  <div>
+    <h2 style="font-size:1.35rem;font-weight:800;color:var(--text-primary);margin-bottom:4px;">📋 Storefront Footer Editor</h2>
+    <p style="font-size:0.86rem;color:var(--text-muted);">
+      Edit every line of the customer footer — brand details, contact address, Instagram, WhatsApp, Mail, Facebook, Threads, quick links, and copyright bar. Leave any line blank to hide it.
+    </p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="/" target="_blank" class="btn btn-sm btn-outline btn-outline-purple">
+      <i class="fa fa-external-link-alt"></i> Preview Storefront
+    </a>
+    <form method="POST" action="{% url 'manager:footer_reset' %}" style="margin:0;"
+          onsubmit="return confirm('Reset all footer text boxes back to default Kavs Gift Studio values?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">
+        <i class="fa fa-rotate-left"></i> Reset Defaults
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Live Storefront Footer Preview -->
+<div class="footer-live-preview">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+    <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:1.4px;color:#D4B47B;font-weight:700;">Live Footer Preview</span>
+    <span style="font-size:0.74rem;color:rgba(234,226,214,0.65);">Updates live as you type below</span>
+  </div>
+  <div class="footer-live-preview-grid">
+    <div>
+      <div id="pvBrandName" style="font-size:1.1rem;font-weight:700;color:#FBF8F3;letter-spacing:0.06em;margin-bottom:4px;">{{ footer.brand_name }}</div>
+      <div id="pvBrandTagline" style="font-style:italic;color:#D4B47B;margin-bottom:8px;">{{ footer.brand_tagline }}</div>
+      <div id="pvBrandDesc" class="footer-preview-item">{{ footer.brand_description }}</div>
+    </div>
+    <div>
+      <div id="pvCol1Title" class="footer-preview-title">{{ footer.col1_title }}</div>
+      <div id="pvCol1Links">
+        {% for item in footer.col1_links %}
+        <div class="footer-preview-item">{{ item.label }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <div id="pvCol2Title" class="footer-preview-title">{{ footer.col2_title }}</div>
+      <div id="pvCol2Links">
+        {% for item in footer.col2_links %}
+        <div class="footer-preview-item">{{ item.label }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <div id="pvContactTitle" class="footer-preview-title">{{ footer.contact_title }}</div>
+      <div id="pvAddress1" class="footer-preview-item">{{ footer.address_line_1 }}</div>
+      <div id="pvAddress2" class="footer-preview-item">{{ footer.address_line_2 }}</div>
+      <div id="pvPhone" class="footer-preview-item">{{ footer.phone_number }}</div>
+      <div id="pvEmail" class="footer-preview-item">{{ footer.contact_email }}</div>
+      <div id="pvHours" class="footer-preview-item">{{ footer.opening_hours }}</div>
+      <div id="pvExtra" class="footer-preview-item">{{ footer.extra_note }}</div>
+    </div>
+    <div>
+      <div id="pvSocialTitle" class="footer-preview-title">{{ footer.social_title }}</div>
+      <div id="pvInsta" class="footer-preview-item"><i class="fa-brands fa-instagram" style="color:#D4B47B;width:18px;"></i> <span>{{ footer.instagram_label }}</span></div>
+      <div id="pvWhatsapp" class="footer-preview-item"><i class="fa-brands fa-whatsapp" style="color:#D4B47B;width:18px;"></i> <span>{{ footer.whatsapp_label }}</span></div>
+      <div id="pvMail" class="footer-preview-item"><i class="fa-regular fa-envelope" style="color:#D4B47B;width:18px;"></i> <span>{{ footer.mail_label }}</span></div>
+      <div id="pvFacebook" class="footer-preview-item"><i class="fa-brands fa-facebook-f" style="color:#D4B47B;width:18px;"></i> <span>{{ footer.facebook_label }}</span></div>
+      <div id="pvThreads" class="footer-preview-item"><i class="fa-brands fa-threads" style="color:#D4B47B;width:18px;"></i> <span>{{ footer.threads_label }}</span></div>
+    </div>
+  </div>
+  <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(234,226,214,0.14);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:0.78rem;color:rgba(234,226,214,0.7);">
+    <div>
+      <span id="pvCopyright">{{ footer.copyright_text }}</span>
+      <span style="margin:0 8px;opacity:0.4;">|</span>
+      <span id="pvBottomTagline">{{ footer.bottom_tagline }}</span>
+    </div>
+    <div style="display:flex;gap:14px;">
+      <span id="pvBottomLink1">{{ footer.bottom_link1_label }}</span>
+      <span id="pvBottomLink2">{{ footer.bottom_link2_label }}</span>
+    </div>
+  </div>
+</div>
+
+<form method="POST" action="{% url 'manager:footer_edit' %}" id="footerEditForm">
+  {% csrf_token %}
+
+  <div class="footer-mgr-grid">
+
+    <!-- 1. Brand & About Section -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🏷️ Brand &amp; Studio Identity</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label class="form-label" for="id_brand_name">Brand Name (Line 1)</label>
+          <input type="text" id="id_brand_name" name="brand_name" class="form-control" value="{{ footer.brand_name }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_brand_tagline">Brand Tagline (Line 2)</label>
+          <input type="text" id="id_brand_tagline" name="brand_tagline" class="form-control" value="{{ footer.brand_tagline }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="id_brand_description">About Studio Description (Line 3)</label>
+          <textarea id="id_brand_description" name="brand_description" class="form-control" rows="3">{{ footer.brand_description }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Studio Contact Details (One text box per line) -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📍 Contact &amp; Studio Details (Per Line)</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label class="form-label" for="id_contact_title">Contact Section Heading</label>
+          <input type="text" id="id_contact_title" name="contact_title" class="form-control" value="{{ footer.contact_title }}">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="id_address_line_1">Address Line 1</label>
+            <input type="text" id="id_address_line_1" name="address_line_1" class="form-control" value="{{ footer.address_line_1 }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_address_line_2">Address Line 2</label>
+            <input type="text" id="id_address_line_2" name="address_line_2" class="form-control" value="{{ footer.address_line_2 }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="id_phone_number">Phone Number Line</label>
+            <input type="text" id="id_phone_number" name="phone_number" class="form-control" value="{{ footer.phone_number }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_contact_email">Studio Email Line</label>
+            <input type="text" id="id_contact_email" name="contact_email" class="form-control" value="{{ footer.contact_email }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="id_opening_hours">Opening Hours Line</label>
+            <input type="text" id="id_opening_hours" name="opening_hours" class="form-control" value="{{ footer.opening_hours }}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="id_extra_note">Extra Note Line</label>
+            <input type="text" id="id_extra_note" name="extra_note" class="form-control" value="{{ footer.extra_note }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Social Media Links: Instagram, WhatsApp, Mail, Facebook, Threads -->
+    <div class="panel footer-mgr-full">
+      <div class="panel-header">
+        <span class="panel-title">🌐 Social Channels (Instagram, WhatsApp, Mail, Facebook, Threads)</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group" style="max-width:420px;">
+          <label class="form-label" for="id_social_title">Social Section Heading</label>
+          <input type="text" id="id_social_title" name="social_title" class="form-control" value="{{ footer.social_title }}">
+        </div>
+
+        <div class="footer-mgr-grid">
+          <div class="social-row-card">
+            <div class="social-row-head"><i class="fa-brands fa-instagram"></i> Instagram</div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_instagram_label">Display Handle / Text</label>
+                <input type="text" id="id_instagram_label" name="instagram_label" class="form-control" value="{{ footer.instagram_label }}" placeholder="@kavsgiftstudio">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_instagram_url">Instagram Link URL</label>
+                <input type="text" id="id_instagram_url" name="instagram_url" class="form-control" value="{{ footer.instagram_url }}" placeholder="https://www.instagram.com/...">
+              </div>
+            </div>
+          </div>
+
+          <div class="social-row-card">
+            <div class="social-row-head"><i class="fa-brands fa-whatsapp"></i> WhatsApp</div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_whatsapp_label">Display Number / Text</label>
+                <input type="text" id="id_whatsapp_label" name="whatsapp_label" class="form-control" value="{{ footer.whatsapp_label }}" placeholder="+91 98765 43210">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_whatsapp_url">WhatsApp Chat URL</label>
+                <input type="text" id="id_whatsapp_url" name="whatsapp_url" class="form-control" value="{{ footer.whatsapp_url }}" placeholder="https://wa.me/919876543210">
+              </div>
+            </div>
+          </div>
+
+          <div class="social-row-card">
+            <div class="social-row-head"><i class="fa-regular fa-envelope"></i> Mail</div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_mail_label">Display Email / Text</label>
+                <input type="text" id="id_mail_label" name="mail_label" class="form-control" value="{{ footer.mail_label }}" placeholder="contact@kavsgifts.com">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_mail_url">Mail Link (mailto:... or email)</label>
+                <input type="text" id="id_mail_url" name="mail_url" class="form-control" value="{{ footer.mail_url }}" placeholder="mailto:contact@kavsgifts.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="social-row-card">
+            <div class="social-row-head"><i class="fa-brands fa-facebook-f"></i> Facebook</div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_facebook_label">Display Page Name / Text</label>
+                <input type="text" id="id_facebook_label" name="facebook_label" class="form-control" value="{{ footer.facebook_label }}" placeholder="Kavs Gift Studio">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_facebook_url">Facebook Link URL</label>
+                <input type="text" id="id_facebook_url" name="facebook_url" class="form-control" value="{{ footer.facebook_url }}" placeholder="https://www.facebook.com/...">
+              </div>
+            </div>
+          </div>
+
+          <div class="social-row-card">
+            <div class="social-row-head"><i class="fa-brands fa-threads"></i> Threads</div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_threads_label">Display Handle / Text</label>
+                <input type="text" id="id_threads_label" name="threads_label" class="form-control" value="{{ footer.threads_label }}" placeholder="@kavsgiftstudio">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="id_threads_url">Threads Link URL</label>
+                <input type="text" id="id_threads_url" name="threads_url" class="form-control" value="{{ footer.threads_url }}" placeholder="https://www.threads.net/...">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Column 1 Links (5 Lines) -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🔗 Footer Column 1 Links</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label class="form-label" for="id_col1_title">Column 1 Heading</label>
+          <input type="text" id="id_col1_title" name="col1_title" class="form-control" value="{{ footer.col1_title }}">
+        </div>
+
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 1 Text</label>
+            <input type="text" name="col1_link1_label" class="form-control js-col1-label" value="{{ footer.col1_link1_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 1 URL</label>
+            <input type="text" name="col1_link1_url" class="form-control" value="{{ footer.col1_link1_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 2 Text</label>
+            <input type="text" name="col1_link2_label" class="form-control js-col1-label" value="{{ footer.col1_link2_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 2 URL</label>
+            <input type="text" name="col1_link2_url" class="form-control" value="{{ footer.col1_link2_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 3 Text</label>
+            <input type="text" name="col1_link3_label" class="form-control js-col1-label" value="{{ footer.col1_link3_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 3 URL</label>
+            <input type="text" name="col1_link3_url" class="form-control" value="{{ footer.col1_link3_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 4 Text</label>
+            <input type="text" name="col1_link4_label" class="form-control js-col1-label" value="{{ footer.col1_link4_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 4 URL</label>
+            <input type="text" name="col1_link4_url" class="form-control" value="{{ footer.col1_link4_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row" style="margin-bottom:0;">
+          <div class="form-group">
+            <label class="form-label">Line 5 Text</label>
+            <input type="text" name="col1_link5_label" class="form-control js-col1-label" value="{{ footer.col1_link5_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 5 URL</label>
+            <input type="text" name="col1_link5_url" class="form-control" value="{{ footer.col1_link5_url }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Column 2 Links (5 Lines) -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🛎️ Footer Column 2 Links</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label class="form-label" for="id_col2_title">Column 2 Heading</label>
+          <input type="text" id="id_col2_title" name="col2_title" class="form-control" value="{{ footer.col2_title }}">
+        </div>
+
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 1 Text</label>
+            <input type="text" name="col2_link1_label" class="form-control js-col2-label" value="{{ footer.col2_link1_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 1 URL</label>
+            <input type="text" name="col2_link1_url" class="form-control" value="{{ footer.col2_link1_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 2 Text</label>
+            <input type="text" name="col2_link2_label" class="form-control js-col2-label" value="{{ footer.col2_link2_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 2 URL</label>
+            <input type="text" name="col2_link2_url" class="form-control" value="{{ footer.col2_link2_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 3 Text</label>
+            <input type="text" name="col2_link3_label" class="form-control js-col2-label" value="{{ footer.col2_link3_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 3 URL</label>
+            <input type="text" name="col2_link3_url" class="form-control" value="{{ footer.col2_link3_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row">
+          <div class="form-group">
+            <label class="form-label">Line 4 Text</label>
+            <input type="text" name="col2_link4_label" class="form-control js-col2-label" value="{{ footer.col2_link4_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 4 URL</label>
+            <input type="text" name="col2_link4_url" class="form-control" value="{{ footer.col2_link4_url }}">
+          </div>
+        </div>
+        <div class="link-pair-row" style="margin-bottom:0;">
+          <div class="form-group">
+            <label class="form-label">Line 5 Text</label>
+            <input type="text" name="col2_link5_label" class="form-control js-col2-label" value="{{ footer.col2_link5_label }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Line 5 URL</label>
+            <input type="text" name="col2_link5_url" class="form-control" value="{{ footer.col2_link5_url }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Bottom Copyright & Legal Bar -->
+    <div class="panel footer-mgr-full">
+      <div class="panel-header">
+        <span class="panel-title">©️ Bottom Copyright &amp; Legal Line</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="id_copyright_text">Copyright Text Line</label>
+            <input type="text" id="id_copyright_text" name="copyright_text" class="form-control" value="{{ footer.copyright_text }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_bottom_tagline">Bottom Secondary Note Line</label>
+            <input type="text" id="id_bottom_tagline" name="bottom_tagline" class="form-control" value="{{ footer.bottom_tagline }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="link-pair-row" style="margin-bottom:0;">
+            <div class="form-group">
+              <label class="form-label" for="id_bottom_link1_label">Bottom Link 1 Text</label>
+              <input type="text" id="id_bottom_link1_label" name="bottom_link1_label" class="form-control" value="{{ footer.bottom_link1_label }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="id_bottom_link1_url">Bottom Link 1 URL</label>
+              <input type="text" id="id_bottom_link1_url" name="bottom_link1_url" class="form-control" value="{{ footer.bottom_link1_url }}">
+            </div>
+          </div>
+          <div class="link-pair-row" style="margin-bottom:0;">
+            <div class="form-group">
+              <label class="form-label" for="id_bottom_link2_label">Bottom Link 2 Text</label>
+              <input type="text" id="id_bottom_link2_label" name="bottom_link2_label" class="form-control" value="{{ footer.bottom_link2_label }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="id_bottom_link2_url">Bottom Link 2 URL</label>
+              <input type="text" id="id_bottom_link2_url" name="bottom_link2_url" class="form-control" value="{{ footer.bottom_link2_url }}">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Sticky Save Bar -->
+  <div class="footer-save-bar">
+    <span style="font-size:0.86rem;color:var(--text-muted);">
+      <i class="fa fa-circle-info" style="color:var(--purple);margin-right:6px;"></i>
+      Changes apply immediately across the entire customer storefront.
+    </span>
+    <button type="submit" class="btn btn-primary" style="padding:12px 26px;">
+      <i class="fa fa-save"></i> Save Footer Changes
+    </button>
+  </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const bindings = [
+    ['id_brand_name', 'pvBrandName'],
+    ['id_brand_tagline', 'pvBrandTagline'],
+    ['id_brand_description', 'pvBrandDesc'],
+    ['id_col1_title', 'pvCol1Title'],
+    ['id_col2_title', 'pvCol2Title'],
+    ['id_contact_title', 'pvContactTitle'],
+    ['id_address_line_1', 'pvAddress1'],
+    ['id_address_line_2', 'pvAddress2'],
+    ['id_phone_number', 'pvPhone'],
+    ['id_contact_email', 'pvEmail'],
+    ['id_opening_hours', 'pvHours'],
+    ['id_extra_note', 'pvExtra'],
+    ['id_social_title', 'pvSocialTitle'],
+    ['id_copyright_text', 'pvCopyright'],
+    ['id_bottom_tagline', 'pvBottomTagline'],
+    ['id_bottom_link1_label', 'pvBottomLink1'],
+    ['id_bottom_link2_label', 'pvBottomLink2'],
+  ];
+
+  bindings.forEach(([inputId, previewId]) => {
+    const inp = document.getElementById(inputId);
+    const pv = document.getElementById(previewId);
+    if (inp && pv) {
+      inp.addEventListener('input', () => {
+        pv.textContent = inp.value;
+      });
+    }
+  });
+
+  const socialBindings = [
+    ['id_instagram_label', 'pvInsta'],
+    ['id_whatsapp_label', 'pvWhatsapp'],
+    ['id_mail_label', 'pvMail'],
+    ['id_facebook_label', 'pvFacebook'],
+    ['id_threads_label', 'pvThreads'],
+  ];
+
+  socialBindings.forEach(([inputId, previewId]) => {
+    const inp = document.getElementById(inputId);
+    const wrap = document.getElementById(previewId);
+    const span = wrap ? wrap.querySelector('span') : null;
+    if (inp && wrap && span) {
+      const sync = () => {
+        span.textContent = inp.value;
+        wrap.style.display = inp.value.trim() ? 'block' : 'none';
+      };
+      inp.addEventListener('input', sync);
+      sync();
+    }
+  });
+
+  function bindColumnPreview(selector, containerId) {
+    const inputs = document.querySelectorAll(selector);
+    const container = document.getElementById(containerId);
+    if (!inputs.length || !container) return;
+
+    function refresh() {
+      container.innerHTML = '';
+      inputs.forEach(inp => {
+        const txt = inp.value.trim();
+        if (txt) {
+          const div = document.createElement('div');
+          div.className = 'footer-preview-item';
+          div.textContent = txt;
+          container.appendChild(div);
+        }
+      });
+    }
+    inputs.forEach(inp => inp.addEventListener('input', refresh));
+  }
+
+  bindColumnPreview('.js-col1-label', 'pvCol1Links');
+  bindColumnPreview('.js-col2-label', 'pvCol2Links');
+});
+</script>
+{% endblock %}

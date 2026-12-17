@@ -7,9 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Kavs Gift Studio - Custom & Personalized Gifts{% endblock %}</title>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="{% static 'customer/css/styles.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'customer/css/styles.css' %}?v=8">
     <!-- FontAwesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <!-- Google Fonts: Playfair Display & Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -114,7 +114,7 @@
             <a href="{% url 'customer:shop' %}?bestseller=true" class="kavs-nav-link {% if request.GET.bestseller == 'true' %}active{% endif %}">{% trans "BESTSELLERS" %}</a>
             <span class="kavs-nav-divider" aria-hidden="true"></span>
 
-            <a href="{% url 'customer:shop' %}?customizable=yes" class="kavs-nav-link kavs-nav-highlight {% if request.GET.customizable == 'yes' %}active{% endif %}">
+            <a href="{% url 'customer:build_your_own_box' %}" class="kavs-nav-link kavs-nav-highlight {% if request.resolver_match.url_name == 'build_your_own_box' %}active{% endif %}">
                 <i class="fa-solid fa-box-open"></i> {% trans "BUILD YOUR OWN BOX" %}
             </a>
             <span class="kavs-nav-divider" aria-hidden="true"></span>
@@ -134,10 +134,177 @@
         {% endblock %}
     </main>
 
+    <!-- Luxury Boutique Storefront Footer (Editable from Manager Dashboard) -->
+    <footer class="kavs-footer">
+        <div class="kavs-footer-inner">
+            <div class="kavs-footer-grid">
+                <!-- Brand & Studio About -->
+                <div class="kavs-footer-brand-col">
+                    <div class="kavs-footer-brand">{{ footer.brand_name|default:"KAVS GIFT STUDIO" }}</div>
+                    {% if footer.brand_tagline %}
+                    <div class="kavs-footer-tagline">{{ footer.brand_tagline }}</div>
+                    {% endif %}
+                    {% if footer.brand_description %}
+                    <p class="kavs-footer-desc">{{ footer.brand_description }}</p>
+                    {% endif %}
 
+                    {% if footer and footer.social_links %}
+                    <div class="kavs-footer-social-pills" aria-label="{% trans 'Social Media Links' %}">
+                        {% for s in footer.social_links %}
+                        <a href="{{ s.url }}"
+                           class="kavs-footer-social-pill"
+                           {% if s.key != 'mail' %}target="_blank" rel="noopener noreferrer"{% endif %}
+                           title="{{ s.name }}: {{ s.label }}"
+                           aria-label="{{ s.name }}">
+                            {% if s.key == 'instagram' %}
+                                <i class="fa-brands fa-instagram"></i>
+                            {% elif s.key == 'whatsapp' %}
+                                <i class="fa-brands fa-whatsapp"></i>
+                            {% elif s.key == 'mail' %}
+                                <i class="fa-regular fa-envelope"></i>
+                            {% elif s.key == 'facebook' %}
+                                <i class="fa-brands fa-facebook-f"></i>
+                            {% elif s.key == 'threads' %}
+                                <i class="fa-brands fa-threads"></i>
+                            {% endif %}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Column 1: Collections / Quick Links -->
+                <div>
+                    <h4 class="kavs-footer-heading">{{ footer.col1_title|default:"Shop & Collections" }}</h4>
+                    <ul class="kavs-footer-list">
+                        {% if footer and footer.col1_links %}
+                            {% for item in footer.col1_links %}
+                            <li><a href="{{ item.url }}">{{ item.label }}</a></li>
+                            {% endfor %}
+                        {% else %}
+                            <li><a href="{% url 'customer:shop' %}">{% trans "Shop All Gifts" %}</a></li>
+                            <li><a href="{% url 'customer:categories' %}">{% trans "Categories" %}</a></li>
+                            <li><a href="{% url 'customer:ai_gift_finder' %}">{% trans "Gift Finder" %}</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- Column 2: Customer Care -->
+                <div>
+                    <h4 class="kavs-footer-heading">{{ footer.col2_title|default:"Customer Care" }}</h4>
+                    <ul class="kavs-footer-list">
+                        {% if footer and footer.col2_links %}
+                            {% for item in footer.col2_links %}
+                            <li><a href="{{ item.url }}">{{ item.label }}</a></li>
+                            {% endfor %}
+                        {% else %}
+                            <li><a href="{% url 'customer:profile' %}">{% trans "My Account" %}</a></li>
+                            <li><a href="{% url 'customer:my_orders' %}">{% trans "My Orders" %}</a></li>
+                            <li><a href="{% url 'customer:faq' %}">{% trans "FAQs" %}</a></li>
+                            <li><a href="{% url 'customer:contact' %}">{% trans "Contact Us" %}</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- Column 3: Studio Contact Details -->
+                <div>
+                    <h4 class="kavs-footer-heading">{{ footer.contact_title|default:"Visit & Contact Us" }}</h4>
+                    <ul class="kavs-footer-contact-list">
+                        {% if footer.address_line_1 or footer.address_line_2 %}
+                        <li class="kavs-footer-contact-item">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <span>
+                                {% if footer.address_line_1 %}{{ footer.address_line_1 }}{% endif %}
+                                {% if footer.address_line_1 and footer.address_line_2 %}<br>{% endif %}
+                                {% if footer.address_line_2 %}{{ footer.address_line_2 }}{% endif %}
+                            </span>
+                        </li>
+                        {% endif %}
+                        {% if footer.phone_number %}
+                        <li class="kavs-footer-contact-item">
+                            <i class="fa-solid fa-phone"></i>
+                            <a href="tel:{{ footer.phone_number|cut:' ' }}">{{ footer.phone_number }}</a>
+                        </li>
+                        {% endif %}
+                        {% if footer.contact_email %}
+                        <li class="kavs-footer-contact-item">
+                            <i class="fa-regular fa-envelope"></i>
+                            <a href="mailto:{{ footer.contact_email }}">{{ footer.contact_email }}</a>
+                        </li>
+                        {% endif %}
+                        {% if footer.opening_hours %}
+                        <li class="kavs-footer-contact-item">
+                            <i class="fa-regular fa-clock"></i>
+                            <span>{{ footer.opening_hours }}</span>
+                        </li>
+                        {% endif %}
+                        {% if footer.extra_note %}
+                        <li class="kavs-footer-contact-item">
+                            <i class="fa-solid fa-gift"></i>
+                            <span>{{ footer.extra_note }}</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- Column 4: Social Handles & Channels -->
+                <div>
+                    <h4 class="kavs-footer-heading">{{ footer.social_title|default:"Connect With Us" }}</h4>
+                    <ul class="kavs-footer-social-list">
+                        {% if footer and footer.social_links %}
+                            {% for s in footer.social_links %}
+                            <li>
+                                <a href="{{ s.url }}"
+                                   class="kavs-footer-social-link"
+                                   {% if s.key != 'mail' %}target="_blank" rel="noopener noreferrer"{% endif %}>
+                                    <span class="kavs-footer-social-icon">
+                                        {% if s.key == 'instagram' %}
+                                            <i class="fa-brands fa-instagram"></i>
+                                        {% elif s.key == 'whatsapp' %}
+                                            <i class="fa-brands fa-whatsapp"></i>
+                                        {% elif s.key == 'mail' %}
+                                            <i class="fa-regular fa-envelope"></i>
+                                        {% elif s.key == 'facebook' %}
+                                            <i class="fa-brands fa-facebook-f"></i>
+                                        {% elif s.key == 'threads' %}
+                                            <i class="fa-brands fa-threads"></i>
+                                        {% endif %}
+                                    </span>
+                                    <span class="kavs-footer-social-meta">
+                                        <span class="kavs-footer-social-name">{{ s.name }}</span>
+                                        <span>{{ s.label }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Legal & Copyright Bar -->
+            <div class="kavs-footer-bottom">
+                <div class="kavs-footer-bottom-left">
+                    <span>{{ footer.copyright_text|default:"© 2026 Kavs Gift Studio. All rights reserved." }}</span>
+                    {% if footer.bottom_tagline %}
+                    <span class="kavs-footer-bottom-sep">|</span>
+                    <span>{{ footer.bottom_tagline }}</span>
+                    {% endif %}
+                </div>
+                <div class="kavs-footer-bottom-links">
+                    {% if footer.bottom_link1_label %}
+                    <a href="{{ footer.bottom_link1_url|default:'/faq/' }}">{{ footer.bottom_link1_label }}</a>
+                    {% endif %}
+                    {% if footer.bottom_link2_label %}
+                    <a href="{{ footer.bottom_link2_url|default:'/contact/' }}">{{ footer.bottom_link2_label }}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </footer>
 
     <!-- WhatsApp Floating Button -->
-    <a href="https://wa.me/919876543210?text=Hi%20Kavs%20Gift%20Studio,%20I'd%20like%20to%20inquire%20about%20a%20customized%20gift!" class="whatsapp-float" target="_blank" title="Chat on WhatsApp">
+    <a href="{{ footer.whatsapp_url|default:'https://wa.me/919876543210?text=Hi%20Kavs%20Gift%20Studio,%20I%27d%20like%20to%20inquire%20about%20a%20customized%20gift!' }}" class="whatsapp-float" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
         <i class="fab fa-whatsapp"></i>
     </a>
 
@@ -164,7 +331,7 @@
                 <a href="{% url 'customer:shop' %}?q=hamper" class="amz-sidebar-item"><i class="fa fa-basket-shopping"></i>{% trans "Hampers" %}</a>
                 <a href="{% url 'customer:shop' %}?category=bouquets" class="amz-sidebar-item"><i class="fa fa-spa"></i>{% trans "Bouquets" %}</a>
                 <a href="{% url 'customer:shop' %}?bestseller=true" class="amz-sidebar-item"><i class="fa fa-award"></i>{% trans "Bestsellers" %}</a>
-                <a href="{% url 'customer:shop' %}?customizable=yes" class="amz-sidebar-item"><i class="fa fa-box-open"></i>{% trans "Build Your Own Box" %}</a>
+                <a href="{% url 'customer:build_your_own_box' %}" class="amz-sidebar-item"><i class="fa fa-box-open"></i>{% trans "Build Your Own Box" %}</a>
                 <a href="{% url 'customer:ai_gift_finder' %}" class="amz-sidebar-item"><i class="fa fa-wand-magic-sparkles"></i>{% trans "Gift Finder" %}</a>
             </div>
 
@@ -261,6 +428,60 @@
                     }
                 });
             }
+
+            // Shared Horizontal Scroller Chevron Controls (< >)
+            window.initHorizontalScrollers = function() {
+                const wraps = document.querySelectorAll('.kavs-scroll-wrap');
+                wraps.forEach(wrap => {
+                    if (wrap.dataset.scrollerBound === 'true') return;
+                    const track = wrap.querySelector('.kavs-scroll-track, .options-grid');
+                    const prevBtn = wrap.querySelector('.kavs-scroll-btn.prev');
+                    const nextBtn = wrap.querySelector('.kavs-scroll-btn.next');
+                    if (!track) return;
+
+                    wrap.dataset.scrollerBound = 'true';
+
+                    function updateState() {
+                        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+                        if (prevBtn) {
+                            prevBtn.classList.toggle('is-edge', track.scrollLeft <= 4);
+                        }
+                        if (nextBtn) {
+                            nextBtn.classList.toggle('is-edge', track.scrollLeft >= maxScroll - 4);
+                        }
+                    }
+
+                    if (prevBtn) {
+                        prevBtn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const step = Math.max(240, Math.round(track.clientWidth * 0.75));
+                            track.scrollBy({ left: -step, behavior: 'smooth' });
+                        });
+                    }
+                    if (nextBtn) {
+                        nextBtn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const step = Math.max(240, Math.round(track.clientWidth * 0.75));
+                            track.scrollBy({ left: step, behavior: 'smooth' });
+                        });
+                    }
+
+                    track.addEventListener('scroll', updateState, { passive: true });
+                    window.addEventListener('resize', updateState);
+                    wrap._refreshScrollState = updateState;
+                    updateState();
+                });
+            };
+
+            window.refreshScrollButtons = function() {
+                document.querySelectorAll('.kavs-scroll-wrap').forEach(wrap => {
+                    if (typeof wrap._refreshScrollState === 'function') {
+                        wrap._refreshScrollState();
+                    }
+                });
+            };
+
+            window.initHorizontalScrollers();
         });
     </script>
 </body>

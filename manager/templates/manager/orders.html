@@ -60,9 +60,20 @@
                 {% for item in order.items.all %}
                   <div style="margin-bottom:16px; padding-bottom:16px; border-bottom:1px dashed #eaeaea;">
                     <div style="font-weight:600; font-size:0.95rem; color:#2c3e50;">
-                      {% if item.subproduct %}{{ item.subproduct.name }}{% else %}{{ item.product.name }}{% endif %}
+                      {{ item.display_name }}
+                      {% if item.is_custom_box %}
+                        <span style="background:#EEF2FF;color:#4F46E5;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:700;margin-left:6px;">Custom Box</span>
+                      {% endif %}
                       <span style="float:right; background:#f0f4f8; color:#4a5568; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:700;">Qty: {{ item.quantity }}</span>
                     </div>
+                    {% if item.is_custom_box and item.box_items.all %}
+                      <div style="font-size:0.8rem; background:#f8fafc; padding:8px 10px; border-radius:6px; margin-top:8px; color:#334155; border:1px solid #e2e8f0;">
+                        <strong>Box Contents:</strong>
+                        {% for bi in item.box_items.all %}
+                          <div>• {{ bi.quantity }} × {{ bi.product_name }} (₹{{ bi.unit_price }})</div>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
                     {% if item.variant %}
                       <div style="font-size:0.8rem; color:#718096; margin-top:6px;"><strong>Variant:</strong> {{ item.variant }}</div>
                     {% endif %}
@@ -92,7 +103,15 @@
             </dialog>
           </td>
           <td><strong>₹{{ order.total_price|floatformat:0 }}</strong></td>
-          <td><span class="badge badge-info">{{ order.payment_method }}</span></td>
+          <td>
+            <span class="badge badge-info">{{ order.payment_method }}</span>
+            <div style="font-size:0.72rem; margin-top:4px; color:{% if order.payment_status == 'Completed' %}#16a34a{% else %}#d97706{% endif %}; font-weight:600;">
+              {{ order.payment_status }}
+            </div>
+            {% if order.razorpay_payment_id %}
+              <div style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;">{{ order.razorpay_payment_id }}</div>
+            {% endif %}
+          </td>
           <td>
             {% if order.status == 'Delivered' %}
               <span class="badge badge-success">{{ order.status }}</span>

@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from customer.models import Category, Item, Order, OrderItem, Product, SubProduct
+from customer.models import Category, FooterSettings, Item, Order, OrderItem, Product, SubProduct
 
 
 class BulkDeleteTests(TestCase):
@@ -687,3 +687,307 @@ class OrdersAndBusinessPaginationTests(TestCase):
         self.assertEqual(custom_b.context['total_count'], 4)
         self.assertContains(custom_b, 'Bob Buyer')
         self.assertNotContains(custom_b, 'Alice Buyer')
+
+
+class ManagerFooterEditTests(TestCase):
+    """Tests for manager storefront footer editor and reset views."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='footer_staff', password='secret', is_staff=True
+        )
+        self.customer = User.objects.create_user(
+            username='footer_cust', password='secret', is_staff=False
+        )
+
+    def test_footer_edit_requires_staff(self):
+        for url in [reverse('manager:footer_edit'), reverse('manager:footer_reset')]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn('/manager/login/', resp.url)
+
+        self.client.force_login(self.customer)
+        resp = self.client.get(reverse('manager:footer_edit'))
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('/manager/login/', resp.url)
+
+    def test_manager_can_edit_all_footer_fields_and_see_on_storefront(self):
+        self.client.force_login(self.staff)
+        get_resp = self.client.get(reverse('manager:footer_edit'))
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertContains(get_resp, 'name="brand_name"')
+        self.assertContains(get_resp, 'name="instagram_label"')
+        self.assertContains(get_resp, 'name="whatsapp_label"')
+        self.assertContains(get_resp, 'name="mail_label"')
+        self.assertContains(get_resp, 'name="facebook_label"')
+        self.assertContains(get_resp, 'name="threads_label"')
+        self.assertContains(get_resp, 'name="address_line_1"')
+        self.assertContains(get_resp, 'name="copyright_text"')
+
+        payload = {
+            'brand_name': 'KAVS LUXURY STUDIO',
+            'brand_tagline': 'Bespoke Gifting Redefined',
+            'brand_description': 'Handcrafted luxury gifts delivered across India.',
+            'col1_title': 'Explore',
+            'col1_link1_label': 'All Gifts',
+            'col1_link1_url': '/shop/',
+            'col2_title': 'Help',
+            'col2_link1_label': 'Track Order',
+            'col2_link1_url': '/my-orders/',
+            'contact_title': 'Studio Address',
+            'address_line_1': '42 Heritage Lane',
+            'address_line_2': 'Chennai 600001',
+            'phone_number': '+91 99999 88888',
+            'contact_email': 'hello@kavsluxury.com',
+            'opening_hours': 'Daily: 9 AM - 8 PM',
+            'extra_note': 'Same-day local delivery',
+            'social_title': 'Follow Us',
+            'instagram_label': '@kavsluxury_ig',
+            'instagram_url': 'https://instagram.com/kavsluxury',
+            'whatsapp_label': '+91 99999 88888',
+            'whatsapp_url': 'https://wa.me/919999988888',
+            'mail_label': 'hello@kavsluxury.com',
+            'mail_url': 'mailto:hello@kavsluxury.com',
+            'facebook_label': 'Kavs Luxury FB',
+            'facebook_url': 'https://facebook.com/kavsluxury',
+            'threads_label': '@kavsluxury_threads',
+            'threads_url': 'https://threads.net/@kavsluxury',
+            'copyright_text': '© 2026 KAVS LUXURY STUDIO',
+            'bottom_tagline': 'Crafted in Chennai',
+            'bottom_link1_label': 'FAQ',
+            'bottom_link1_url': '/faq/',
+            'bottom_link2_label': 'Contact',
+            'bottom_link2_url': '/contact/',
+        }
+        post_resp = self.client.post(reverse('manager:footer_edit'), payload)
+        self.assertRedirects(post_resp, reverse('manager:footer_edit'))
+
+        footer = FooterSettings.get_solo()
+        self.assertEqual(footer.brand_name, 'KAVS LUXURY STUDIO')
+        self.assertEqual(footer.threads_label, '@kavsluxury_threads')
+
+        home_resp = self.client.get(reverse('customer:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'KAVS LUXURY STUDIO')
+        self.assertContains(home_resp, '@kavsluxury_ig')
+        self.assertContains(home_resp, '@kavsluxury_threads')
+        self.assertContains(home_resp, 'Kavs Luxury FB')
+        self.assertContains(home_resp, 'hello@kavsluxury.com')
+        self.assertContains(home_resp, '42 Heritage Lane')
+        self.assertContains(home_resp, '© 2026 KAVS LUXURY STUDIO')
+
+    def test_manager_can_reset_footer_defaults(self):
+        self.client.force_login(self.staff)
+        footer = FooterSettings.get_solo()
+        footer.brand_name = 'TEMP NAME'
+        footer.save()
+
+        resp = self.client.post(reverse('manager:footer_reset'))
+        self.assertRedirects(resp, reverse('manager:footer_edit'))
+        restored = FooterSettings.get_solo()
+        self.assertEqual(restored.brand_name, 'KAVS GIFT STUDIO')
+
+
+class ManagerBoxManagementTests(TestCase):
+    """Tests for manager category/product management syncing to Build Your Own Box."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='box_mgr', password='secret', is_staff=True
+        )
+        self.cat_hampers = Category.objects.create(name='Hampers', slug='hampers')
+        self.cat_bouquets = Category.objects.create(name='Bouquets', slug='bouquets')
+        self.prod = Product.objects.create(
+            category=self.cat_hampers,
+            name='Scrunchie Pack',
+            slug='scrunchie-pack',
+            description='Satin scrunchies',
+            price=Decimal('90.00'),
+            stock=15,
+            is_available=True,
+        )
+
+    def test_manager_add_and_edit_product_appears_in_build_your_own_box(self):
+        self.client.force_login(self.staff)
+        add_resp = self.client.post(
+            reverse('manager:product_add'),
+            {
+                'name': 'Sunflowers Bunch',
+                'category': self.cat_bouquets.id,
+                'description': 'Bright fresh sunflowers',
+                'price': '180.00',
+                'discount_price': '160.00',
+                'stock': '9',
+                'is_available': 'on',
+            },
+        )
+        self.assertRedirects(add_resp, reverse('manager:products'))
+        new_prod = Product.objects.get(name='Sunflowers Bunch')
+        self.assertEqual(new_prod.final_price, Decimal('160.00'))
+        self.assertEqual(new_prod.stock, 9)
+        self.assertTrue(new_prod.is_available)
+
+        # Immediately available under Bouquets in Build Your Own Box
+        byob_resp = self.client.get(
+            reverse('customer:api_box_category_products'), {'category': 'bouquets'}
+        )
+        names = [p['name'] for p in byob_resp.json()['products']]
+        self.assertIn('Sunflowers Bunch', names)
+
+        # Toggle availability hides it from Build Your Own Box
+        toggle_resp = self.client.post(
+            reverse('manager:product_toggle_availability', args=[new_prod.id])
+        )
+        self.assertEqual(toggle_resp.status_code, 302)
+        new_prod.refresh_from_db()
+        self.assertFalse(new_prod.is_available)
+
+        byob_after = self.client.get(
+            reverse('customer:api_box_category_products'), {'category': 'bouquets'}
+        )
+        self.assertEqual(byob_after.json()['products'], [])
+
+    def test_manager_can_assign_existing_products_to_categories(self):
+        self.client.force_login(self.staff)
+        # Assign via categories page endpoint
+        assign_resp = self.client.post(
+            reverse('manager:category_assign_products', args=[self.cat_bouquets.id]),
+            {'product_ids': [self.prod.id]},
+        )
+        self.assertRedirects(assign_resp, reverse('manager:categories'))
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.category, self.cat_bouquets)
+
+        # Bulk assign back to Hampers via products page endpoint
+        bulk_resp = self.client.post(
+            reverse('manager:products_bulk_assign_category'),
+            {'ids': [self.prod.id], 'target_category': self.cat_hampers.id},
+        )
+        self.assertRedirects(bulk_resp, reverse('manager:products'))
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.category, self.cat_hampers)
+
+    def test_manager_can_update_product_item_limit_and_allowed_items(self):
+        self.client.force_login(self.staff)
+        item_a = Item.objects.create(name='Gift Tag', slug='gift-tag', cost_price=Decimal('15.00'), stock=20)
+        item_b = Item.objects.create(name='Mini Candle', slug='mini-candle', cost_price=Decimal('85.00'), stock=12)
+
+        limit_resp = self.client.post(
+            reverse('manager:product_update_item_limit', kwargs={'pk': self.prod.id}),
+            {'item_limit': '4'},
+        )
+        self.assertRedirects(limit_resp, reverse('manager:products'))
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.item_limit, 4)
+
+        edit_resp = self.client.post(
+            reverse('manager:product_edit', kwargs={'pk': self.prod.id}),
+            {
+                'category': self.cat_hampers.id,
+                'name': self.prod.name,
+                'description': self.prod.description,
+                'price': str(self.prod.price),
+                'discount_price': '',
+                'stock': str(self.prod.stock),
+                'item_limit': '5',
+                'allowed_items_submitted': '1',
+                'allowed_items': [str(item_a.id), str(item_b.id)],
+                'is_available': 'on',
+            },
+        )
+        self.assertRedirects(edit_resp, reverse('manager:products'))
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.item_limit, 5)
+        self.assertEqual(set(self.prod.allowed_items.values_list('id', flat=True)), {item_a.id, item_b.id})
+
+        cust_api = self.client.get(
+            reverse('customer:api_box_category_products'),
+            {'category': self.cat_hampers.slug},
+        )
+        self.assertEqual(cust_api.status_code, 200)
+        prod_data = next(p for p in cust_api.json()['products'] if p['id'] == self.prod.id)
+        self.assertEqual(prod_data['item_limit'], 5)
+        self.assertEqual(set(prod_data['allowed_item_ids']), {item_a.id, item_b.id})
+
+    def test_added_subproduct_displays_in_items_page_but_added_item_not_in_subproducts_page(self):
+        self.client.force_login(self.staff)
+
+        # 1. Add a SubProduct via manager subproduct endpoint
+        sp_resp = self.client.post(
+            reverse('manager:add_sub_product'),
+            {
+                'product': self.prod.id,
+                'name': 'Velvet Scrunchie Trio',
+                'price': '75.00',
+                'discount_price': '60.00',
+                'stock': '14',
+                'description': 'Soft velvet scrunchie set',
+                'extra_features': '3 colors',
+            },
+        )
+        self.assertEqual(sp_resp.status_code, 302)
+        added_sp = SubProduct.objects.get(name='Velvet Scrunchie Trio')
+
+        # 2. Add a standalone Item via manager item endpoint
+        item_resp = self.client.post(
+            reverse('manager:item_add'),
+            {
+                'name': 'Standalone Tissue Wrap',
+                'category': self.cat_hampers.id,
+                'description': 'Crisp tissue paper',
+                'cost_price': '12.00',
+                'stock': '40',
+            },
+        )
+        self.assertRedirects(item_resp, reverse('manager:items'))
+        added_item = Item.objects.get(name='Standalone Tissue Wrap')
+
+        # Items page shows BOTH the added SubProduct and the standalone Item
+        items_page = self.client.get(reverse('manager:items'))
+        self.assertEqual(items_page.status_code, 200)
+        self.assertContains(items_page, 'Velvet Scrunchie Trio')
+        self.assertContains(items_page, 'Sub Product')
+        self.assertContains(items_page, 'Standalone Tissue Wrap')
+
+        # Items autocomplete search also finds the SubProduct
+        items_search = self.client.get(reverse('manager:api_items_search'), {'q': 'Velvet'})
+        self.assertEqual(items_search.status_code, 200)
+        self.assertTrue(
+            any(r['name'] == 'Velvet Scrunchie Trio' and r['entry_type'] == 'subproduct' for r in items_search.json()['results'])
+        )
+
+        # Sub Products page displays the SubProduct, and does NOT display the standalone Item
+        sp_page = self.client.get(reverse('manager:sub_products'))
+        self.assertEqual(sp_page.status_code, 200)
+        self.assertEqual(
+            [sp.name for sp in sp_page.context['sub_products'].object_list],
+            ['Velvet Scrunchie Trio'],
+        )
+        sp_listing_html = sp_page.content.decode('utf-8').split('<!-- Drawer for Add Sub Product -->')[0]
+        self.assertIn('Velvet Scrunchie Trio', sp_listing_html)
+        self.assertNotIn('Standalone Tissue Wrap', sp_listing_html)
+        self.assertFalse(SubProduct.objects.filter(name='Standalone Tissue Wrap').exists())
+
+        # Sub Products search also does NOT return standalone Item
+        sp_search = self.client.get(reverse('manager:api_sub_products_search'), {'q': 'Standalone Tissue'})
+        self.assertEqual(sp_search.status_code, 200)
+        self.assertEqual(sp_search.json()['results'], [])
+
+        # Editing the SubProduct from Items page redirects back to Items page cleanly
+        edit_sp_resp = self.client.post(
+            reverse('manager:sub_product_edit', kwargs={'pk': added_sp.id}),
+            {
+                'product': self.prod.id,
+                'name': 'Velvet Scrunchie Deluxe',
+                'price': '80.00',
+                'discount_price': '',
+                'stock': '18',
+                'description': 'Updated',
+                'extra_features': '',
+                'next': reverse('manager:items'),
+            },
+        )
+        self.assertRedirects(edit_sp_resp, reverse('manager:items'))
+        added_sp.refresh_from_db()
+        self.assertEqual(added_sp.name, 'Velvet Scrunchie Deluxe')
+        self.assertEqual(added_item.name, 'Standalone Tissue Wrap')

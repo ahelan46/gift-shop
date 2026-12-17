@@ -140,18 +140,23 @@
         {% for item in items %}
         <tr>
           <td>
-            <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ item.id }}" aria-label="Select {{ item.name }}">
+            <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ item.bulk_id }}" aria-label="Select {{ item.name }}">
           </td>
-          <td>{{ item.id }}</td>
+          <td>{% if item.entry_type == 'subproduct' %}SP-{{ item.id }}{% else %}{{ item.id }}{% endif %}</td>
           <td>
-            {% if item.image %}
-            <img src="{{ item.image.url }}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">
+            {% if item.image_url %}
+            <img src="{{ item.image_url }}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">
             {% else %}
-            <div style="width:48px;height:48px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">📦</div>
+            <div style="width:48px;height:48px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">{% if item.entry_type == 'subproduct' %}🧩{% else %}📦{% endif %}</div>
             {% endif %}
           </td>
-          <td><strong>{{ item.name }}</strong></td>
-          <td><span class="badge badge-purple">{% if item.category %}{{ item.category.name }}{% else %}Uncategorized{% endif %}</span></td>
+          <td>
+            <strong>{{ item.name }}</strong>
+            {% if item.entry_type == 'subproduct' %}
+            <div style="margin-top:4px;"><span class="badge badge-info" style="font-size:0.7rem;">Sub Product{% if item.parent_product_name %} • {{ item.parent_product_name }}{% endif %}</span></div>
+            {% endif %}
+          </td>
+          <td><span class="badge badge-purple">{{ item.category_name }}</span></td>
           <td>₹{{ item.cost_price }}</td>
           <td>
             <span class="badge {% if item.stock <= 5 %}badge-danger{% elif item.stock <= 15 %}badge-warning{% else %}badge-success{% endif %}">
@@ -161,19 +166,38 @@
           <td>{% if item.stock > 0 %}<span class="badge badge-success">In Stock</span>{% else %}<span class="badge badge-danger">Out of Stock</span>{% endif %}</td>
           <td style="text-align: right;">
             <div style="display:inline-flex;gap:6px;">
+              {% if item.entry_type == 'subproduct' %}
               <button type="button"
-                      class="btn btn-sm btn-outline btn-outline-purple js-edit-item"
-                      data-edit-url="{% url 'manager:item_edit' item.id %}"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-sp-item"
+                      data-edit-url="{{ item.edit_url }}"
+                      data-product-id="{{ item.parent_product_id }}"
                       data-name="{{ item.name }}"
-                      data-category-id="{{ item.category_id|default:'' }}"
-                      data-description="{{ item.description|default:'' }}"
-                      data-cost-price="{{ item.cost_price }}"
+                      data-description="{{ item.description }}"
+                      data-features="{{ item.extra_features }}"
+                      data-price="{{ item.price }}"
+                      data-discount="{{ item.discount_price }}"
                       data-stock="{{ item.stock }}"
-                      data-image="{% if item.image %}{{ item.image.url }}{% endif %}">
+                      data-image="{{ item.image_url }}">
                 ✏ Edit
               </button>
-              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Remove {{ item.name }}?');" style="margin:0;">
+              {% else %}
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-item"
+                      data-edit-url="{{ item.edit_url }}"
+                      data-name="{{ item.name }}"
+                      data-category-id="{{ item.category_id }}"
+                      data-description="{{ item.description }}"
+                      data-cost-price="{{ item.cost_price }}"
+                      data-stock="{{ item.stock }}"
+                      data-image="{{ item.image_url }}">
+                ✏ Edit
+              </button>
+              {% endif %}
+              <form action="{{ item.delete_url }}" method="POST" onsubmit="return confirm('Remove {{ item.name }}?');" style="margin:0;">
                 {% csrf_token %}
+                {% if item.entry_type == 'subproduct' %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% endif %}
                 <button type="submit" class="btn btn-sm btn-outline btn-outline-danger">🗑 Remove</button>
               </form>
             </div>
@@ -209,36 +233,59 @@
       {% for item in items %}
       <div class="item-card bulk-card">
         <label class="bulk-card-check" title="Select {{ item.name }}">
-          <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ item.id }}" aria-label="Select {{ item.name }}">
+          <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" data-id="{{ item.bulk_id }}" aria-label="Select {{ item.name }}">
         </label>
-        {% if item.image %}
-        <img src="{{ item.image.url }}" class="item-card-img" alt="{{ item.name }}">
+        {% if item.image_url %}
+        <img src="{{ item.image_url }}" class="item-card-img" alt="{{ item.name }}">
         {% else %}
-        <div class="item-card-img" style="display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:3rem;">📦</div>
+        <div class="item-card-img" style="display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:3rem;">{% if item.entry_type == 'subproduct' %}🧩{% else %}📦{% endif %}</div>
         {% endif %}
         <div style="padding: 16px;">
-          <h4 style="margin-bottom: 8px; color: var(--text-primary);">{{ item.name }}</h4>
+          <h4 style="margin-bottom: 6px; color: var(--text-primary);">{{ item.name }}</h4>
+          {% if item.entry_type == 'subproduct' %}
+          <div style="margin-bottom: 8px;"><span class="badge badge-info" style="font-size:0.7rem;">Sub Product{% if item.parent_product_name %} • {{ item.parent_product_name }}{% endif %}</span></div>
+          {% endif %}
           <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
-            <span class="badge badge-purple">{% if item.category %}{{ item.category.name }}{% else %}Uncategorized{% endif %}</span>
+            <span class="badge badge-purple">{{ item.category_name }}</span>
             <span style="font-weight:bold;color:var(--gold-dark);">₹{{ item.cost_price }}</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="badge {% if item.stock <= 5 %}badge-danger{% elif item.stock <= 15 %}badge-warning{% else %}badge-success{% endif %}">Stock: {{ item.stock }}</span>
             <div style="display:flex;gap:6px;">
+              {% if item.entry_type == 'subproduct' %}
+              <button type="button"
+                      class="btn btn-sm btn-outline btn-outline-purple js-edit-sp-item"
+                      style="padding: 4px 8px;"
+                      data-edit-url="{{ item.edit_url }}"
+                      data-product-id="{{ item.parent_product_id }}"
+                      data-name="{{ item.name }}"
+                      data-description="{{ item.description }}"
+                      data-features="{{ item.extra_features }}"
+                      data-price="{{ item.price }}"
+                      data-discount="{{ item.discount_price }}"
+                      data-stock="{{ item.stock }}"
+                      data-image="{{ item.image_url }}">
+                ✏ Edit
+              </button>
+              {% else %}
               <button type="button"
                       class="btn btn-sm btn-outline btn-outline-purple js-edit-item"
                       style="padding: 4px 8px;"
-                      data-edit-url="{% url 'manager:item_edit' item.id %}"
+                      data-edit-url="{{ item.edit_url }}"
                       data-name="{{ item.name }}"
-                      data-category-id="{{ item.category_id|default:'' }}"
-                      data-description="{{ item.description|default:'' }}"
+                      data-category-id="{{ item.category_id }}"
+                      data-description="{{ item.description }}"
                       data-cost-price="{{ item.cost_price }}"
                       data-stock="{{ item.stock }}"
-                      data-image="{% if item.image %}{{ item.image.url }}{% endif %}">
+                      data-image="{{ item.image_url }}">
                 ✏ Edit
               </button>
-              <form action="{% url 'manager:item_delete' item.id %}" method="POST" onsubmit="return confirm('Remove {{ item.name }}?');" style="margin:0;">
+              {% endif %}
+              <form action="{{ item.delete_url }}" method="POST" onsubmit="return confirm('Remove {{ item.name }}?');" style="margin:0;">
                 {% csrf_token %}
+                {% if item.entry_type == 'subproduct' %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% endif %}
                 <button type="submit" class="btn btn-sm btn-outline btn-outline-danger" style="padding: 4px 8px;">🗑 Remove</button>
               </form>
             </div>
@@ -386,6 +433,72 @@
   </form>
 </div>
 
+<!-- Drawer for Edit Sub Product (when displayed inside Items page) -->
+<div class="drawer-overlay" id="editSpItemOverlay" onclick="closeEditSpItemDrawer()"></div>
+<div class="drawer-panel" id="editSpItemDrawer">
+  <div class="drawer-header">
+    <h3 style="margin: 0; font-size: 1.25rem;">Edit Sub Product</h3>
+    <button type="button" class="btn btn-sm btn-outline" onclick="closeEditSpItemDrawer()" style="border:none;font-size:1.5rem;padding:0;">&times;</button>
+  </div>
+
+  <form action="" method="POST" enctype="multipart/form-data" id="editSpItemForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="drawer-body">
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Parent Product *</label>
+        <select name="product" id="editSpItemProduct" class="form-control" required>
+          {% for p in all_products %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Sub Product Name *</label>
+        <input type="text" name="name" id="editSpItemName" class="form-control" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Description</label>
+        <textarea name="description" id="editSpItemDesc" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Extra Features</label>
+        <textarea name="extra_features" id="editSpItemFeatures" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div class="form-row" style="display:flex; gap:16px; margin-bottom: 16px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" name="price" id="editSpItemPrice" class="form-control" step="0.01" required>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Discount Price (₹)</label>
+          <input type="number" name="discount_price" id="editSpItemDiscount" class="form-control" step="0.01">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label">Stock Quantity *</label>
+        <input type="number" name="stock" id="editSpItemStock" class="form-control" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Replace Image (optional)</label>
+        <img id="editSpItemPreview" src="" alt="Preview" style="display:none;max-width:100%;max-height:130px;border-radius:8px;margin-bottom:10px;border:1px solid var(--border);object-fit:contain;">
+        <input type="file" name="image" id="editSpItemImage" accept="image/*" class="form-control">
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" onclick="closeEditSpItemDrawer()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</div>
+
 <script>
   // View Toggle Logic
   function switchView(view) {
@@ -442,18 +555,59 @@
       document.body.style.overflow = 'hidden';
     }
 
+    const editSpForm = document.getElementById('editSpItemForm');
+    const editSpPreview = document.getElementById('editSpItemPreview');
+    const editSpImgInput = document.getElementById('editSpItemImage');
+
+    function openEditSpItemDrawer(spData) {
+      editSpForm.action = spData.editUrl;
+      document.getElementById('editSpItemProduct').value = spData.productId || '';
+      document.getElementById('editSpItemName').value = spData.name || '';
+      document.getElementById('editSpItemDesc').value = spData.description || '';
+      document.getElementById('editSpItemFeatures').value = spData.features || '';
+      document.getElementById('editSpItemPrice').value = spData.price || '0.00';
+      document.getElementById('editSpItemDiscount').value = spData.discount || '';
+      document.getElementById('editSpItemStock').value = spData.stock ?? 0;
+      editSpImgInput.value = '';
+      if (spData.image) {
+        editSpPreview.src = spData.image;
+        editSpPreview.style.display = 'block';
+      } else {
+        editSpPreview.style.display = 'none';
+      }
+      document.getElementById('editSpItemOverlay').classList.add('active');
+      document.getElementById('editSpItemDrawer').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('.js-edit-item');
-      if (!btn) return;
-      openEditItemDrawer({
-        editUrl: btn.dataset.editUrl,
-        name: btn.dataset.name,
-        categoryId: btn.dataset.categoryId,
-        description: btn.dataset.description,
-        costPrice: btn.dataset.costPrice,
-        stock: btn.dataset.stock,
-        image: btn.dataset.image,
-      });
+      if (btn) {
+        openEditItemDrawer({
+          editUrl: btn.dataset.editUrl,
+          name: btn.dataset.name,
+          categoryId: btn.dataset.categoryId,
+          description: btn.dataset.description,
+          costPrice: btn.dataset.costPrice,
+          stock: btn.dataset.stock,
+          image: btn.dataset.image,
+        });
+        return;
+      }
+      const spBtn = e.target.closest('.js-edit-sp-item');
+      if (spBtn) {
+        openEditSpItemDrawer({
+          editUrl: spBtn.dataset.editUrl,
+          productId: spBtn.dataset.productId,
+          name: spBtn.dataset.name,
+          description: spBtn.dataset.description,
+          features: spBtn.dataset.features,
+          price: spBtn.dataset.price,
+          discount: spBtn.dataset.discount,
+          stock: spBtn.dataset.stock,
+          image: spBtn.dataset.image,
+        });
+      }
     });
 
     initAlphaFilter({
@@ -470,15 +624,29 @@
       emptyText: 'No results found',
       placeholderIcon: '📦',
       onSelect: (item) => {
-        openEditItemDrawer({
-          editUrl: item.edit_url,
-          name: item.name,
-          categoryId: item.category_id,
-          description: item.description,
-          costPrice: item.price,
-          stock: item.stock,
-          image: item.image_url,
-        });
+        if (item.entry_type === 'subproduct') {
+          openEditSpItemDrawer({
+            editUrl: item.edit_url,
+            productId: item.product_id,
+            name: item.name,
+            description: item.description,
+            features: item.extra_features,
+            price: item.price,
+            discount: item.discount_price,
+            stock: item.stock,
+            image: item.image_url,
+          });
+        } else {
+          openEditItemDrawer({
+            editUrl: item.edit_url,
+            name: item.name,
+            categoryId: item.category_id,
+            description: item.description,
+            costPrice: item.price,
+            stock: item.stock,
+            image: item.image_url,
+          });
+        }
       },
     });
 
@@ -494,7 +662,26 @@
         }
       });
     }
+
+    if (editSpImgInput) {
+      editSpImgInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            editSpPreview.src = e.target.result;
+            editSpPreview.style.display = 'block';
+          };
+          reader.readAsDataURL(this.files[0]);
+        }
+      });
+    }
   });
+
+  function closeEditSpItemDrawer() {
+    document.getElementById('editSpItemOverlay').classList.remove('active');
+    document.getElementById('editSpItemDrawer').classList.remove('active');
+    document.body.style.overflow = '';
+  }
 
   function closeEditItemDrawer() {
     document.getElementById('editItemOverlay').classList.remove('active');
