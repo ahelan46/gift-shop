@@ -13,81 +13,86 @@
     <div>
       <!-- Top Action & Search Bar -->
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-        <form id="prodSearchForm" style="display:flex;gap:8px;flex:1;max-width:460px;flex-wrap:wrap;">
-          <input type="text" id="prodSearch" class="mgr-search-input" placeholder="🔍 Search product or category...">
-          <button type="submit" class="btn btn-primary btn-sm">Search</button>
-          <button type="button" id="clearSearchBtn" class="btn btn-sm" style="background:var(--light);color:var(--dark);display:none;">Clear</button>
+        <form id="prodSearchForm" style="display:flex;gap:10px;align-items:center;flex:1;max-width:440px;">
+          <input type="text" id="prodSearch" class="form-control" placeholder="Search products..." style="flex:1;border-radius:10px;">
+          <button type="submit" class="btn btn-primary">🔍 Search</button>
+          <button type="button" id="clearSearchBtn" class="btn btn-outline btn-outline-purple" style="display:none;">Clear</button>
         </form>
 
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-          <div class="view-toggle-group">
-            <button type="button" class="view-toggle-btn active" id="viewBtnTable" title="Table View">
-              <i class="fa fa-list"></i> Table
-            </button>
-            <button type="button" class="view-toggle-btn" id="viewBtnGrid" title="Grid View">
-              <i class="fa fa-th-large"></i> Grid
-            </button>
+        <div style="display:flex;gap:15px;align-items:center;">
+          <div style="display:flex;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px;">
+            <button type="button" class="btn btn-sm view-btn active" id="viewBtnTable" style="background:var(--white);border:none;color:var(--text-primary);padding:8px 12px;border-radius:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><i class="fa fa-list"></i> Table</button>
+            <button type="button" class="btn btn-sm view-btn" id="viewBtnGrid" style="background:transparent;border:none;color:var(--text-muted);padding:8px 12px;border-radius:6px;cursor:pointer;"><i class="fa fa-th-large"></i> Grid</button>
           </div>
-          <button type="button" class="btn btn-gold" id="openAddProdBtn">+ Add New Product</button>
+          <button type="button" class="btn btn-gold" id="openAddProdBtn"><i class="fa fa-plus"></i> Add New Product</button>
         </div>
       </div>
 
       <!-- Main Panel -->
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title" id="prodPanelTitle">All Products (0)</span>
-          <div id="perPageMount"></div>
-        </div>
-
-        <!-- Bulk Action Bar -->
-        <div class="bulk-action-bar" id="bulkActionBar">
-          <div style="display:flex;align-items:center;gap:12px;">
-            <span class="bulk-count" id="bulkSelectedCount">0 selected</span>
-            <button type="button" class="btn btn-sm" id="bulkClearBtn" style="background:var(--light);color:var(--dark);">Clear Selection</button>
+      <div class="alpha-results-wrap">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title" id="prodPanelTitle">All Products (0)</span>
+            <div id="perPageMount"></div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="bulkTargetCategory" class="form-control" style="width:auto;min-width:170px;padding:6px 10px;height:32px;font-size:.82rem;">
-              <option value="">Move to Category...</option>
-            </select>
-            <button type="button" class="btn btn-sm btn-primary" id="bulkAssignBtn">Assign Category</button>
-            <button type="button" class="btn btn-sm btn-danger" id="bulkDeleteBtn">🗑 Delete Selected</button>
+
+          <!-- Bulk Action Bar -->
+          <div class="bulk-action-bar" id="bulkActionBar">
+            <div class="bulk-action-left">
+              <span class="bulk-selected-pill"><span id="bulkSelectedCount">0 selected</span></span>
+              <button type="button" id="bulkClearBtn" class="btn btn-sm btn-outline btn-outline-purple">Clear</button>
+            </div>
+            <div class="bulk-action-right" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="bulkTargetCategory" class="form-control" style="padding:5px 10px;font-size:0.8rem;height:32px;min-width:150px;">
+                <option value="">Move to Category…</option>
+              </select>
+              <button type="button" id="bulkAssignBtn" class="btn btn-sm btn-outline btn-outline-purple">
+                <i class="fa fa-folder-tree"></i> Assign Category
+              </button>
+              <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger">
+                <i class="fa fa-trash-can"></i> Delete Selected
+              </button>
+            </div>
           </div>
-        </div>
 
-        <!-- Table View -->
-        <div id="tableView" class="view-container active" style="overflow-x:auto;">
-          <table class="mgr-table">
-            <thead>
-              <tr>
-                <th class="bulk-checkbox-cell">
-                  <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products">
-                </th>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Items Limit</th>
-                <th>Flags</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="prodTableBody"></tbody>
-          </table>
-        </div>
-
-        <!-- Grid View -->
-        <div id="gridView" class="view-container">
-          <div style="padding:12px 20px 0;display:flex;align-items:center;gap:10px;">
-            <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
-              <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products in grid">
-              Select all on this page
-            </label>
+          <!-- Table View -->
+          <div id="tableView" class="view-container active" style="overflow-x:auto;">
+            <table class="mgr-table" style="width:100%;">
+              <thead>
+                <tr>
+                  <th style="width:44px;">
+                    <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products" title="Select all">
+                  </th>
+                  <th>#</th>
+                  <th>Image</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Item Limit</th>
+                  <th>Status</th>
+                  <th>Flags</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="prodTableBody"></tbody>
+            </table>
           </div>
-          <div class="products-grid-view" id="prodGridBody"></div>
+
+          <!-- Grid View -->
+          <div id="gridView" class="view-container" style="padding:24px;">
+            <div class="bulk-grid-toolbar" style="margin-bottom:14px;">
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products">
+                <span>Select All</span>
+              </label>
+            </div>
+            <div class="products-grid-view" id="prodGridBody" style="padding:0;"></div>
+          </div>
+
+          <div id="paginationMount"></div>
         </div>
 
-        <div id="paginationMount"></div>
         <div id="alphaMount"></div>
       </div>
     </div>
@@ -127,8 +132,8 @@
             <input type="number" id="prodStock" min="0" value="10" class="form-control" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Customization Limit</label>
-            <input type="number" id="prodItemLimit" min="0" value="0" class="form-control" title="0 = Unlimited items">
+            <label class="form-label">Item Limit (0 = Unlimited)</label>
+            <input type="number" id="prodItemLimit" min="0" value="0" class="form-control">
           </div>
         </div>
         <div class="form-group">
@@ -216,8 +221,12 @@
       const gridView = document.getElementById('gridView');
       function switchView(mode) {
         const isGrid = mode === 'grid';
-        viewBtnTable.classList.toggle('active', !isGrid);
-        viewBtnGrid.classList.toggle('active', isGrid);
+        viewBtnTable.style.background = !isGrid ? 'var(--white)' : 'transparent';
+        viewBtnTable.style.color = !isGrid ? 'var(--text-primary)' : 'var(--text-muted)';
+        viewBtnTable.style.boxShadow = !isGrid ? '0 1px 3px rgba(0,0,0,0.08)' : 'none';
+        viewBtnGrid.style.background = isGrid ? 'var(--white)' : 'transparent';
+        viewBtnGrid.style.color = isGrid ? 'var(--text-primary)' : 'var(--text-muted)';
+        viewBtnGrid.style.boxShadow = isGrid ? '0 1px 3px rgba(0,0,0,0.08)' : 'none';
         tableView.classList.toggle('active', !isGrid);
         gridView.classList.toggle('active', isGrid);
         localStorage.setItem('mgrProductsView', mode);
@@ -315,7 +324,7 @@
         // Categories dropdowns
         const catOpts = (data.categories || []).map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
         document.getElementById('prodCat').innerHTML = catOpts;
-        document.getElementById('bulkTargetCategory').innerHTML = '<option value="">Move to Category...</option>' + catOpts;
+        document.getElementById('bulkTargetCategory').innerHTML = '<option value="">Move to Category…</option>' + catOpts;
 
         // Allowed items checkboxes
         document.getElementById('allowedItemsCheckboxes').innerHTML = (data.all_items || []).map((it) => `
@@ -326,58 +335,59 @@
 
         const products = data.products || [];
 
-        // Render Table View
+        // Render Table View matching original template 1:1
         document.getElementById('prodTableBody').innerHTML = products.map((p) => {
-          const thumb = p.image_1 ? `<img src="${mediaUrl(p.image_1)}" class="prod-thumb" alt="">` : '<div class="prod-thumb" style="display:flex;align-items:center;justify-content:center;">🎁</div>';
+          const thumb = p.image_1
+            ? `<img src="${mediaUrl(p.image_1)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;" alt="">`
+            : '<div style="width:48px;height:48px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">🎁</div>';
+          const stockCls = p.stock <= 2 ? 'badge-danger' : (p.stock <= 5 ? 'badge-warning' : 'badge-success');
+          const statusHtml = (p.is_available && p.stock > 0)
+            ? '<span class="badge badge-success">Available</span>'
+            : (!p.is_available ? '<span class="badge badge-warning">Hidden</span>' : '<span class="badge badge-danger">Out of Stock</span>');
+
           return `
             <tr data-item-id="${p.id}">
-              <td class="bulk-checkbox-cell">
+              <td>
                 <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${p.id}" aria-label="Select ${escapeHtml(p.name)}">
               </td>
+              <td>${p.id}</td>
+              <td>${thumb}</td>
               <td>
-                <div style="display:flex;align-items:center;gap:10px;">
-                  ${thumb}
-                  <div>
-                    <div style="font-weight:700;color:var(--dark);">${escapeHtml(p.name)}</div>
-                    ${p.sub_product_count ? `<small style="color:var(--purple);font-weight:600;">${p.sub_product_count} sub-product(s)</small>` : ''}
-                  </div>
+                <strong>${escapeHtml(p.name)}</strong>
+                ${p.sub_product_count ? `<div style="margin-top:2px;"><small style="color:var(--purple);font-weight:600;">${p.sub_product_count} sub-product(s)</small></div>` : ''}
+              </td>
+              <td><span class="badge badge-purple">${escapeHtml(p.category_name)}</span></td>
+              <td>
+                ₹${Number(p.final_price).toFixed(2)}
+                ${p.discount_price !== null ? `<del style="color:var(--text-muted);font-size:.8rem;display:block;">₹${Number(p.price).toFixed(2)}</del>` : ''}
+              </td>
+              <td><span class="badge ${stockCls}">${p.stock}</span></td>
+              <td>
+                <div style="display:inline-flex;align-items:center;gap:4px;">
+                  <input type="number" class="form-control js-limit-input" data-id="${p.id}" value="${p.item_limit || 0}" min="0" style="width:62px;padding:3px 6px;font-size:0.78rem;height:28px;" title="Max items inside this product (0 = unlimited)">
+                  <button type="button" class="btn btn-sm btn-outline btn-outline-purple js-save-limit" data-id="${p.id}" style="padding:3px 7px;height:28px;" title="Save item limit">✓</button>
                 </div>
               </td>
-              <td>${escapeHtml(p.category_name)}</td>
+              <td>${statusHtml}</td>
               <td>
-                <div style="font-weight:700;">₹${Number(p.final_price).toFixed(0)}</div>
-                ${p.discount_price !== null ? `<small style="text-decoration:line-through;color:var(--text-muted);">₹${Number(p.price).toFixed(0)}</small>` : ''}
-              </td>
-              <td>
-                <span class="badge ${p.stock > 5 ? 'badge-success' : (p.stock > 0 ? 'badge-warning' : 'badge-danger')}">
-                  ${p.stock} left
-                </span>
-              </td>
-              <td>
-                <div style="display:flex;align-items:center;gap:4px;">
-                  <input type="number" class="form-control js-limit-input" data-id="${p.id}" value="${p.item_limit || 0}" min="0" style="width:65px;padding:4px 8px;height:30px;font-size:.82rem;" title="0 = Unlimited">
-                  <button type="button" class="btn btn-sm btn-primary js-save-limit" data-id="${p.id}" style="padding:4px 8px;height:30px;" title="Save Limit">✓</button>
+                <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+                  ${p.is_trending ? '<span class="badge badge-gold" title="Trending">🔥</span>' : ''}
+                  ${p.is_best_seller ? '<span class="badge badge-warning" title="Best Seller">🏆</span>' : ''}
+                  ${p.is_customizable ? '<span class="badge badge-purple" title="Customizable">🎨</span>' : ''}
                 </div>
               </td>
-              <td>
-                ${p.is_trending ? '<span title="Trending">🔥</span> ' : ''}
-                ${p.is_best_seller ? '<span title="Best Seller">🏆</span> ' : ''}
-                ${p.is_customizable ? '<span title="Customizable">🎨</span>' : ''}
-              </td>
-              <td>
-                <button type="button" class="btn btn-sm js-toggle-avail" data-id="${p.id}" style="background:${p.is_available ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.1)'};color:${p.is_available ? '#16a34a' : '#dc2626'};">
-                  ${p.is_available ? '✓ Active' : '✕ Hidden'}
-                </button>
-              </td>
-              <td>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="btn btn-sm btn-outline js-edit-prod" data-id="${p.id}">✏ Edit</button>
-                  <button type="button" class="btn btn-sm btn-danger js-del-prod" data-id="${p.id}">🗑 Remove</button>
+              <td style="text-align:right;">
+                <div style="display:inline-flex;gap:6px;">
+                  <button type="button" class="btn btn-sm btn-outline ${p.is_available ? 'btn-outline-purple' : 'btn-outline-success'} js-toggle-avail" data-id="${p.id}" title="${p.is_available ? 'Hide product' : 'Make available'}">
+                    ${p.is_available ? '👁 Hide' : '✓ Show'}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline btn-outline-purple js-edit-prod" data-id="${p.id}">✏ Edit</button>
+                  <button type="button" class="btn btn-sm btn-outline btn-outline-danger js-del-prod" data-id="${p.id}">🗑 Remove</button>
                 </div>
               </td>
             </tr>
           `;
-        }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:32px;">No products found.</td></tr>';
+        }).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:30px;">No products found.</td></tr>';
 
         // Render Grid View
         document.getElementById('prodGridBody').innerHTML = products.map((p) => `
@@ -388,30 +398,29 @@
               </div>
               ${p.image_1 ? `<img src="${mediaUrl(p.image_1)}" class="prod-card-img" alt="">` : '<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:#cbd5e1;">🎁</div>'}
               <button type="button" class="js-toggle-avail" data-id="${p.id}" style="position:absolute;top:10px;right:10px;padding:4px 8px;border-radius:6px;font-size:0.7rem;font-weight:700;border:none;cursor:pointer;background:${p.is_available ? 'rgba(34,197,94,0.92)' : 'rgba(239,68,68,0.92)'};color:#fff;">
-                ${p.is_available ? 'Active' : 'Hidden'}
+                ${p.is_available ? 'Available' : 'Hidden'}
               </button>
             </div>
             <div class="prod-card-body">
               <div style="font-size:0.72rem;font-weight:700;color:var(--purple);text-transform:uppercase;">${escapeHtml(p.category_name)}</div>
               <h4 class="prod-card-title">${escapeHtml(p.name)}</h4>
               <div class="prod-card-meta">
-                <strong style="font-size:1rem;">₹${Number(p.final_price).toFixed(0)}</strong>
-                <span class="badge ${p.stock > 5 ? 'badge-success' : (p.stock > 0 ? 'badge-warning' : 'badge-danger')}">${p.stock} left</span>
+                <strong style="font-size:1rem;">₹${Number(p.final_price).toFixed(2)}</strong>
+                <span class="badge ${p.stock <= 2 ? 'badge-danger' : (p.stock <= 5 ? 'badge-warning' : 'badge-success')}">${p.stock}</span>
               </div>
               <div style="display:flex;gap:6px;margin-top:4px;">
-                ${p.is_trending ? '<span class="prod-flag">🔥</span>' : ''}
-                ${p.is_best_seller ? '<span class="prod-flag">🏆</span>' : ''}
-                ${p.is_customizable ? '<span class="prod-flag">🎨</span>' : ''}
+                ${p.is_trending ? '<span class="badge badge-gold">🔥</span>' : ''}
+                ${p.is_best_seller ? '<span class="badge badge-warning">🏆</span>' : ''}
+                ${p.is_customizable ? '<span class="badge badge-purple">🎨</span>' : ''}
               </div>
               <div class="prod-card-actions">
-                <button type="button" class="btn btn-sm btn-outline js-edit-prod" data-id="${p.id}" style="flex:1;">✏ Edit</button>
-                <button type="button" class="btn btn-sm btn-danger js-del-prod" data-id="${p.id}">🗑</button>
+                <button type="button" class="btn btn-sm btn-outline btn-outline-purple js-edit-prod" data-id="${p.id}" style="flex:1;">✏ Edit</button>
+                <button type="button" class="btn btn-sm btn-outline btn-outline-danger js-del-prod" data-id="${p.id}">🗑 Remove</button>
               </div>
             </div>
           </div>
         `).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px;">No products found.</div>';
 
-        // Pagination & Alpha
         const pagMount = document.getElementById('paginationMount');
         pagMount.innerHTML = window.MgrShell.renderPaginationHtml(data);
         window.MgrShell.bindPagination(pagMount, (pg) => {
@@ -430,7 +439,6 @@
         bulkMgr.clearSelection();
       }
 
-      // Search form
       document.getElementById('prodSearchForm').addEventListener('submit', (e) => {
         e.preventDefault();
         state.q = document.getElementById('prodSearch').value.trim();
@@ -444,7 +452,6 @@
         load();
       });
 
-      // Open Add Product Drawer
       document.getElementById('openAddProdBtn').addEventListener('click', () => {
         document.getElementById('drawerTitle').textContent = 'Add New Product';
         document.getElementById('saveProdBtn').textContent = 'Add Product';
@@ -460,7 +467,6 @@
         openDrawer();
       });
 
-      // Delegated row/card actions (works for both Table & Grid)
       document.querySelector('.panel').addEventListener('click', async (e) => {
         const limitBtn = e.target.closest('.js-save-limit');
         if (limitBtn) {
@@ -515,7 +521,6 @@
         }
       });
 
-      // Bulk Assign Category
       document.getElementById('bulkAssignBtn').addEventListener('click', async () => {
         const ids = bulkMgr.getSelectedIds();
         const targetCategory = document.getElementById('bulkTargetCategory').value;
@@ -530,7 +535,6 @@
         }
       });
 
-      // Bulk Delete
       document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
         const ids = bulkMgr.getSelectedIds();
         if (!ids.length) return;
@@ -544,7 +548,6 @@
         }
       });
 
-      // Save Add/Edit Form
       document.getElementById('prodForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('editProdId').value;
