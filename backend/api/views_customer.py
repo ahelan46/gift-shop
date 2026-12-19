@@ -251,6 +251,8 @@ def shop_api(request):
         products = products.filter(color__iexact=color)
     if customizable == 'yes':
         products = products.filter(is_customizable=True)
+    if request.GET.get('bestseller', '').strip() == 'true':
+        products = products.filter(is_best_seller=True)
 
     if sort_by == 'price_low':
         products = products.order_by('price')

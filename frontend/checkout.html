@@ -3,17 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Checkout — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Checkout - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    .glass-card input[type="text"],
+    .glass-card textarea,
+    .glass-card select,
+    .glass-card input[type="date"],
+    .glass-card input[type="number"] {
+      background-color: #ffffff !important;
+      color: #333333 !important;
+      border: 1px solid #ccc !important;
+    }
+    .glass-card input::placeholder,
+    .glass-card textarea::placeholder {
+      color: #888888 !important;
+    }
+  </style>
 </head>
 <body>
   <div id="kavsHeader"></div>
 
-  <main style="max-width:1200px;margin:0 auto;padding:28px 20px;">
-    <h1 style="margin-bottom:24px;"><i class="fa fa-receipt" style="margin-right:10px;color:var(--kavs-gold);"></i>Checkout</h1>
-    <div id="checkoutContainer">Loading checkout...</div>
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto;" id="checkoutRoot">
+      <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 30px;"><i class="fa fa-receipt" style="margin-right: 15px;"></i>Checkout</h1>
+      <div id="checkoutContent" style="color:var(--text-muted);">Loading checkout...</div>
+    </div>
   </main>
 
   <div id="kavsFooter"></div>
@@ -24,164 +41,240 @@
   <script>
     (async function () {
       const bootstrap = await window.KavsShell.initStorefrontShell('checkout');
-      const { escapeHtml, showToast } = window.KavsAPI;
-      const summary = await window.KavsAPI.get('/api/checkout/summary/');
-      const container = document.getElementById('checkoutContainer');
+      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+      const root = document.getElementById('checkoutContent');
 
+      const summary = await window.KavsAPI.get('/api/checkout/summary/');
       if (!summary.items || summary.items.length === 0) {
-        container.innerHTML = `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:40px;text-align:center;">Your cart is empty. <a href="shop.html">Return to Shop</a></div>`;
+        root.innerHTML = `<div class="glass-card" style="padding:50px;text-align:center;">Your cart is empty. <a href="shop.html" class="btn-primary" style="margin-left:10px;">Shop Gifts</a></div>`;
         return;
       }
 
-      const user = bootstrap.user || {};
+      const u = (bootstrap && bootstrap.user) || {};
+      const prefillName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim();
+      const subtotal = Number(summary.subtotal || 0);
+      const shipping = Number(summary.shipping || 0);
+      const availablePoints = Number(summary.available_points || 0);
+      const maxRedeemable = Number(summary.max_redeemable || 0);
+      const pointsDiscountVal = Number(summary.points_discount_val || 0);
       let couponPercent = 0;
       let appliedCoupon = '';
 
-      container.innerHTML = `
-        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:start;">
-          <form id="checkoutForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;">
-            <h2 style="margin:0 0 6px;font-size:1.2rem;color:var(--kavs-gold-dark);">Shipping Details</h2>
-            <label style="font-size:0.88rem;font-weight:600;">Full Name *
-              <input type="text" id="fullName" required value="${escapeHtml(((user.first_name || '') + ' ' + (user.last_name || '')).trim())}" style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-            </label>
-            <label style="font-size:0.88rem;font-weight:600;">Phone Number *
-              <input type="text" id="phone" required value="${escapeHtml(user.phone || '')}" style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-            </label>
-            <label style="font-size:0.88rem;font-weight:600;">Delivery Address *
-              <textarea id="address" rows="3" required style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">${escapeHtml(user.address || '')}</textarea>
-            </label>
-            <label style="font-size:0.88rem;font-weight:600;">Requested Delivery Date (Optional)
-              <input type="date" id="deliveryDate" style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-            </label>
-
-            <div style="padding:12px;border:1px solid var(--kavs-border);border-radius:10px;background:#FAF8F4;">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-                <input type="checkbox" id="giftWrap"> <span>Premium Gift Wrap (+₹50)</span>
-              </label>
-              <textarea id="giftMessage" rows="2" placeholder="Gift card message..." style="display:none;width:100%;margin-top:10px;padding:8px;border:1px solid var(--kavs-border);border-radius:8px;"></textarea>
-            </div>
-
-            ${user.authenticated && summary.available_points > 0 ? `
-              <div style="padding:12px;border:1px dashed var(--kavs-gold);border-radius:10px;background:#FFFDF8;">
-                <div style="font-size:0.88rem;margin-bottom:8px;">Reward points available: <strong>${summary.available_points}</strong> (10 pts = ₹5 off, max ${summary.max_redeemable})</div>
-                <input type="number" id="redeemPoints" value="0" min="0" max="${summary.max_redeemable}" style="width:120px;padding:8px;border:1px solid var(--kavs-border);border-radius:8px;">
+      root.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; align-items: start;">
+          <div class="glass-card">
+            <form id="checkoutForm">
+              <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Shipping Details</h3>
+              <div class="form-group" style="margin-bottom: 15px;">
+                <label for="fullName">Full Name</label>
+                <input type="text" id="fullName" required value="${escapeHtml(prefillName)}">
               </div>
-            ` : ''}
+              <div class="form-group" style="margin-bottom: 15px;">
+                <label for="phone">Phone Number</label>
+                <input type="text" id="phone" required value="${escapeHtml(u.phone || '')}">
+              </div>
+              <div class="form-group" style="margin-bottom: 15px;">
+                <label for="address">Delivery Address</label>
+                <textarea id="address" rows="3" required>${escapeHtml(u.address || '')}</textarea>
+              </div>
 
-            <h2 style="margin:10px 0 4px;font-size:1.2rem;color:var(--kavs-gold-dark);">Payment Method</h2>
-            <label style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--kavs-gold);border-radius:10px;background:#FFFDF8;cursor:pointer;">
-              <span style="display:flex;align-items:center;gap:10px;">
-                <input type="radio" name="payment_method" value="Razorpay" checked>
-                <span><strong>Razorpay</strong> <small style="display:block;color:var(--kavs-muted);">UPI, Cards, Net Banking & Wallets</small></span>
-              </span>
-              <span style="font-size:0.75rem;padding:3px 9px;border-radius:999px;background:${summary.razorpay_configured ? '#d1fae5;color:#065f46' : '#fef3c7;color:#92400e'};font-weight:700;">
-                ${summary.razorpay_configured ? 'Ready' : 'API Key Pending'}
-              </span>
-            </label>
-            <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--kavs-border);border-radius:10px;cursor:pointer;">
-              <input type="radio" name="payment_method" value="Cash on Delivery">
-              <span><strong>Cash on Delivery (COD)</strong></span>
-            </label>
+              <div class="form-group" style="margin-bottom: 20px; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color);">
+                <label style="font-weight: normal; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                  <input type="checkbox" id="giftWrap"> Premium Gift Wrap (+₹50)
+                </label>
+                <div id="giftMessageWrapper" style="display: none; margin-top: 15px;">
+                  <label for="giftMessage" style="font-size: 0.9rem; margin-bottom: 5px; display: block;">Gift Message Card</label>
+                  <textarea id="giftMessage" placeholder="Write a short lovely message to print on the card..." rows="2" style="width: 100%;"></textarea>
+                </div>
+              </div>
 
-            <div id="paymentErrorBox" style="display:none;padding:12px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.88rem;"></div>
-            <button type="submit" id="checkoutSubmitBtn" class="btn-primary" style="width:100%;padding:14px;border-radius:999px;font-size:1rem;font-weight:700;cursor:pointer;">Pay & Place Secure Order</button>
-          </form>
+              ${(bootstrap.user && bootstrap.user.authenticated && availablePoints > 0) ? `
+                <h3 style="font-family: 'Outfit'; margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Redeem Loyalty Points</h3>
+                <div class="form-group" style="margin-bottom: 25px; background: rgba(197, 160, 89, 0.05); padding: 15px; border-radius: 8px; border: 1px dashed var(--border-color);">
+                  <p style="font-size: 0.9rem; margin-bottom: 10px;">You have <strong class="text-gold">${availablePoints}</strong> reward points available.</p>
+                  <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px;">Rate: 10 points = ₹5 discount. You can redeem up to <strong>${maxRedeemable} points</strong> (₹${pointsDiscountVal.toFixed(2)} discount).</p>
+                  <div style="display: flex; gap: 10px; align-items: center;">
+                    <label for="redeemPoints" style="font-size: 0.9rem;">Points to Redeem:</label>
+                    <input type="number" id="redeemPoints" value="0" min="0" max="${maxRedeemable}" style="width: 100px; padding: 8px; border-radius: 4px; text-align: center;">
+                  </div>
+                </div>
+              ` : ''}
 
-          <aside style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;">
-            <h2 style="margin:0 0 14px;font-size:1.2rem;">Order Summary</h2>
-            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
-              ${summary.items.map((it) => `
-                <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
-                  <span>${it.quantity} × ${escapeHtml(it.display_name)}</span>
-                  <strong>₹${it.total_item_price.toFixed(2)}</strong>
+              <h3 style="font-family: 'Outfit'; margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Payment Method</h3>
+              <div class="form-group" style="margin-bottom: 20px;">
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                  <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: normal; background: rgba(197, 160, 89, 0.08); padding: 14px; border-radius: 8px; border: 1px solid rgba(197, 160, 89, 0.35);">
+                    <span style="display: flex; align-items: center; gap: 10px;">
+                      <input type="radio" name="payment_method" value="Razorpay" checked>
+                      <span>
+                        <i class="fa fa-shield-halved" style="margin-right: 8px; color: var(--accent-gold);"></i>
+                        <strong>Razorpay</strong>
+                        <span style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 2px;">UPI (GPay / PhonePe), Credit/Debit Cards, Net Banking &amp; Wallets</span>
+                      </span>
+                    </span>
+                    ${summary.razorpay_configured
+                      ? `<span style="font-size: 0.72rem; background: rgba(46, 213, 115, 0.15); color: #16a34a; padding: 3px 8px; border-radius: 12px; font-weight: 600; white-space: nowrap;">Ready</span>`
+                      : `<span style="font-size: 0.72rem; background: rgba(255, 165, 2, 0.15); color: #d97706; padding: 3px 8px; border-radius: 12px; font-weight: 600; white-space: nowrap;">API Key Pending</span>`}
+                  </label>
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: normal; background: rgba(255,255,255,0.02); padding: 14px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <input type="radio" name="payment_method" value="Cash on Delivery">
+                    <span><i class="fa fa-hand-holding-dollar" style="margin-right: 8px; color: var(--accent-gold);"></i>Cash on Delivery (COD)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="paymentErrorAlert" style="display: none; background: rgba(255, 71, 87, 0.12); border: 1px solid rgba(255, 71, 87, 0.5); color: #dc2626; padding: 12px 14px; border-radius: 8px; margin-bottom: 18px; font-size: 0.9rem;"></div>
+              <button type="submit" id="placeOrderBtn" class="btn-primary" style="width: 100%; padding: 15px; font-size: 1.1rem;"><i class="fa fa-circle-check" style="margin-right: 8px;"></i>Pay &amp; Place Secure Order</button>
+            </form>
+          </div>
+
+          <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Items Summary</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+              ${summary.items.map((item) => `
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                  <div style="display: flex; align-items: flex-start; gap: 12px;">
+                    ${item.is_custom_box ? `
+                      <div style="width: 45px; height: 45px; border-radius: 6px; background: #1D1B18; color: #D4B47B; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i class="fa fa-box-open"></i>
+                      </div>
+                      <div>
+                        <span style="font-weight: 600; font-size: 0.92rem; display: block;">${escapeHtml(item.display_name)}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Box Qty: ${item.quantity}</span>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                          ${(item.box_items || []).map((bi) => `<div>• ${bi.quantity} × ${escapeHtml(bi.name)} (₹${Number(bi.line_total).toFixed(2)})</div>`).join('')}
+                        </div>
+                      </div>
+                    ` : `
+                      ${item.image
+                        ? `<img src="${escapeHtml(mediaUrl(item.image))}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">`
+                        : `<div style="width: 45px; height: 45px; border-radius: 6px; background: #f3efe8; display:flex; align-items:center; justify-content:center;">🎁</div>`}
+                      <div>
+                        <span style="font-weight: 500; font-size: 0.9rem; display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.display_name)}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: ${item.quantity}</span>
+                      </div>
+                    `}
+                  </div>
+                  <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-dark); white-space: nowrap;">₹${Number(item.total_item_price).toFixed(2)}</span>
                 </div>
               `).join('')}
             </div>
 
-            <div style="display:flex;gap:8px;margin-bottom:14px;">
-              <input type="text" id="couponInput" placeholder="Coupon code" style="flex:1;padding:9px;border:1px solid var(--kavs-border);border-radius:8px;text-transform:uppercase;">
-              <button type="button" id="applyCouponBtn" class="btn-secondary" style="padding:9px 14px;border-radius:8px;cursor:pointer;">Apply</button>
+            <div style="margin-bottom: 20px;">
+              <label for="coupon_input" style="font-size: 0.9rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Have a coupon code?</label>
+              <div style="display: flex; gap: 10px;">
+                <input type="text" id="coupon_input" placeholder="Enter code" style="flex: 1; padding: 10px; border-radius: 6px; text-transform: uppercase;">
+                <button type="button" id="apply_coupon_btn" class="btn-secondary" style="padding: 10px 15px; border-radius: 6px; font-weight: bold;">Apply</button>
+              </div>
+              <div id="coupon_msg" style="font-size: 0.85rem; margin-top: 5px; display: none;"></div>
             </div>
-            <div id="couponMsg" style="font-size:0.82rem;margin-bottom:10px;"></div>
 
-            <div style="border-top:1px solid var(--kavs-border);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:0.92rem;">
-              <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${summary.subtotal.toFixed(2)}</span></div>
-              <div style="display:flex;justify-content:space-between;"><span>Shipping</span><span>${summary.shipping === 0 ? 'FREE' : '₹' + summary.shipping.toFixed(2)}</span></div>
-              <div id="giftWrapRow" style="display:none;justify-content:space-between;"><span>Gift Wrap</span><span>₹50.00</span></div>
-              <div id="pointsRow" style="display:none;justify-content:space-between;color:#be123c;"><span>Points Discount</span><span id="pointsDiscText">-₹0.00</span></div>
-              <div id="couponRow" style="display:none;justify-content:space-between;color:#047857;"><span>Coupon Discount</span><span id="couponDiscText">-₹0.00</span></div>
-              <div style="border-top:1px solid var(--kavs-border);padding-top:12px;display:flex;justify-content:space-between;font-size:1.2rem;font-weight:700;">
-                <span>Total Pay</span><span id="grandTotalText">₹${summary.total.toFixed(2)}</span>
+            <div style="border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; flex-direction: column; gap: 10px; font-size: 0.95rem;">
+              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Subtotal:</span><span>₹${subtotal.toFixed(2)}</span></div>
+              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Shipping:</span><span>${shipping === 0 ? 'FREE' : `₹${shipping.toFixed(2)}`}</span></div>
+              <div style="display: none; justify-content: space-between;" id="giftWrapChargeRow"><span style="color: var(--text-muted);">Gift Wrapping:</span><span>₹50.00</span></div>
+              <div style="display: none; justify-content: space-between; color: #ff6b81;" id="pointsDiscountRow"><span>Reward Points Discount:</span><span id="pointsDiscountVal">-₹0.00</span></div>
+              <div style="display: none; justify-content: space-between; color: #16a34a;" id="couponDiscountRow"><span>Coupon Discount:</span><span id="couponDiscountVal">-₹0.00</span></div>
+              <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 15px; font-size: 1.25rem; font-weight: bold; margin-top: 5px;">
+                <span>Total Pay:</span>
+                <span class="gradient-text" id="grandTotalVal">₹${Number(summary.total).toFixed(2)}</span>
               </div>
             </div>
-          </aside>
+          </div>
         </div>
       `;
 
-      function recalc() {
-        const giftWrap = document.getElementById('giftWrap').checked ? 50 : 0;
-        const ptsEl = document.getElementById('redeemPoints');
-        const pts = ptsEl ? Math.max(0, Math.min(Number(ptsEl.value || 0), summary.max_redeemable)) : 0;
-        const ptsDisc = (pts / 10) * 5;
-        const cpDisc = (summary.subtotal * couponPercent) / 100;
-
-        document.getElementById('giftWrapRow').style.display = giftWrap > 0 ? 'flex' : 'none';
-        document.getElementById('pointsRow').style.display = ptsDisc > 0 ? 'flex' : 'none';
-        document.getElementById('pointsDiscText').textContent = '-₹' + ptsDisc.toFixed(2);
-        document.getElementById('couponRow').style.display = cpDisc > 0 ? 'flex' : 'none';
-        document.getElementById('couponDiscText').textContent = '-₹' + cpDisc.toFixed(2);
-        const finalPay = Math.max(0, summary.subtotal + summary.shipping + giftWrap - ptsDisc - cpDisc);
-        document.getElementById('grandTotalText').textContent = '₹' + finalPay.toFixed(2);
+      const pointsInput = document.getElementById('redeemPoints');
+      function recalculateTotal() {
+        const giftWrap = document.getElementById('giftWrap').checked ? 50.0 : 0.0;
+        let pointsDisc = 0.0;
+        if (pointsInput) {
+          let pts = parseInt(pointsInput.value || '0', 10) || 0;
+          pts = Math.max(0, Math.min(pts, maxRedeemable));
+          pointsInput.value = pts;
+          pointsDisc = (pts / 10.0) * 5.0;
+        }
+        const discRow = document.getElementById('pointsDiscountRow');
+        if (pointsDisc > 0) {
+          discRow.style.display = 'flex';
+          document.getElementById('pointsDiscountVal').textContent = `-₹${pointsDisc.toFixed(2)}`;
+        } else {
+          discRow.style.display = 'none';
+        }
+        const couponDisc = couponPercent > 0 ? (subtotal * couponPercent) / 100.0 : 0.0;
+        const cpRow = document.getElementById('couponDiscountRow');
+        if (couponDisc > 0) {
+          cpRow.style.display = 'flex';
+          document.getElementById('couponDiscountVal').textContent = `-₹${couponDisc.toFixed(2)}`;
+        } else {
+          cpRow.style.display = 'none';
+        }
+        const total = Math.max(0, subtotal + shipping + giftWrap - pointsDisc - couponDisc);
+        document.getElementById('grandTotalVal').textContent = `₹${total.toFixed(2)}`;
       }
 
-      document.getElementById('giftWrap').addEventListener('change', (e) => {
-        document.getElementById('giftMessage').style.display = e.target.checked ? 'block' : 'none';
-        recalc();
+      document.getElementById('giftWrap').addEventListener('change', function () {
+        document.getElementById('giftMessageWrapper').style.display = this.checked ? 'block' : 'none';
+        document.getElementById('giftWrapChargeRow').style.display = this.checked ? 'flex' : 'none';
+        recalculateTotal();
       });
-      if (document.getElementById('redeemPoints')) {
-        document.getElementById('redeemPoints').addEventListener('input', recalc);
-      }
+      if (pointsInput) pointsInput.addEventListener('input', recalculateTotal);
 
-      document.getElementById('applyCouponBtn').addEventListener('click', async () => {
-        const code = (document.getElementById('couponInput').value || '').trim();
-        const msgEl = document.getElementById('couponMsg');
+      document.getElementById('apply_coupon_btn').addEventListener('click', async function () {
+        const code = document.getElementById('coupon_input').value.trim();
+        const msgDiv = document.getElementById('coupon_msg');
         if (!code) return;
+        this.innerHTML = '<i class="fa fa-spinner fa-spin"></i>';
         try {
-          const res = await window.KavsAPI.post('/api/coupon/apply/', { code });
-          couponPercent = res.discount_percent;
+          const data = await window.KavsAPI.post('/api/coupon/apply/', { code });
+          msgDiv.style.display = 'block';
+          msgDiv.style.color = '#16a34a';
+          msgDiv.innerHTML = '<i class="fa fa-circle-check"></i> ' + escapeHtml(data.message);
+          couponPercent = data.discount_percent;
           appliedCoupon = code;
-          msgEl.style.color = '#047857';
-          msgEl.textContent = res.message;
-          recalc();
         } catch (err) {
+          msgDiv.style.display = 'block';
+          msgDiv.style.color = '#dc2626';
+          msgDiv.innerHTML = '<i class="fa fa-circle-xmark"></i> ' + escapeHtml(err.message);
           couponPercent = 0;
           appliedCoupon = '';
-          msgEl.style.color = '#be123c';
-          msgEl.textContent = err.message;
-          recalc();
+        } finally {
+          this.textContent = 'Apply';
+          recalculateTotal();
         }
       });
 
-      document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const errBox = document.getElementById('paymentErrorBox');
-        const submitBtn = document.getElementById('checkoutSubmitBtn');
-        errBox.style.display = 'none';
-        const method = document.querySelector('input[name="payment_method"]:checked').value;
+      const checkoutForm = document.getElementById('checkoutForm');
+      const placeOrderBtn = document.getElementById('placeOrderBtn');
+      const paymentErrorAlert = document.getElementById('paymentErrorAlert');
+      const updateBtnLabel = () => {
+        const sel = checkoutForm.querySelector('input[name="payment_method"]:checked');
+        if (!sel) return;
+        placeOrderBtn.innerHTML = sel.value === 'Razorpay'
+          ? '<i class="fa fa-shield-halved" style="margin-right: 8px;"></i>Pay &amp; Place Secure Order'
+          : '<i class="fa fa-circle-check" style="margin-right: 8px;"></i>Place COD Order';
+      };
+      checkoutForm.querySelectorAll('input[name="payment_method"]').forEach((r) => {
+        r.addEventListener('change', () => {
+          paymentErrorAlert.style.display = 'none';
+          updateBtnLabel();
+        });
+      });
 
+      checkoutForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        paymentErrorAlert.style.display = 'none';
+        const method = checkoutForm.querySelector('input[name="payment_method"]:checked').value;
         const payload = {
           full_name: document.getElementById('fullName').value.trim(),
           phone: document.getElementById('phone').value.trim(),
           address: document.getElementById('address').value.trim(),
-          delivery_date: document.getElementById('deliveryDate').value,
           gift_wrap: document.getElementById('giftWrap').checked,
           gift_message: document.getElementById('giftMessage').value.trim(),
-          payment_method: method,
-          redeem_points: document.getElementById('redeemPoints') ? Number(document.getElementById('redeemPoints').value || 0) : 0,
+          redeem_points: pointsInput ? Number(pointsInput.value || 0) : 0,
           applied_coupon: appliedCoupon,
         };
-
-        submitBtn.disabled = true;
+        placeOrderBtn.disabled = true;
         try {
           if (method === 'Cash on Delivery') {
             const res = await window.KavsAPI.post('/api/checkout/cod/', payload);
@@ -189,48 +282,46 @@
             window.location.href = `order-tracking.html?order_id=${res.order.id}`;
             return;
           }
-
+          placeOrderBtn.innerHTML = '<i class="fa fa-spinner fa-spin" style="margin-right: 8px;"></i>Connecting to Razorpay...';
           const rzpData = await window.KavsAPI.post('/api/checkout/razorpay/create-order/', payload);
-          if (typeof window.Razorpay === 'undefined') {
-            throw new Error('Razorpay Checkout script failed to load.');
-          }
+          if (typeof window.Razorpay === 'undefined') throw new Error('Razorpay Checkout script failed to load.');
           const rzp = new window.Razorpay({
-            key: rzpData.key_id,
-            amount: rzpData.amount,
-            currency: rzpData.currency,
-            name: rzpData.name,
-            description: rzpData.description,
-            order_id: rzpData.razorpay_order_id,
-            prefill: rzpData.prefill,
-            theme: { color: '#C5A059' },
-            handler: async function (resp) {
+            key: rzpData.key_id, amount: rzpData.amount, currency: rzpData.currency,
+            name: rzpData.name, description: rzpData.description, order_id: rzpData.razorpay_order_id,
+            prefill: rzpData.prefill || {}, theme: { color: '#C5A059' },
+            handler: async (resp) => {
               try {
+                placeOrderBtn.innerHTML = '<i class="fa fa-spinner fa-spin" style="margin-right: 8px;"></i>Verifying Payment...';
                 const verifyRes = await window.KavsAPI.post('/api/checkout/razorpay/verify/', resp);
                 window.KavsShell.updateCartBadge(0);
                 window.location.href = `order-tracking.html?order_id=${verifyRes.order.id}`;
               } catch (verErr) {
-                errBox.textContent = verErr.message;
-                errBox.style.display = 'block';
-                submitBtn.disabled = false;
+                paymentErrorAlert.textContent = verErr.message;
+                paymentErrorAlert.style.display = 'block';
+                placeOrderBtn.disabled = false;
+                updateBtnLabel();
               }
             },
             modal: {
-              ondismiss: function () {
-                submitBtn.disabled = false;
-                showToast('Payment cancelled. You can retry or choose Cash on Delivery.');
+              ondismiss: () => {
+                placeOrderBtn.disabled = false;
+                updateBtnLabel();
+                showToast('Payment cancelled. You can retry with Razorpay or choose Cash on Delivery.');
               },
             },
           });
           rzp.on('payment.failed', (resp) => {
-            errBox.textContent = resp?.error?.description || 'Razorpay payment failed.';
-            errBox.style.display = 'block';
-            submitBtn.disabled = false;
+            paymentErrorAlert.textContent = 'Razorpay payment failed: ' + ((resp && resp.error && resp.error.description) || 'Payment failed.');
+            paymentErrorAlert.style.display = 'block';
+            placeOrderBtn.disabled = false;
+            updateBtnLabel();
           });
           rzp.open();
         } catch (err) {
-          errBox.textContent = err.message;
-          errBox.style.display = 'block';
-          submitBtn.disabled = false;
+          paymentErrorAlert.textContent = err.message;
+          paymentErrorAlert.style.display = 'block';
+          placeOrderBtn.disabled = false;
+          updateBtnLabel();
         }
       });
     })();

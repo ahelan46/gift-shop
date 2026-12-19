@@ -3,17 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FAQs — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>FAQ - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:840px;margin:0 auto;padding:32px 20px;">
-    <h1 style="margin-bottom:22px;">Frequently Asked Questions</h1>
-    <div id="faqList">Loading FAQs...</div>
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="max-width: 800px; margin: 40px auto;">
+      <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-circle-question" style="margin-right: 15px;"></i>Frequently Asked Questions</h1>
+      <p style="color: var(--text-muted); margin-bottom: 40px;">Find quick answers regarding customization, processing timelines, express shipping, and payment setups.</p>
+      <div class="glass-card" style="padding: 30px;" id="faqList"></div>
+    </div>
   </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
@@ -21,15 +32,43 @@
   <script>
     (async function () {
       await window.KavsShell.initStorefrontShell('faq');
-      const res = await window.KavsAPI.get('/api/faqs/');
       const { escapeHtml } = window.KavsAPI;
+      const res = await window.KavsAPI.get('/api/faqs/');
       const faqs = res.faqs || [];
-      document.getElementById('faqList').innerHTML = faqs.length ? faqs.map((f) => `
-        <details style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:16px;margin-bottom:10px;">
-          <summary style="font-weight:700;cursor:pointer;">${escapeHtml(f.question)}</summary>
-          <p style="margin:10px 0 0;color:var(--kavs-muted);line-height:1.6;">${escapeHtml(f.answer)}</p>
-        </details>
-      `).join('') : `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:28px;text-align:center;">No FAQs added yet.</div>`;
+      const host = document.getElementById('faqList');
+
+      if (!faqs.length) {
+        host.innerHTML = `<div style="text-align: center; padding: 40px 0;"><p style="color: var(--text-muted);">No FAQs registered yet. Contact support if you have custom queries!</p></div>`;
+        return;
+      }
+
+      host.innerHTML = faqs.map((f) => `
+        <div class="faq-item" style="border-bottom: 1px solid var(--border-color); padding: 20px 0;">
+          <div class="faq-question" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+            <span style="font-weight: 600; font-size: 1.1rem; color: var(--text-primary);">${escapeHtml(f.question)}</span>
+            <i class="fa fa-plus" style="font-size: 0.9rem; color: var(--accent-gold-dark); transition: transform 0.3s ease;"></i>
+          </div>
+          <div class="faq-answer" style="display: none; margin-top: 12px; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; animation: slideDown 0.3s ease;">
+            ${escapeHtml(f.answer)}
+          </div>
+        </div>
+      `).join('');
+
+      host.querySelectorAll('.faq-question').forEach((q) => {
+        q.addEventListener('click', function () {
+          const answer = this.nextElementSibling;
+          const icon = this.querySelector('i');
+          if (answer.style.display === 'block') {
+            answer.style.display = 'none';
+            icon.style.transform = 'rotate(0deg)';
+          } else {
+            host.querySelectorAll('.faq-answer').forEach((a) => a.style.display = 'none');
+            host.querySelectorAll('.faq-question i').forEach((i) => i.style.transform = 'rotate(0deg)');
+            answer.style.display = 'block';
+            icon.style.transform = 'rotate(45deg)';
+          }
+        });
+      });
     })();
   </script>
 </body>

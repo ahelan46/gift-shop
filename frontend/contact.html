@@ -3,42 +3,111 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>About & Contact — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Contact Us - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    .glass-card input[type="text"],
+    .glass-card input[type="email"],
+    .glass-card textarea {
+      background-color: #ffffff !important;
+      color: #333333 !important;
+      border: 1px solid #ccc !important;
+    }
+    .glass-card input::placeholder,
+    .glass-card textarea::placeholder { color: #888888 !important; }
+  </style>
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:720px;margin:0 auto;padding:32px 20px;">
-    <h1 style="margin-bottom:10px;">Contact Kavs Gift Studio</h1>
-    <p style="color:var(--kavs-muted);margin-bottom:22px;">Have a question about bulk corporate hampers or bespoke gift orders? Send us a message.</p>
-    <form id="contactForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;">
-      <input type="text" id="cName" required placeholder="Your Name *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <input type="email" id="cEmail" required placeholder="Your Email *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <textarea id="cMsg" rows="4" required placeholder="Message *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;"></textarea>
-      <button type="submit" class="btn-primary" style="padding:12px;border-radius:999px;font-weight:700;cursor:pointer;">Send Message</button>
-    </form>
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto;">
+      <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-envelope" style="margin-right: 15px;"></i>Contact Us</h1>
+      <p style="color: var(--text-muted); margin-bottom: 40px;">Have questions about design customizations or bulk corporate orders? Get in touch with our design team.</p>
+
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; align-items: start;">
+        <div class="glass-card">
+          <h3 style="font-family: 'Outfit'; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--accent-gold-dark);">Send Us a Message</h3>
+          <form id="contactForm">
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="name">Your Name</label>
+              <input type="text" id="name" required placeholder="e.g. Jeeva">
+            </div>
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="email">Email Address</label>
+              <input type="email" id="email" required placeholder="e.g. jeeva@gmail.com" style="width: 100%; padding: 12px; border-radius: 8px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 25px;">
+              <label for="message">Message</label>
+              <textarea id="message" rows="5" required placeholder="Describe what customized design or product query you have..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; padding: 12px;"><i class="fa fa-paper-plane" style="margin-right: 8px;"></i>Send Message</button>
+          </form>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 30px;">
+          <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; color: var(--accent-gold-dark);">Studio Headquarters</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; font-size: 0.95rem;">
+              <p><i class="fa fa-location-dot" style="width: 25px; color: var(--accent-gold-dark);"></i><span id="studioAddr">Dhanvantari Nagar, Puducherry, Tamil Nadu 605006</span></p>
+              <p><i class="fa fa-phone" style="width: 25px; color: var(--accent-gold-dark);"></i><span id="studioPhone">+91 98765 43210</span></p>
+              <p><i class="fa fa-envelope" style="width: 25px; color: var(--accent-gold-dark);"></i><span id="studioEmail">contact@kavsgifts.com</span></p>
+              <p><i class="fa fa-clock" style="width: 25px; color: var(--accent-gold-dark);"></i><span id="studioHours">Mon - Sat: 10:00 AM - 07:00 PM</span></p>
+            </div>
+            <div style="margin-top: 25px;">
+              <a id="studioWaBtn" href="https://wa.me/919876543210?text=Hi%20Kavs%20Gift%20Studio,%20I%27d%20like%20to%20place%20an%20order!" target="_blank" class="btn-primary" style="width: 100%; background: #25d366; color: white; box-shadow: 0 4px 15px rgba(37,211,102,0.3); text-decoration:none; display:block; text-align:center;"><i class="fab fa-whatsapp" style="margin-right: 8px; font-size: 1.1rem;"></i>Chat on WhatsApp</a>
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding: 10px; border-radius: 12px; height: 350px; display: flex; flex-direction: column;">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 10px; font-size: 1.1rem; color: var(--accent-gold-dark);">Store Location &amp; Route</h3>
+            <div id="map" style="flex: 1; border-radius: 8px; width: 100%; z-index: 1;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
+
   <div id="kavsFooter"></div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="assets/js/api.js"></script>
   <script src="assets/js/storefront-shell.js"></script>
   <script>
     (async function () {
-      await window.KavsShell.initStorefrontShell('contact');
+      const boot = await window.KavsShell.initStorefrontShell('contact');
+      const { showToast } = window.KavsAPI;
+      if (boot.footer) {
+        const f = boot.footer;
+        if (f.address_line_1 || f.address_line_2) document.getElementById('studioAddr').textContent = [f.address_line_1, f.address_line_2].filter(Boolean).join(', ');
+        if (f.phone_number) document.getElementById('studioPhone').textContent = f.phone_number;
+        if (f.contact_email) document.getElementById('studioEmail').textContent = f.contact_email;
+        if (f.opening_hours) document.getElementById('studioHours').textContent = f.opening_hours;
+        if (f.whatsapp_url) document.getElementById('studioWaBtn').href = f.whatsapp_url;
+      }
+
+      try {
+        const storeLat = 11.9482, storeLng = 79.7990;
+        const map = L.map('map').setView([storeLat, storeLng], 14);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri' }).addTo(map);
+        L.marker([storeLat, storeLng]).addTo(map).bindPopup('<b>Kavs Gift Studio</b><br>Dhanvantari Nagar, Puducherry').openPopup();
+      } catch (_) {}
+
       document.getElementById('contactForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
           const res = await window.KavsAPI.post('/api/contact/', {
-            name: document.getElementById('cName').value.trim(),
-            email: document.getElementById('cEmail').value.trim(),
-            message: document.getElementById('cMsg').value.trim(),
+            name: document.getElementById('name').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            message: document.getElementById('message').value.trim(),
           });
-          window.KavsAPI.showToast(res.message, 'success');
+          showToast(res.message || 'Message sent!', 'success');
           e.target.reset();
         } catch (err) {
-          window.KavsAPI.showToast(err.message, 'error');
+          showToast(err.message, 'error');
         }
       });
     })();

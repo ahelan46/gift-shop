@@ -3,29 +3,47 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create Account — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Register - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:480px;margin:40px auto;padding:0 20px;">
-    <form id="regForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;">
-      <h1 style="margin:0 0 6px;font-size:1.6rem;">Create Account</h1>
-      <div id="regErr" style="display:none;padding:10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.88rem;"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <input type="text" id="firstName" placeholder="First name" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-        <input type="text" id="lastName" placeholder="Last name" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 400px); margin: 40px auto;">
+      <div class="glass-card" style="width: 100%; max-width: 450px; padding: 40px 30px;">
+        <h2 class="gradient-text" style="font-size: 2rem; font-family: 'Outfit'; text-align: center; margin-bottom: 8px;">Create Account</h2>
+        <p style="color: var(--text-muted); text-align: center; font-size: 0.9rem; margin-bottom: 30px;">Join the Kavs Gift Studio Loyalty Club to earn reward points and track custom frames.</p>
+
+        <div id="regError" style="display:none;background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:8px;font-size:0.86rem;margin-bottom:16px;"></div>
+
+        <form id="regForm" style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" required placeholder="e.g. jeeva">
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" required placeholder="e.g. jeeva@gmail.com" style="background-color: rgba(11, 12, 16, 0.7); border: 1px solid var(--border-color); color: white; padding: 12px; border-radius: 8px; width:100%;">
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" required placeholder="••••••••" style="background-color: rgba(11, 12, 16, 0.7); border: 1px solid var(--border-color); color: white; padding: 12px; border-radius: 8px; width:100%;">
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password" required placeholder="••••••••" style="background-color: rgba(11, 12, 16, 0.7); border: 1px solid var(--border-color); color: white; padding: 12px; border-radius: 8px; width:100%;">
+          </div>
+          <button type="submit" class="btn-primary" style="padding: 12px; font-size: 1rem; margin-top: 10px;"><i class="fa fa-user-plus" style="margin-right: 8px;"></i>Register</button>
+        </form>
+
+        <p style="text-align: center; margin-top: 25px; font-size: 0.9rem; color: var(--text-muted);">Already have an account? <a href="login.html" style="color: var(--accent-gold); text-decoration: none; font-weight: 500;">Log In Here</a></p>
       </div>
-      <input type="text" id="username" required placeholder="Username *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <input type="email" id="email" placeholder="Email" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <input type="text" id="phone" placeholder="Phone number" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <input type="password" id="password" required placeholder="Password *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <button type="submit" class="btn-primary" style="padding:12px;border-radius:999px;font-weight:700;cursor:pointer;">Register</button>
-      <div style="font-size:0.88rem;text-align:center;color:var(--kavs-muted);">Already have an account? <a href="login.html">Sign In</a></div>
-    </form>
+    </div>
   </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
@@ -35,16 +53,20 @@
       await window.KavsShell.initStorefrontShell('register');
       document.getElementById('regForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const err = document.getElementById('regErr');
+        const err = document.getElementById('regError');
         err.style.display = 'none';
+        const pwd = document.getElementById('password').value;
+        const cpwd = document.getElementById('confirm_password').value;
+        if (pwd !== cpwd) {
+          err.textContent = 'Passwords do not match.';
+          err.style.display = 'block';
+          return;
+        }
         try {
           const res = await window.KavsAPI.post('/api/auth/register/', {
-            first_name: document.getElementById('firstName').value.trim(),
-            last_name: document.getElementById('lastName').value.trim(),
             username: document.getElementById('username').value.trim(),
             email: document.getElementById('email').value.trim(),
-            phone: document.getElementById('phone').value.trim(),
-            password: document.getElementById('password').value,
+            password: pwd,
           });
           window.KavsAPI.setToken('customer', res.token);
           window.location.href = 'index.html';

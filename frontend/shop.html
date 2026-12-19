@@ -3,36 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shop Gifts — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Shop Collection - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
 
-  <main style="max-width:1320px;margin:0 auto;padding:28px 20px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:24px;">
-      <div>
-        <h1 id="shopTitle" style="margin:0;font-size:2rem;">Shop All Gifts</h1>
-        <p id="shopSubtitle" style="margin:4px 0 0;color:var(--kavs-muted);font-size:0.92rem;">Explore curated hampers, bouquets, and personalized keepsakes.</p>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        <select id="catFilter" style="padding:9px 12px;border-radius:8px;border:1px solid var(--kavs-border);background:#fff;"></select>
-        <select id="customFilter" style="padding:9px 12px;border-radius:8px;border:1px solid var(--kavs-border);background:#fff;">
-          <option value="">All Types</option>
-          <option value="yes">Customizable Only</option>
-        </select>
-        <select id="sortSelect" style="padding:9px 12px;border-radius:8px;border:1px solid var(--kavs-border);background:#fff;">
-          <option value="newest">Newest First</option>
-          <option value="price_low">Price: Low to High</option>
-          <option value="price_high">Price: High to Low</option>
-          <option value="rating">Top Rated</option>
-        </select>
-      </div>
-    </div>
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto;">
+      <h1 class="gradient-text" id="shopTitle" style="font-size: 2.5rem; margin-bottom: 30px;">Browse All Gifts</h1>
+      <p id="shopSearchLine" style="color: var(--text-muted); margin-bottom: 20px; display:none;"></p>
 
-    <div id="shopGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;"></div>
+      <div class="products-grid" id="shopGrid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));"></div>
+    </div>
   </main>
 
   <div id="kavsFooter"></div>
@@ -44,42 +29,40 @@
       await window.KavsShell.initStorefrontShell('shop');
       const { escapeHtml, queryParam } = window.KavsAPI;
 
-      const catSelect = document.getElementById('catFilter');
-      const customSelect = document.getElementById('customFilter');
-      const sortSelect = document.getElementById('sortSelect');
+      const cat = queryParam('category');
+      const q = queryParam('q');
+      const customizable = queryParam('customizable');
+      const bestseller = queryParam('bestseller');
 
-      const initialCat = queryParam('category');
-      const initialQ = queryParam('q');
-      const initialCustom = queryParam('customizable');
-      if (initialCustom === 'yes') customSelect.value = 'yes';
+      const params = new URLSearchParams();
+      if (cat) params.set('category', cat);
+      if (q) params.set('q', q);
+      if (customizable) params.set('customizable', customizable);
+      if (bestseller) params.set('bestseller', bestseller);
 
-      async function loadShop(cat, q, custom, sort) {
-        const params = new URLSearchParams();
-        if (cat) params.set('category', cat);
-        if (q) params.set('q', q);
-        if (custom) params.set('customizable', custom);
-        if (sort) params.set('sort', sort);
-
-        const data = await window.KavsAPI.get('/api/shop/?' + params.toString());
-        if (!catSelect.options.length) {
-          catSelect.innerHTML = `<option value="">All Categories</option>` + (data.categories || []).map(
-            (c) => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`
-          ).join('');
-          catSelect.value = cat;
-        }
-        document.getElementById('shopTitle').textContent = data.selected_category ? data.selected_category.name : (q ? `Search: "${q}"` : 'Shop All Gifts');
-        const grid = document.getElementById('shopGrid');
-        if (!data.products || data.products.length === 0) {
-          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;background:#fff;border:1px solid var(--kavs-border);border-radius:14px;color:var(--kavs-muted);">No matching products found.</div>`;
-        } else {
-          grid.innerHTML = data.products.map(window.KavsShell.renderProductCard).join('');
-        }
+      const data = await window.KavsAPI.get('/api/shop/?' + params.toString());
+      if (data.selected_category) {
+        document.getElementById('shopTitle').textContent = data.selected_category.name;
+      }
+      if (q) {
+        const line = document.getElementById('shopSearchLine');
+        line.style.display = 'block';
+        line.innerHTML = `Search results for: "<span class="text-gold">${escapeHtml(q)}</span>" (${(data.products || []).length} matches)`;
       }
 
-      await loadShop(initialCat, initialQ, initialCustom, 'newest');
-      [catSelect, customSelect, sortSelect].forEach((el) => {
-        el.addEventListener('change', () => loadShop(catSelect.value, initialQ, customSelect.value, sortSelect.value));
-      });
+      const grid = document.getElementById('shopGrid');
+      if (!data.products || data.products.length === 0) {
+        grid.innerHTML = `
+          <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 60px;">
+            <i class="fa fa-magnifying-glass" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 20px;"></i>
+            <h3>No gifts found matching your criteria.</h3>
+            <p style="color: var(--text-muted); margin-top: 8px; margin-bottom: 20px;">Try searching for something else.</p>
+            <a href="shop.html" class="btn-primary">View All Products</a>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = data.products.map(window.KavsShell.renderProductCard).join('');
+      }
     })();
   </script>
 </body>

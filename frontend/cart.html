@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shopping Cart — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>My Cart - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
 
-  <main style="max-width:1240px;margin:0 auto;padding:28px 20px;">
-    <h1 style="margin-bottom:24px;"><i class="fa fa-bag-shopping" style="margin-right:10px;color:var(--kavs-gold);"></i>Your Shopping Cart</h1>
-    <div id="cartContainer">Loading cart...</div>
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto;" id="cartRoot">
+      <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 30px;"><i class="fa fa-shopping-cart" style="margin-right: 15px;"></i>Your Shopping Cart</h1>
+      <div id="cartContent" style="color:var(--text-muted);">Loading your cart...</div>
+    </div>
   </main>
 
   <div id="kavsFooter"></div>
@@ -25,107 +27,184 @@
       await window.KavsShell.initStorefrontShell('cart');
       const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
 
-      async function renderCart(data) {
+      async function loadCart() {
+        const data = await window.KavsAPI.get('/api/cart/');
         window.KavsShell.updateCartBadge(data.cart_count || 0);
-        const container = document.getElementById('cartContainer');
         const items = data.items || [];
-        if (items.length === 0) {
-          container.innerHTML = `
-            <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:48px;text-align:center;">
-              <div style="font-size:3rem;margin-bottom:12px;">🛒</div>
-              <h2>Your cart is empty</h2>
-              <p style="color:var(--kavs-muted);margin-bottom:20px;">Explore curated hampers, bouquets, or build your own box.</p>
-              <a href="shop.html" class="btn-primary" style="padding:12px 24px;border-radius:999px;text-decoration:none;">Continue Shopping</a>
+        const wrap = document.getElementById('cartContent');
+
+        if (!items.length) {
+          wrap.innerHTML = `
+            <div class="glass-card" style="text-align: center; padding: 80px 20px; max-width: 600px; margin: 40px auto;">
+              <i class="fa fa-shopping-basket" style="font-size: 4rem; color: var(--text-muted); margin-bottom: 25px;"></i>
+              <h2>Your Cart is Empty</h2>
+              <p style="color: var(--text-muted); margin-top: 10px; margin-bottom: 30px;">Looks like you haven't added any beautiful gifts to your cart yet.</p>
+              <a href="shop.html" class="btn-primary">Start Shopping</a>
             </div>
           `;
           return;
         }
 
-        const rowsHtml = items.map((item) => {
-          const boxHtml = item.is_custom_box && item.box_items.length
-            ? `<div style="margin-top:8px;padding:8px 10px;background:#FAF8F4;border:1px solid var(--kavs-border);border-radius:8px;font-size:0.82rem;">
-                ${item.box_items.map((bi) => `<div>• ${bi.quantity} × ${escapeHtml(bi.name)} (₹${bi.line_total.toFixed(2)})</div>`).join('')}
-               </div>`
-            : '';
+        const freeRemain = Math.max(0, 500 - Number(data.subtotal || 0));
+        wrap.innerHTML = `
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: start;">
+            <div class="glass-card" style="padding: 20px; overflow-x:auto;">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th>Product Details</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${items.map((item) => {
+                    let previewHtml = '';
+                    if (item.is_custom_box) {
+                      previewHtml = `
+                        <div class="cart-item-img" style="background: #1D1B18; color: #D4B47B; display:flex; align-items:center; justify-content:center; font-size:1.5rem; border: 1px solid var(--accent-gold);">
+                          <i class="fa fa-box-open"></i>
+                        </div>
+                        <div>
+                          <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
+                            <a href="build-box.html" style="color: var(--text-primary); text-decoration: none;">${escapeHtml(item.display_name)}</a>
+                            <span style="font-size: 0.72rem; background: #1D1B18; color: #D4B47B; padding: 2px 8px; border-radius: 999px; margin-left: 6px; font-weight: 600;">Custom Box</span>
+                          </h4>
+                          ${item.category_name ? `<span style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px;">Category: ${escapeHtml(item.category_name)}</span>` : ''}
+                          <div style="background: rgba(197, 160, 89, 0.08); border: 1px solid rgba(197,160,89,0.28); border-radius: 6px; padding: 8px 10px; font-size: 0.84rem;">
+                            <span style="color: #9A7234; font-weight: 600; display: block; margin-bottom: 4px;">Included Products:</span>
+                            <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px;">
+                              ${(item.box_items || []).map((bi) => `
+                                <li style="display: flex; justify-content: space-between; gap: 16px;">
+                                  <span>${bi.quantity} × ${escapeHtml(bi.name)}</span>
+                                  <span style="font-weight: 600;">₹${Number(bi.line_total).toFixed(2)}</span>
+                                </li>
+                              `).join('')}
+                            </ul>
+                          </div>
+                          ${item.custom_message ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px;"><strong>Gift Note:</strong> "${escapeHtml(item.custom_message)}"</p>` : ''}
+                        </div>
+                      `;
+                    } else if (item.subproduct_id) {
+                      previewHtml = `
+                        ${item.image ? `<img src="${escapeHtml(mediaUrl(item.image))}" alt="${escapeHtml(item.display_name)}" class="cart-item-img">` : `<div class="cart-item-img" style="background: #eee;"></div>`}
+                        <div>
+                          <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
+                            ${escapeHtml(item.display_name)}
+                            ${item.is_removed_subproduct ? `<span style="font-size: 0.78rem; color: #ff6b81; font-weight: 600; margin-left: 6px;">(Removed)</span>` : ''}
+                          </h4>
+                        </div>
+                      `;
+                    } else {
+                      const img = item.image;
+                      previewHtml = `
+                        ${img ? `<img src="${escapeHtml(mediaUrl(img))}" alt="${escapeHtml(item.display_name)}" class="cart-item-img">` : `<div class="cart-item-img" style="background: #f3efe8; display:flex; align-items:center; justify-content:center;">🎁</div>`}
+                        <div>
+                          <h4 style="font-size: 1.1rem; margin-bottom: 5px;">
+                            ${item.product_slug ? `<a href="product.html?slug=${encodeURIComponent(item.product_slug)}" style="color: var(--text-primary); text-decoration: none;">${escapeHtml(item.display_name)}</a>` : escapeHtml(item.display_name)}
+                          </h4>
+                          ${(item.custom_name || item.custom_message) ? `
+                            <div style="background: rgba(197, 160, 89, 0.1); border: 1px solid rgba(197,160,89,0.3); border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.8rem;">
+                              <span style="color: var(--accent-gold); font-weight: 600; display: block; margin-bottom: 3px;"><i class="fa fa-wand-magic-sparkles"></i> Customizations:</span>
+                              ${item.custom_name ? `<p><strong>Name:</strong> "${escapeHtml(item.custom_name)}"</p>` : ''}
+                              ${item.custom_message ? `<p><strong>Message:</strong> "${escapeHtml(item.custom_message)}"</p>` : ''}
+                            </div>
+                          ` : ''}
+                          ${((item.addons && item.addons.length) || (item.addon_subproducts && item.addon_subproducts.length)) ? `
+                            <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.85rem;">
+                              <span style="color: var(--text-primary); font-weight: 600; display: block; margin-bottom: 5px;"><i class="fa fa-plus-circle"></i> Added Extras:</span>
+                              <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px;">
+                                ${(item.addons || []).map((a) => `<li style="display:flex;justify-content:space-between;"><span>${escapeHtml(a.name)}</span><span style="color:var(--accent-gold);">+₹${Number(a.price).toFixed(2)}</span></li>`).join('')}
+                                ${(item.addon_subproducts || []).map((a) => `<li style="display:flex;justify-content:space-between;"><span>${escapeHtml(a.name)}</span><span style="color:var(--accent-gold);">+₹${Number(a.price).toFixed(2)}</span></li>`).join('')}
+                              </ul>
+                            </div>
+                          ` : ''}
+                        </div>
+                      `;
+                    }
 
-          const allAddons = [...(item.addons || []), ...(item.addon_subproducts || [])];
-          const addonsHtml = allAddons.length
-            ? `<div style="margin-top:8px;padding:8px 10px;background:#F4F8F6;border:1px solid #C6E6D5;border-radius:8px;font-size:0.82rem;">
-                <strong>Added Extras:</strong>
-                ${allAddons.map((a) => `<div>+ ${escapeHtml(a.name)} (₹${a.price.toFixed(2)})</div>`).join('')}
-               </div>`
-            : '';
+                    const unitPrice = item.is_custom_box
+                      ? `₹${Number(item.unit_price).toFixed(2)}`
+                      : item.subproduct_id
+                        ? '-'
+                        : `₹${Number(item.unit_price).toFixed(2)}`;
 
-          const msgHtml = item.custom_message
-            ? `<div style="font-size:0.8rem;color:var(--kavs-gold-dark);margin-top:6px;">Note: "${escapeHtml(item.custom_message)}"</div>`
-            : '';
+                    const lineTotal = Number(item.total_item_price || 0);
+                    const totalCell = item.subproduct_id
+                      ? (lineTotal > 0 ? `+₹${lineTotal.toFixed(2)}` : lineTotal < 0 ? `-₹${Math.abs(lineTotal).toFixed(2)}` : `<span style="font-size:0.85rem;color:#888;">Included</span>`)
+                      : `₹${lineTotal.toFixed(2)}`;
 
-          return `
-            <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:16px;display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
-              <div style="display:flex;gap:14px;flex:1;min-width:260px;">
-                <div style="width:76px;height:76px;border-radius:10px;background:#FAF8F4;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
-                  ${item.image ? `<img src="${escapeHtml(mediaUrl(item.image))}" style="width:100%;height:100%;object-fit:cover;">` : '🎁'}
-                </div>
-                <div style="flex:1;">
-                  <div style="font-weight:700;font-size:1rem;">${escapeHtml(item.display_name)} ${item.is_removed_subproduct ? '<span style="color:#be123c;font-size:0.82rem;">(Removed)</span>' : ''}</div>
-                  ${item.custom_name && !item.is_custom_box ? `<div style="font-size:0.8rem;color:var(--kavs-muted);">Custom Name: "${escapeHtml(item.custom_name)}"</div>` : ''}
-                  ${msgHtml}
-                  ${boxHtml}
-                  ${addonsHtml}
-                </div>
-              </div>
-              <div style="display:flex;align-items:center;gap:12px;">
-                ${item.is_removed_subproduct ? '' : `
-                  <input type="number" min="1" max="100" value="${item.quantity}" class="js-cart-qty" data-id="${item.id}" style="width:68px;padding:7px;border:1px solid var(--kavs-border);border-radius:8px;text-align:center;">
-                `}
-                <strong style="min-width:85px;text-align:right;font-size:1.05rem;">₹${item.total_item_price.toFixed(2)}</strong>
-                <button type="button" class="js-cart-remove" data-id="${item.id}" style="border:1px solid #fecdd3;background:#fff1f2;color:#be123c;padding:7px 10px;border-radius:8px;cursor:pointer;"><i class="fa fa-trash-can"></i></button>
+                    return `
+                      <tr>
+                        <td><div class="cart-item-preview">${previewHtml}</div></td>
+                        <td>
+                          <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="number" class="js-qty-input" data-item-id="${item.id}" value="${item.quantity}" min="${item.subproduct_id ? 0 : 1}" max="100" style="width: 60px; padding: 6px; border-radius: 4px; background: #fff; border: 1px solid var(--border-color); color: var(--text-primary); text-align: center;">
+                            <button type="button" class="btn-secondary js-update-qty" data-item-id="${item.id}" style="padding: 6px 10px; border-radius: 4px; font-size: 0.8rem;"><i class="fa fa-rotate"></i></button>
+                          </div>
+                        </td>
+                        <td style="font-weight: 500; font-size: 1rem; color: var(--accent-gold-dark);">${unitPrice}</td>
+                        <td style="font-weight: 600; font-size: 1.1rem; color: var(--accent-gold-dark);">${totalCell}</td>
+                        <td>
+                          <button type="button" class="js-remove-item" data-item-id="${item.id}" style="background:none;border:none;color:#ff4757;font-size:1.1rem;cursor:pointer;" title="Remove Item"><i class="fa fa-trash-can"></i></button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+              <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+                <a href="shop.html" class="btn-secondary"><i class="fa fa-arrow-left" style="margin-right: 8px;"></i>Continue Shopping</a>
               </div>
             </div>
-          `;
-        }).join('');
 
-        container.innerHTML = `
-          <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:26px;align-items:start;">
-            <div style="display:flex;flex-direction:column;gap:14px;">${rowsHtml}</div>
-            <aside style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;position:sticky;top:90px;">
-              <h2 style="margin:0 0 16px;font-size:1.25rem;">Order Summary</h2>
-              <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span>Subtotal</span><strong>₹${data.subtotal.toFixed(2)}</strong></div>
-              <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span>Shipping</span><strong>${data.shipping === 0 ? 'FREE' : '₹' + data.shipping.toFixed(2)}</strong></div>
-              <div style="border-top:1px solid var(--kavs-border);padding-top:14px;display:flex;justify-content:space-between;font-size:1.25rem;font-weight:700;margin-bottom:18px;">
-                <span>Total</span><span>₹${data.total.toFixed(2)}</span>
+            <div class="glass-card" style="padding: 24px; position: sticky; top: 100px;">
+              <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Order Summary</h3>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem;">
+                <span style="color: var(--text-muted);">Subtotal:</span>
+                <span>₹${Number(data.subtotal).toFixed(2)}</span>
               </div>
-              <a href="checkout.html" class="btn-primary" style="display:block;text-align:center;padding:13px;border-radius:999px;text-decoration:none;font-weight:700;">Proceed to Checkout</a>
-            </aside>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem;">
+                <span style="color: var(--text-muted);">Shipping:</span>
+                <span>${Number(data.shipping) === 0 ? 'FREE' : `₹${Number(data.shipping).toFixed(2)}`}</span>
+              </div>
+              ${Number(data.shipping) > 0 ? `<p style="font-size: 0.8rem; color: var(--text-muted); margin-top: -8px; margin-bottom: 15px;">Add <strong>₹${freeRemain.toFixed(2)}</strong> more for FREE shipping!</p>` : ''}
+              <div style="background-color: rgba(197, 160, 89, 0.08); border: 1px dashed var(--border-color); padding: 12px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+                <i class="fa fa-coins" style="color: var(--accent-gold); margin-bottom: 5px;"></i>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">Loyalty Club Reward Points:</p>
+                <p style="font-size: 0.95rem; font-weight: bold; color: var(--accent-gold-dark);">You will earn +${data.potential_points || 0} points!</p>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 25px; border-top: 1px solid var(--border-color); padding-top: 15px; font-size: 1.2rem; font-weight: bold;">
+                <span>Total:</span>
+                <span class="gradient-text">₹${Number(data.total).toFixed(2)}</span>
+              </div>
+              <a href="checkout.html" class="btn-primary" style="width: 100%; padding: 14px; text-align:center; display:block; text-decoration:none;"><i class="fa fa-credit-card" style="margin-right: 8px;"></i>Proceed to Checkout</a>
+            </div>
           </div>
         `;
       }
 
-      const initial = await window.KavsAPI.get('/api/cart/');
-      await renderCart(initial);
-
-      document.getElementById('cartContainer').addEventListener('change', async (e) => {
-        const input = e.target.closest('.js-cart-qty');
-        if (!input) return;
-        try {
-          const res = await window.KavsAPI.post(`/api/cart/update/${input.dataset.id}/`, { quantity: Number(input.value || 1) });
-          await renderCart(res);
-        } catch (err) {
-          showToast(err.message, 'error');
+      document.getElementById('cartRoot').addEventListener('click', async (e) => {
+        const upBtn = e.target.closest('.js-update-qty');
+        if (upBtn) {
+          const id = upBtn.dataset.itemId;
+          const inp = document.querySelector(`.js-qty-input[data-item-id="${id}"]`);
+          await window.KavsAPI.post(`/api/cart/update/${id}/`, { quantity: Number(inp.value) });
+          showToast('Cart updated', 'success');
+          await loadCart();
+          return;
+        }
+        const remBtn = e.target.closest('.js-remove-item');
+        if (remBtn) {
+          await window.KavsAPI.del(`/api/cart/remove/${remBtn.dataset.itemId}/`);
+          showToast('Removed item', 'info');
+          await loadCart();
         }
       });
 
-      document.getElementById('cartContainer').addEventListener('click', async (e) => {
-        const btn = e.target.closest('.js-cart-remove');
-        if (!btn) return;
-        try {
-          const res = await window.KavsAPI.post(`/api/cart/remove/${btn.dataset.id}/`, {});
-          await renderCart(res);
-          showToast('Removed item from cart.');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
+      await loadCart();
     })();
   </script>
 </body>

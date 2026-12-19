@@ -3,70 +3,290 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Build Your Own Box — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Build Your Own Box - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    .byob-page { max-width: 1400px; margin: 0 auto; padding: 32px 24px 96px; font-family: 'Outfit', sans-serif; }
+    .byob-hero {
+      background: linear-gradient(135deg, #1D1B18 0%, #2C2722 100%);
+      color: #FBF8F3; border-radius: 18px; padding: 34px 36px; margin-bottom: 28px;
+      border: 1px solid rgba(194, 162, 111, 0.35);
+      display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    }
+    .byob-hero-eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #D4B47B; margin-bottom: 8px; }
+    .byob-hero-title { font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.75rem, 3.2vw, 2.5rem); color: #FFFFFF; margin: 0 0 8px; line-height: 1.15; }
+    .byob-hero-sub { color: rgba(251, 248, 243, 0.84); font-size: 0.96rem; max-width: 660px; margin: 0; }
+    .byob-steps-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+    .byob-step-pill { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(212, 180, 123, 0.35); color: #FBF8F3; padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 500; }
+    .byob-layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start; }
+    .byob-section-card { background: #FFFFFF; border: 1px solid #EAE2D6; border-radius: 16px; padding: 24px; box-shadow: 0 6px 24px rgba(24, 22, 18, 0.04); margin-bottom: 24px; }
+    .byob-section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+    .byob-section-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.35rem; color: #1D1B18; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .byob-step-num { width: 28px; height: 28px; border-radius: 50%; background: #C2A26F; color: #FFFFFF; font-family: 'Outfit', sans-serif; font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .byob-limit-banner { background: #FBF8F3; border: 1px solid #E5D4B3; border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .byob-limit-banner.reached { background: #FEF3C7; border-color: #F59E0B; }
+    .byob-limit-progress-wrap { flex: 1; min-width: 180px; height: 8px; background: #EAE2D6; border-radius: 999px; overflow: hidden; }
+    .byob-limit-progress-fill { height: 100%; background: linear-gradient(90deg, #C2A26F, #1D1B18); border-radius: 999px; transition: width 0.25s ease; }
+    .byob-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    .byob-cat-btn { appearance: none; background: #FBF8F3; border: 1.5px solid #E5DDD0; border-radius: 14px; padding: 14px 12px; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.2s ease; color: #1D1B18; font-family: 'Outfit', sans-serif; }
+    .byob-cat-btn:hover { border-color: #C2A26F; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(194, 162, 111, 0.14); }
+    .byob-cat-btn.active { background: #1D1B18; border-color: #C2A26F; color: #FBF8F3; box-shadow: 0 10px 24px rgba(29, 27, 24, 0.18); }
+    .byob-cat-thumb { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #FFFFFF; background: #EFE8DC; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; overflow: hidden; }
+    .byob-cat-name { font-weight: 600; font-size: 0.94rem; line-height: 1.2; }
+    .byob-cat-count { font-size: 0.74rem; opacity: 0.76; }
+    .byob-search-box { position: relative; min-width: 210px; flex: 0 1 260px; }
+    .byob-search-input { width: 100%; padding: 9px 14px 9px 36px; border-radius: 999px; border: 1px solid #DFD7CA; background: #FBF8F3; color: #1D1B18; font-size: 0.88rem; font-family: 'Outfit', sans-serif; outline: none; }
+    .byob-search-input:focus { border-color: #C2A26F; background: #FFFFFF; }
+    .byob-search-box i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #8E867B; font-size: 0.85rem; }
+    .byob-products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 16px; }
+    .byob-prod-card { background: #FFFFFF; border: 1.5px solid #EAE2D6; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: all 0.2s ease; }
+    .byob-prod-card:hover { border-color: #C2A26F; box-shadow: 0 10px 24px rgba(24, 22, 18, 0.08); }
+    .byob-prod-card.selected { border-color: #B68D4C; box-shadow: 0 0 0 2px rgba(182, 141, 76, 0.22); }
+    .byob-prod-card.designing { border-color: #1D1B18; box-shadow: 0 0 0 2px rgba(29, 27, 24, 0.24); }
+    .byob-prod-img-wrap { position: relative; height: 155px; background: #FAF6EE; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .byob-prod-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .byob-prod-qty-badge { position: absolute; top: 10px; right: 10px; background: #1D1B18; color: #D4B47B; font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .byob-contains-badge { position: absolute; bottom: 10px; left: 10px; background: rgba(29, 27, 24, 0.88); color: #FFFFFF; font-size: 0.72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; backdrop-filter: blur(4px); }
+    .byob-prod-body { padding: 14px; display: flex; flex-direction: column; flex: 1; gap: 6px; }
+    .byob-prod-name { font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 600; color: #1D1B18; margin: 0; line-height: 1.3; }
+    .byob-prod-desc { font-size: 0.8rem; color: #777067; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 2px; }
+    .byob-item-types-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+    .byob-item-type-pill { font-size: 0.7rem; font-weight: 600; background: #FAF3E6; color: #8A6529; border: 1px solid #E9D8B7; border-radius: 999px; padding: 2px 8px; }
+    .byob-prod-price-row { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
+    .byob-prod-price { font-size: 1.1rem; font-weight: 700; color: #1D1B18; }
+    .byob-prod-mrp { font-size: 0.8rem; color: #9A9287; text-decoration: line-through; }
+    .byob-stock-tag { font-size: 0.74rem; font-weight: 600; color: #15803D; }
+    .byob-stock-tag.low { color: #B45309; }
+    .byob-stock-tag.out { color: #B91C1C; }
+    .byob-prod-footer { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .byob-add-btn { width: 100%; padding: 9px 14px; border-radius: 10px; border: 1px solid #C2A26F; background: #C2A26F; color: #FFFFFF; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 0.86rem; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .byob-add-btn:hover:not(:disabled) { background: #AD8D59; border-color: #AD8D59; }
+    .byob-add-btn.design-btn { background: #1D1B18; border-color: #1D1B18; color: #FBF8F3; }
+    .byob-add-btn.design-btn:hover:not(:disabled) { background: #332E28; }
+    .byob-add-btn.design-btn.is-active { background: #B68D4C; border-color: #B68D4C; color: #FFFFFF; }
+    .byob-add-btn:disabled { background: #E5E7EB; border-color: #E5E7EB; color: #6B7280; cursor: not-allowed; }
+    .byob-subsection-label { font-size: 0.88rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #8A6529; margin: 18px 0 12px; display: flex; align-items: center; gap: 8px; }
+    .byob-toolbar-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .byob-soft-btn { padding: 7px 13px; border-radius: 999px; border: 1px solid #DFD7CA; background: #FBF8F3; color: #1D1B18; font-family: 'Outfit', sans-serif; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .byob-soft-btn:hover { border-color: #C2A26F; background: #FAF3E6; }
+    .byob-stepper { display: flex; align-items: center; justify-content: space-between; border: 1.5px solid #1D1B18; border-radius: 10px; overflow: hidden; background: #FBF8F3; }
+    .byob-stepper button { width: 36px; height: 36px; border: none; background: #1D1B18; color: #FFFFFF; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s ease; }
+    .byob-stepper button:hover:not(:disabled) { background: #B68D4C; }
+    .byob-stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .byob-stepper span { font-weight: 700; font-size: 0.95rem; color: #1D1B18; padding: 0 10px; }
+    .byob-summary-card { background: #FFFFFF; border: 1.5px solid #DFD7CA; border-radius: 18px; padding: 22px; box-shadow: 0 12px 32px rgba(24, 22, 18, 0.08); position: sticky; top: 105px; }
+    .byob-summary-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #EFE8DC; padding-bottom: 14px; margin-bottom: 14px; }
+    .byob-summary-head h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.3rem; margin: 0; color: #1D1B18; }
+    .byob-design-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: #1D1B18; background: #FAF3E6; border: 1px solid #E5D4B3; padding: 5px 10px; border-radius: 8px; margin-bottom: 12px; }
+    .byob-count-pill { background: #FAF3E6; color: #9A7234; border: 1px solid #E5D4B3; border-radius: 999px; padding: 4px 11px; font-size: 0.78rem; font-weight: 700; }
+    .byob-summary-list { display: flex; flex-direction: column; gap: 12px; max-height: 310px; overflow-y: auto; margin-bottom: 16px; padding-right: 4px; }
+    .byob-summary-item { display: flex; gap: 10px; align-items: center; padding: 10px; background: #FBF8F3; border: 1px solid #EAE2D6; border-radius: 12px; }
+    .byob-summary-item img, .byob-summary-thumb-placeholder { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #EFE8DC; display: flex; align-items: center; justify-content: center; }
+    .byob-summary-info { flex: 1; min-width: 0; }
+    .byob-summary-name { font-weight: 600; font-size: 0.88rem; color: #1D1B18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .byob-summary-unit { font-size: 0.76rem; color: #777067; }
+    .byob-mini-stepper { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .byob-mini-stepper button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #D6CCC0; background: #FFFFFF; color: #1D1B18; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .byob-mini-stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .byob-mini-stepper span { font-size: 0.82rem; font-weight: 700; min-width: 18px; text-align: center; }
+    .byob-summary-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .byob-summary-line-total { font-weight: 700; font-size: 0.9rem; color: #1D1B18; }
+    .byob-remove-btn { background: none; border: none; color: #DC2626; cursor: pointer; font-size: 0.85rem; padding: 2px 4px; }
+    .byob-empty-summary { text-align: center; padding: 26px 14px; background: #FBF8F3; border: 1px dashed #DFD7CA; border-radius: 12px; color: #777067; font-size: 0.88rem; margin-bottom: 16px; }
+    .byob-field { margin-bottom: 12px; }
+    .byob-field label { display: block; font-size: 0.8rem; font-weight: 600; color: #4A443C; margin-bottom: 5px; }
+    .byob-field input, .byob-field textarea { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #DFD7CA; background: #FBF8F3; color: #1D1B18; font-family: 'Outfit', sans-serif; font-size: 0.88rem; }
+    .byob-totals { border-top: 1px solid #EFE8DC; padding-top: 14px; margin-top: 8px; margin-bottom: 16px; }
+    .byob-total-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: #5E574E; margin-bottom: 6px; }
+    .byob-grand-total { display: flex; justify-content: space-between; align-items: center; font-size: 1.25rem; font-weight: 700; color: #1D1B18; margin-top: 8px; }
+    .byob-grand-total span:last-child { color: #9A7234; }
+    .byob-actions { display: flex; flex-direction: column; gap: 10px; }
+    .byob-submit-btn { width: 100%; padding: 13px 16px; border-radius: 10px; border: none; font-family: 'Outfit', sans-serif; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .byob-submit-primary { background: #1D1B18; color: #FBF8F3; }
+    .byob-submit-primary:hover:not(:disabled) { background: #332E28; }
+    .byob-submit-gold { background: #C2A26F; color: #FFFFFF; }
+    .byob-submit-gold:hover:not(:disabled) { background: #AD8D59; }
+    .byob-submit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .byob-mobile-bar { display: none; }
+    @media (max-width: 980px) {
+      .byob-layout { grid-template-columns: 1fr; }
+      .byob-summary-card { position: static; }
+      .byob-mobile-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 95; background: #1D1B18; color: #FBF8F3; border-top: 2px solid #C2A26F; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); }
+      .byob-mobile-bar-btn { background: #C2A26F; color: #FFFFFF; border: none; border-radius: 8px; padding: 9px 16px; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+      .whatsapp-float { bottom: 78px !important; right: 16px !important; }
+    }
+    @media (max-width: 560px) {
+      .byob-page { padding: 18px 14px 96px; }
+      .byob-hero { padding: 24px 18px; }
+      .byob-section-card { padding: 16px; }
+      .byob-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .byob-prod-img-wrap { height: 130px; }
+    }
+  </style>
 </head>
 <body>
   <div id="kavsHeader"></div>
 
-  <main style="max-width:1320px;margin:0 auto;padding:28px 20px;">
-    <div style="margin-bottom:26px;">
-      <h1 style="margin:0 0 6px;">Build Your Own Box</h1>
-      <p style="margin:0;color:var(--kavs-muted);">Select a category, pick a product, customize its items up to the manager limit, and add to your cart.</p>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1.8fr 1fr;gap:28px;align-items:start;">
-      <div style="display:flex;flex-direction:column;gap:24px;">
-        <!-- Step 1: Categories -->
-        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;">
-          <h2 style="margin:0 0 14px;font-size:1.15rem;">1. Choose Category</h2>
-          <div id="catTabs" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
-        </section>
-
-        <!-- Step 2: Products -->
-        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;">
-          <h2 style="margin:0 0 14px;font-size:1.15rem;">2. Select Product</h2>
-          <div id="productsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;"></div>
-        </section>
-
-        <!-- Step 3: Items inside chosen product -->
-        <section id="itemsSection" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:none;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-            <div>
-              <h2 id="itemsSectionTitle" style="margin:0;font-size:1.15rem;">3. Choose Items for This Product</h2>
-              <div id="limitInfo" style="font-size:0.84rem;color:var(--kavs-muted);margin-top:4px;"></div>
-            </div>
-            <div style="min-width:180px;">
-              <div style="height:8px;border-radius:999px;background:#EFEAE0;overflow:hidden;">
-                <div id="limitBarFill" style="height:100%;width:0%;background:var(--kavs-gold);transition:width 0.2s ease;"></div>
-              </div>
-            </div>
-          </div>
-          <div id="productItemsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;"></div>
-        </section>
-
-        <!-- All Available Items -->
-        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;">
-          <h2 style="margin:0 0 14px;font-size:1.15rem;">All Available Items</h2>
-          <div id="allItemsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;"></div>
-        </section>
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="byob-page">
+      <div class="byob-hero">
+        <div>
+          <div class="byob-hero-eyebrow">Bespoke Gift Studio</div>
+          <h1 class="byob-hero-title">Build Your Own Gift Product</h1>
+          <p class="byob-hero-sub">Choose a category, pick a product to customize, and select items within the product's limit to design your own personalized gift box.</p>
+        </div>
+        <div class="byob-steps-pills">
+          <span class="byob-step-pill">1. Pick Category</span>
+          <span class="byob-step-pill">2. Choose Product</span>
+          <span class="byob-step-pill">3. Add Items &amp; Design</span>
+        </div>
       </div>
 
-      <!-- Summary Sidebar -->
-      <aside style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;position:sticky;top:90px;">
-        <h2 style="margin:0 0 14px;font-size:1.2rem;">Your Custom Box</h2>
-        <input type="text" id="boxTitleInput" placeholder="Box Title (optional)" style="width:100%;padding:9px 12px;border:1px solid var(--kavs-border);border-radius:8px;margin-bottom:10px;">
-        <textarea id="boxNoteInput" rows="2" placeholder="Gift note (optional)" style="width:100%;padding:9px 12px;border:1px solid var(--kavs-border);border-radius:8px;margin-bottom:14px;"></textarea>
-        <div id="summaryList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;min-height:48px;color:var(--kavs-muted);font-size:0.9rem;">No items selected yet.</div>
-        <div style="border-top:1px solid var(--kavs-border);padding-top:14px;display:flex;justify-content:space-between;font-size:1.15rem;font-weight:700;margin-bottom:14px;">
-          <span>Total</span>
-          <span id="summaryTotal">₹0.00</span>
+      <div class="byob-layout">
+        <div>
+          <section class="byob-section-card" id="byobCatSection">
+            <div class="byob-section-head">
+              <h2 class="byob-section-title"><span class="byob-step-num">1</span> Select a Category</h2>
+              <span style="font-size:0.84rem;color:#777067;">Categories are synced live with our catalog</span>
+            </div>
+            <div class="byob-cat-grid" id="byobCategoryGrid"></div>
+          </section>
+
+          <section class="byob-section-card">
+            <div class="byob-section-head">
+              <h2 class="byob-section-title">
+                <span class="byob-step-num">2</span>
+                <span>Products in <span id="activeCategoryHeading">All Categories</span></span>
+              </h2>
+              <div class="byob-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="byobProductSearch" class="byob-search-input" placeholder="Filter products..." autocomplete="off">
+              </div>
+            </div>
+            <div class="byob-products-grid" id="byobProductsGrid"></div>
+            <div id="byobProductsEmpty" style="display:none;text-align:center;padding:36px 16px;color:#777067;">
+              <i class="fa-solid fa-box-open" style="font-size:2.2rem;color:#C2A26F;margin-bottom:10px;display:block;"></i>
+              <p style="margin:0;font-size:0.95rem;">No available products found in this category yet.</p>
+            </div>
+          </section>
+
+          <section class="byob-section-card" id="byobDesignItemsSection" style="display:none;">
+            <div class="byob-section-head">
+              <div>
+                <h2 class="byob-section-title">
+                  <span class="byob-step-num">3</span>
+                  <span>Design <span id="designProductTitle"></span></span>
+                </h2>
+                <p id="designProductSubtitle" style="margin:6px 0 0 38px;font-size:0.86rem;color:#777067;"></p>
+              </div>
+              <div class="byob-toolbar-btns">
+                <button type="button" class="byob-soft-btn" id="byobSelectAllItemsBtn"><i class="fa-solid fa-check-double"></i> Fill Within Limit</button>
+                <button type="button" class="byob-soft-btn" id="byobClearItemsBtn"><i class="fa-solid fa-eraser"></i> Clear</button>
+                <div class="byob-search-box">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="text" id="byobItemSearch" class="byob-search-input" placeholder="Filter items..." autocomplete="off">
+                </div>
+              </div>
+            </div>
+
+            <div class="byob-limit-banner" id="byobLimitBanner">
+              <div>
+                <strong id="byobLimitTitle" style="font-size:0.9rem;color:#1D1B18;"></strong>
+                <div id="byobLimitSub" style="font-size:0.78rem;color:#777067;"></div>
+              </div>
+              <div class="byob-limit-progress-wrap" id="byobLimitProgressWrap" style="display:none;">
+                <div class="byob-limit-progress-fill" id="byobLimitProgressFill" style="width:0%;"></div>
+              </div>
+            </div>
+
+            <div id="byobSubproductsWrap" style="display:none;">
+              <div class="byob-subsection-label"><i class="fa-solid fa-cubes"></i> Items Inside This Product</div>
+              <div class="byob-products-grid" id="byobSubproductsGrid"></div>
+            </div>
+
+            <div id="byobProductItemsWrap" style="display:none;">
+              <div class="byob-subsection-label" id="byobProductItemsHeading"><i class="fa-solid fa-gift"></i> Items You Can Add</div>
+              <div class="byob-products-grid" id="byobProductItemsGrid"></div>
+            </div>
+
+            <div id="byobDesignEmpty" style="display:none;text-align:center;padding:28px 16px;color:#777067;">
+              <p style="margin:0;font-size:0.92rem;">No matching items found for this product.</p>
+            </div>
+          </section>
+
+          <section class="byob-section-card" id="byobAllItemsSection">
+            <div class="byob-section-head">
+              <div>
+                <h2 class="byob-section-title">
+                  <span class="byob-step-num"><i class="fa-solid fa-shapes" style="font-size:0.78rem;"></i></span>
+                  <span>All Available Items (<span id="allItemsCountBadge">0</span>)</span>
+                </h2>
+                <p style="margin:6px 0 0 38px;font-size:0.86rem;color:#777067;">Browse every item in our studio catalog to include in your custom gift.</p>
+              </div>
+              <div class="byob-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="byobAllItemSearch" class="byob-search-input" placeholder="Search all items..." autocomplete="off">
+              </div>
+            </div>
+            <div class="byob-products-grid" id="byobAllItemsGrid"></div>
+            <div id="byobAllItemsEmpty" style="display:none;text-align:center;padding:30px 16px;color:#777067;">
+              <p style="margin:0;font-size:0.92rem;">No items available yet. Items added in the Manager Dashboard will appear here.</p>
+            </div>
+          </section>
         </div>
-        <button type="button" id="addBoxCartBtn" class="btn-primary" style="width:100%;padding:12px;border-radius:999px;font-weight:700;cursor:pointer;margin-bottom:8px;">ADD BOX TO CART</button>
-        <button type="button" id="buyBoxNowBtn" style="width:100%;padding:12px;border-radius:999px;font-weight:700;background:#F59E0B;border:none;color:#1D1B18;cursor:pointer;">BUY BOX NOW</button>
-      </aside>
+
+        <aside class="byob-summary-card" id="byobSummaryCard">
+          <div class="byob-summary-head">
+            <h3>Your Custom Design</h3>
+            <span class="byob-count-pill"><span id="summaryItemCount">0</span> items</span>
+          </div>
+          <div id="summaryDesigningBadge" class="byob-design-pill" style="display:none;">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color:#9A7234;"></i>
+            <span id="summaryDesigningName"></span>
+          </div>
+          <div id="byobSummaryEmpty" class="byob-empty-summary">
+            <i class="fa-solid fa-gift" style="font-size:1.8rem;color:#C2A26F;margin-bottom:8px;display:block;"></i>
+            Select a product or pick items from the catalog to build your custom gift.
+          </div>
+          <div class="byob-summary-list" id="byobSummaryList" style="display:none;"></div>
+
+          <form id="byobBoxForm">
+            <div class="byob-field">
+              <label for="byobBoxTitle">Custom Product Name (Optional)</label>
+              <input type="text" id="byobBoxTitle" maxlength="100" placeholder="e.g. My Custom Hamper Box">
+            </div>
+            <div class="byob-field">
+              <label for="byobGiftMessage">Gift Note (Optional)</label>
+              <textarea id="byobGiftMessage" rows="2" maxlength="400" placeholder="Add a personal note for your recipient..."></textarea>
+            </div>
+            <div class="byob-totals">
+              <div class="byob-total-row"><span>Selected Items</span><span id="summaryDistinctCount">0</span></div>
+              <div class="byob-total-row"><span>Total Quantity</span><span id="summaryTotalQty">0</span></div>
+              <div class="byob-grand-total"><span>Box Total</span><span id="summaryTotalPrice">₹0.00</span></div>
+            </div>
+            <div class="byob-actions">
+              <button type="submit" id="byobAddToCartBtn" class="byob-submit-btn byob-submit-primary" disabled>
+                <i class="fa-solid fa-bag-shopping"></i> Add Custom Box to Cart
+              </button>
+              <button type="button" id="byobBuyNowBtn" class="byob-submit-btn byob-submit-gold" disabled>
+                <i class="fa-solid fa-bolt"></i> Buy Now
+              </button>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </div>
+
+    <div class="byob-mobile-bar" id="byobMobileBar">
+      <div>
+        <div style="font-size:0.74rem;color:#D4B47B;text-transform:uppercase;letter-spacing:0.08em;">
+          <span id="mobileBarQty">0</span> items selected
+        </div>
+        <div style="font-size:1.1rem;font-weight:700;" id="mobileBarTotal">₹0.00</div>
+      </div>
+      <button type="button" class="byob-mobile-bar-btn" id="byobMobileReviewBtn">Review &amp; Add Box ↑</button>
     </div>
   </main>
 
@@ -77,205 +297,488 @@
   <script>
     (async function () {
       await window.KavsShell.initStorefrontShell('build-box');
-      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
-      const data = await window.KavsAPI.get('/api/box-builder/');
+      const { escapeHtml, mediaUrl, queryParam, showToast } = window.KavsAPI;
 
+      const data = await window.KavsAPI.get('/api/box-builder/');
       const categories = data.categories || [];
       const allProducts = data.products || [];
       const allItems = data.all_items || [];
 
-      let selectedCatSlug = categories[0] ? categories[0].slug : '';
-      let selectedProduct = null;
-      const selections = new Map(); // key -> {key, type, id, name, price, stock, qty}
+      const productsMap = new Map();
+      const subproductsMap = new Map();
+      const itemsMap = new Map();
+      allProducts.forEach((p) => {
+        productsMap.set(Number(p.id), p);
+        (p.sub_products || []).forEach((sp) => subproductsMap.set(Number(sp.id), sp));
+      });
+      allItems.forEach((it) => itemsMap.set(Number(it.id), it));
 
-      function currentTotalQty() {
-        let sum = 0;
-        selections.forEach((s) => { sum += s.qty; });
-        return sum;
-      }
+      const catGrid = document.getElementById('byobCategoryGrid');
+      const productsGrid = document.getElementById('byobProductsGrid');
+      const productsEmpty = document.getElementById('byobProductsEmpty');
+      const activeHeading = document.getElementById('activeCategoryHeading');
+      const searchInput = document.getElementById('byobProductSearch');
+      const designSection = document.getElementById('byobDesignItemsSection');
+      const designTitle = document.getElementById('designProductTitle');
+      const designSubtitle = document.getElementById('designProductSubtitle');
+      const limitBanner = document.getElementById('byobLimitBanner');
+      const limitTitle = document.getElementById('byobLimitTitle');
+      const limitSub = document.getElementById('byobLimitSub');
+      const limitProgressWrap = document.getElementById('byobLimitProgressWrap');
+      const limitProgressFill = document.getElementById('byobLimitProgressFill');
+      const subproductsWrap = document.getElementById('byobSubproductsWrap');
+      const subproductsGrid = document.getElementById('byobSubproductsGrid');
+      const productItemsWrap = document.getElementById('byobProductItemsWrap');
+      const productItemsHeading = document.getElementById('byobProductItemsHeading');
+      const productItemsGrid = document.getElementById('byobProductItemsGrid');
+      const designEmpty = document.getElementById('byobDesignEmpty');
+      const itemSearchInput = document.getElementById('byobItemSearch');
+      const selectAllBtn = document.getElementById('byobSelectAllItemsBtn');
+      const clearItemsBtn = document.getElementById('byobClearItemsBtn');
+      const allItemsCountBadge = document.getElementById('allItemsCountBadge');
+      const allItemsGrid = document.getElementById('byobAllItemsGrid');
+      const allItemsEmpty = document.getElementById('byobAllItemsEmpty');
+      const allItemSearchInput = document.getElementById('byobAllItemSearch');
+      const summaryDesigningBadge = document.getElementById('summaryDesigningBadge');
+      const summaryDesigningName = document.getElementById('summaryDesigningName');
+      const summaryEmpty = document.getElementById('byobSummaryEmpty');
+      const summaryList = document.getElementById('byobSummaryList');
+      const summaryItemCount = document.getElementById('summaryItemCount');
+      const summaryDistinctCount = document.getElementById('summaryDistinctCount');
+      const summaryTotalQty = document.getElementById('summaryTotalQty');
+      const summaryTotalPrice = document.getElementById('summaryTotalPrice');
+      const addToCartBtn = document.getElementById('byobAddToCartBtn');
+      const buyNowBtn = document.getElementById('byobBuyNowBtn');
+      const mobileBarQty = document.getElementById('mobileBarQty');
+      const mobileBarTotal = document.getElementById('mobileBarTotal');
+      const summaryCard = document.getElementById('byobSummaryCard');
 
-      function renderCategories() {
-        document.getElementById('catTabs').innerHTML = categories.map((c) => `
-          <button type="button" class="js-cat-btn" data-slug="${escapeHtml(c.slug)}" style="padding:8px 16px;border-radius:999px;border:1px solid ${c.slug === selectedCatSlug ? '#1D1B18' : 'var(--kavs-border)'};background:${c.slug === selectedCatSlug ? '#1D1B18' : '#FAF8F4'};color:${c.slug === selectedCatSlug ? '#fff' : '#1D1B18'};font-weight:600;cursor:pointer;">
-            ${escapeHtml(c.name)}
+      const paramCat = queryParam('category');
+      const initialCat = (paramCat && categories.find((c) => c.slug === paramCat)) || categories[0] || null;
+      let activeCatId = initialCat ? Number(initialCat.id) : null;
+      let activeCatSlug = initialCat ? initialCat.slug : '';
+      if (activeHeading) activeHeading.textContent = initialCat ? initialCat.name : 'All Categories';
+
+      // Populate category cards with product counts
+      catGrid.innerHTML = categories.map((cat) => {
+        const cnt = allProducts.filter((p) => Number(p.category_id) === Number(cat.id)).length;
+        return `
+          <button type="button" class="byob-cat-btn ${cat.slug === activeCatSlug ? 'active' : ''}"
+                  data-cat-id="${cat.id}" data-cat-slug="${escapeHtml(cat.slug)}" data-cat-name="${escapeHtml(cat.name)}">
+            <div class="byob-cat-thumb">
+              ${cat.image ? `<img src="${escapeHtml(mediaUrl(cat.image))}" alt="${escapeHtml(cat.name)}" style="width:100%;height:100%;object-fit:cover;">` : `<span>${escapeHtml(cat.icon || '🎁')}</span>`}
+            </div>
+            <span class="byob-cat-name">${escapeHtml(cat.name)}</span>
+            <span class="byob-cat-count">${cnt} products</span>
           </button>
-        `).join('');
+        `;
+      }).join('');
+
+      let activeParentProductId = null;
+      const selectedBox = new Map();
+      const formatMoney = (num) => '₹' + Number(num || 0).toFixed(2);
+      const getActiveParentProduct = () => activeParentProductId ? productsMap.get(Number(activeParentProductId)) : null;
+      const getActiveLimit = () => { const p = getActiveParentProduct(); return p ? Number(p.item_limit || 0) : 0; };
+      const getTotalSelectedUnits = () => { let t = 0; selectedBox.forEach((q) => { t += Number(q || 0); }); return t; };
+      const getDesignItemsForParent = (parentProd) => {
+        if (!parentProd) return [];
+        const allowed = parentProd.allowed_item_ids || [];
+        return allowed.length > 0 ? allItems.filter((it) => allowed.includes(Number(it.id))) : allItems;
+      };
+      function autoPickParentForCategory(catId) {
+        const catProds = allProducts.filter((p) => !catId || Number(p.category_id) === Number(catId));
+        const withSubs = catProds.find((p) => (p.sub_products || []).length > 0);
+        const chosen = withSubs || catProds[0] || null;
+        activeParentProductId = chosen ? Number(chosen.id) : null;
+      }
+      function canIncrementUnit() {
+        const limit = getActiveLimit();
+        return limit <= 0 || getTotalSelectedUnits() < limit;
+      }
+      function setEntryQty(key, maxStock, nextQty) {
+        const prev = selectedBox.get(key) || 0;
+        let clamped = Math.max(0, Math.min(Number(nextQty) || 0, Number(maxStock || 0)));
+        const limit = getActiveLimit();
+        if (limit > 0 && clamped > prev) {
+          const room = Math.max(0, limit - (getTotalSelectedUnits() - prev));
+          clamped = Math.min(clamped, prev + room);
+        }
+        if (clamped === 0) selectedBox.delete(key);
+        else selectedBox.set(key, clamped);
+        renderAll();
+      }
+      function selectParentProduct(prodId, scrollToItems = false) {
+        const prod = productsMap.get(Number(prodId));
+        if (!prod) return;
+        if (activeParentProductId !== prod.id) {
+          selectedBox.clear();
+          activeParentProductId = prod.id;
+        }
+        if (itemSearchInput) itemSearchInput.value = '';
+        renderAll();
+        if (scrollToItems && designSection) designSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
       function renderProducts() {
-        const list = selectedCatSlug ? allProducts.filter((p) => p.category_slug === selectedCatSlug) : allProducts;
-        document.getElementById('productsGrid').innerHTML = list.map((p) => {
-          const active = selectedProduct && selectedProduct.id === p.id;
-          const limitLabel = p.item_limit > 0 ? `Max ${p.item_limit} item(s)` : 'Unlimited items';
+        const q = (searchInput ? searchInput.value.trim().toLowerCase() : '');
+        const filtered = allProducts.filter((p) => {
+          const catMatch = !activeCatId || Number(p.category_id) === activeCatId;
+          const textMatch = !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
+          return catMatch && textMatch;
+        });
+        if (!filtered.length) {
+          productsGrid.innerHTML = '';
+          productsEmpty.style.display = 'block';
+          return;
+        }
+        productsEmpty.style.display = 'none';
+        productsGrid.innerHTML = filtered.map((p) => {
+          const subs = p.sub_products || [];
+          const hasSubs = subs.length > 0;
+          const allowedCount = (p.allowed_item_ids || []).length;
+          const isDesigning = Number(activeParentProductId) === Number(p.id);
+          const qty = selectedBox.get('p:' + p.id) || 0;
+          const outOfStock = p.stock <= 0;
+          const hasDiscount = p.discount_price && Number(p.discount_price) < Number(p.price);
+          const imgHtml = p.image_url
+            ? `<img src="${escapeHtml(mediaUrl(p.image_url))}" alt="${escapeHtml(p.name)}">`
+            : `<i class="fa-solid fa-gift" style="font-size:2.4rem;color:#C2A26F;"></i>`;
+          const limitText = Number(p.item_limit || 0) > 0
+            ? `Limit: Max ${p.item_limit} items`
+            : hasSubs ? `Contains ${subs.length} items`
+            : allowedCount > 0 ? `${allowedCount} curated items` : 'All items available';
+          const qtyBadge = isDesigning ? `<span class="byob-prod-qty-badge">Selected</span>` : qty > 0 ? `<span class="byob-prod-qty-badge">${qty} in box</span>` : '';
+          const previewNames = hasSubs ? subs.map((s) => s.name) : allowedCount > 0 ? allItems.filter((it) => p.allowed_item_ids.includes(Number(it.id))).map((it) => it.name) : [];
+          const previewPills = previewNames.length
+            ? `<div class="byob-item-types-wrap">${previewNames.slice(0, 4).map((nm) => `<span class="byob-item-type-pill">${escapeHtml(nm)}</span>`).join('')}${previewNames.length > 4 ? `<span class="byob-item-type-pill">+${previewNames.length - 4} more</span>` : ''}</div>`
+            : '';
+          const standaloneControls = (!hasSubs && !outOfStock)
+            ? (qty > 0
+                ? `<div class="byob-stepper"><button type="button" class="js-prod-dec" data-id="${p.id}">-</button><span>${qty}</span><button type="button" class="js-prod-inc" data-id="${p.id}" ${qty >= p.stock ? 'disabled' : ''}>+</button></div>`
+                : `<button type="button" class="byob-add-btn js-prod-add" data-id="${p.id}"><i class="fa-solid fa-plus"></i> Add Product</button>`)
+            : '';
+
           return `
-            <div style="border:2px solid ${active ? 'var(--kavs-gold)' : 'var(--kavs-border)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:${active ? '#FFFDF8' : '#fff'};">
-              <div style="height:120px;background:#FAF8F4;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-                ${p.image ? `<img src="${escapeHtml(mediaUrl(p.image))}" style="max-width:100%;max-height:100%;object-fit:contain;">` : '🎁'}
+            <div class="byob-prod-card ${qty > 0 ? 'selected' : ''} ${isDesigning ? 'designing' : ''}">
+              <div class="byob-prod-img-wrap">${imgHtml}<span class="byob-contains-badge">${escapeHtml(limitText)}</span>${qtyBadge}</div>
+              <div class="byob-prod-body">
+                <h3 class="byob-prod-name">${escapeHtml(p.name)}</h3>
+                ${p.description ? `<p class="byob-prod-desc">${escapeHtml(p.description)}</p>` : ''}
+                ${previewPills}
+                <div class="byob-prod-price-row">
+                  <span class="byob-prod-price">${formatMoney(p.final_price)}</span>
+                  ${hasDiscount ? `<span class="byob-prod-mrp">${formatMoney(p.price)}</span>` : ''}
+                </div>
+                <span class="byob-stock-tag ${outOfStock ? 'out' : ''}">${outOfStock ? 'Out of Stock' : `In Stock: ${p.stock}`}</span>
               </div>
-              <div style="font-weight:700;">${escapeHtml(p.name)}</div>
-              <div style="font-size:0.78rem;color:var(--kavs-muted);">${limitLabel} • ${p.sub_product_count} option(s)</div>
-              <button type="button" class="js-select-product btn-primary" data-pid="${p.id}" style="padding:7px 10px;border-radius:8px;font-size:0.82rem;cursor:pointer;">Choose Items for This Product</button>
+              <div class="byob-prod-footer">
+                <button type="button" class="byob-add-btn design-btn ${isDesigning ? 'is-active' : ''} js-design-product" data-id="${p.id}">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  ${isDesigning ? 'Designing Items Below' : 'Choose Items for This Product'}
+                </button>
+                ${standaloneControls}
+              </div>
             </div>
           `;
-        }).join('') || `<div style="color:var(--kavs-muted);">No products in this category yet.</div>`;
+        }).join('');
       }
 
-      function itemCardHtml(entry, type) {
-        const key = `${type}-${entry.id}`;
-        const price = Number(entry.final_price || entry.cost_price || entry.price || 0);
-        const sel = selections.get(key);
-        const qty = sel ? sel.qty : 0;
+      function renderItemCard({ key, id, name, description, price, oldPrice, stock, imageUrl, badgeText, incCls, decCls, addCls }) {
+        const qty = selectedBox.get(key) || 0;
+        const outOfStock = stock <= 0;
+        const lowStock = stock > 0 && stock <= 5;
+        const atLimit = !canIncrementUnit();
+        const imgHtml = imageUrl ? `<img src="${escapeHtml(mediaUrl(imageUrl))}" alt="${escapeHtml(name)}">` : `<i class="fa-solid fa-box-open" style="font-size:2.1rem;color:#C2A26F;"></i>`;
+        const badgeHtml = qty > 0 ? `<span class="byob-prod-qty-badge">${qty} added</span>` : '';
+        const leftTag = badgeText ? `<span class="byob-contains-badge">${escapeHtml(badgeText)}</span>` : '';
+        const stockHtml = outOfStock ? `<span class="byob-stock-tag out">Out of Stock</span>` : lowStock ? `<span class="byob-stock-tag low">Only ${stock} left</span>` : `<span class="byob-stock-tag">In Stock: ${stock}</span>`;
+        const controlsHtml = outOfStock
+          ? `<button type="button" class="byob-add-btn" disabled>Out of Stock</button>`
+          : qty > 0
+            ? `<div class="byob-stepper"><button type="button" class="${decCls}" data-id="${id}">-</button><span>${qty}</span><button type="button" class="${incCls}" data-id="${id}" ${(qty >= stock || atLimit) ? 'disabled' : ''}>+</button></div>`
+            : `<button type="button" class="byob-add-btn ${addCls}" data-id="${id}" ${atLimit ? 'disabled' : ''}><i class="fa-solid fa-plus"></i> ${atLimit ? 'Limit Reached' : 'Include Item'}</button>`;
+
         return `
-          <div style="border:1px solid ${qty > 0 ? 'var(--kavs-gold)' : 'var(--kavs-border)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:${qty > 0 ? '#FFFDF8' : '#fff'};">
-            <div style="height:90px;background:#FAF8F4;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-              ${entry.image ? `<img src="${escapeHtml(mediaUrl(entry.image))}" style="max-width:100%;max-height:100%;object-fit:contain;">` : '📦'}
+          <div class="byob-prod-card ${qty > 0 ? 'selected' : ''}">
+            <div class="byob-prod-img-wrap">${imgHtml}${leftTag}${badgeHtml}</div>
+            <div class="byob-prod-body">
+              <h3 class="byob-prod-name">${escapeHtml(name)}</h3>
+              ${description ? `<p class="byob-prod-desc">${escapeHtml(description)}</p>` : ''}
+              <div class="byob-prod-price-row">
+                <span class="byob-prod-price">${formatMoney(price)}</span>
+                ${oldPrice ? `<span class="byob-prod-mrp">${formatMoney(oldPrice)}</span>` : ''}
+              </div>
+              ${stockHtml}
             </div>
-            <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(entry.name)}</div>
-            <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
-              <strong>₹${price.toFixed(2)}</strong>
-              <span style="color:var(--kavs-muted);">Stock: ${entry.stock}</span>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <button type="button" class="js-qty-btn" data-key="${key}" data-delta="-1" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--kavs-border);background:#fff;cursor:pointer;">-</button>
-              <strong style="min-width:20px;text-align:center;">${qty}</strong>
-              <button type="button" class="js-qty-btn" data-key="${key}" data-delta="1" data-type="${type}" data-id="${entry.id}" data-name="${escapeHtml(entry.name)}" data-price="${price}" data-stock="${entry.stock}" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--kavs-border);background:#1D1B18;color:#fff;cursor:pointer;">+</button>
-            </div>
+            <div class="byob-prod-footer">${controlsHtml}</div>
           </div>
         `;
       }
 
-      function renderItemsSection() {
-        const sec = document.getElementById('itemsSection');
-        if (!selectedProduct) {
-          sec.style.display = 'none';
-        } else {
-          sec.style.display = 'block';
-          document.getElementById('itemsSectionTitle').textContent = `3. Choose Items for ${selectedProduct.name}`;
-          const limit = selectedProduct.item_limit || 0;
-          const totalQty = currentTotalQty();
-          document.getElementById('limitInfo').textContent = limit > 0 ? `Selected ${totalQty} / ${limit} item(s) allowed` : `Selected ${totalQty} item(s) (No limit)`;
-          document.getElementById('limitBarFill').style.width = limit > 0 ? `${Math.min(100, (totalQty / limit) * 100)}%` : '100%';
+      function renderDesignItems() {
+        const parentProd = getActiveParentProduct();
+        if (!parentProd) { designSection.style.display = 'none'; return; }
+        designSection.style.display = 'block';
+        designTitle.textContent = parentProd.name;
 
-          const allowedIds = new Set(selectedProduct.allowed_item_ids || []);
-          const scopedItems = allowedIds.size > 0 ? allItems.filter((i) => allowedIds.has(i.id)) : allItems;
-          const spHtml = (selectedProduct.sub_products || []).map((sp) => itemCardHtml(sp, 'subproduct')).join('');
-          const itHtml = scopedItems.map((it) => itemCardHtml(it, 'item')).join('');
-          document.getElementById('productItemsGrid').innerHTML = (spHtml + itHtml) || `<div style="color:var(--kavs-muted);">No items configured for this product.</div>`;
+        const subs = parentProd.sub_products || [];
+        const prodItems = getDesignItemsForParent(parentProd);
+        const limit = Number(parentProd.item_limit || 0);
+        const totalUsed = getTotalSelectedUnits();
+        const hasRestricted = (parentProd.allowed_item_ids || []).length > 0;
+
+        designSubtitle.textContent = subs.length > 0
+          ? `Includes ${subs.length} product item(s)${hasRestricted ? ` + ${prodItems.length} allowed item(s)` : ' + studio items below'}.`
+          : hasRestricted
+            ? `Select from the ${prodItems.length} allowed item(s) configured for "${parentProd.name}".`
+            : `Pick any items below to design your custom "${parentProd.name}".`;
+
+        if (limit > 0) {
+          const pct = Math.min(100, Math.round((totalUsed / limit) * 100));
+          limitBanner.classList.toggle('reached', totalUsed >= limit);
+          limitTitle.textContent = `Item Limit: ${totalUsed} / ${limit} items selected`;
+          limitSub.textContent = totalUsed >= limit ? `Maximum limit of ${limit} item(s) reached for "${parentProd.name}".` : `You can add up to ${limit - totalUsed} more item(s) inside "${parentProd.name}".`;
+          limitProgressWrap.style.display = 'block';
+          limitProgressFill.style.width = `${pct}%`;
+        } else {
+          limitBanner.classList.remove('reached');
+          limitTitle.textContent = `Selected: ${totalUsed} item(s) (No item limit)`;
+          limitSub.textContent = `Add as many items as you like inside "${parentProd.name}".`;
+          limitProgressWrap.style.display = 'none';
         }
-        document.getElementById('allItemsGrid').innerHTML = allItems.map((it) => itemCardHtml(it, 'item')).join('') || `<div style="color:var(--kavs-muted);">No items available.</div>`;
+
+        const q = (itemSearchInput ? itemSearchInput.value.trim().toLowerCase() : '');
+        const filteredSubs = subs.filter((sp) => !q || sp.name.toLowerCase().includes(q) || (sp.description || '').toLowerCase().includes(q));
+        const filteredItems = prodItems.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.description || '').toLowerCase().includes(q));
+
+        if (filteredSubs.length) {
+          subproductsWrap.style.display = 'block';
+          subproductsGrid.innerHTML = filteredSubs.map((sp) => renderItemCard({
+            key: 'sp:' + sp.id, id: sp.id, name: sp.name, description: sp.description,
+            price: sp.final_price, oldPrice: (sp.discount_price && Number(sp.discount_price) < Number(sp.price)) ? sp.price : '',
+            stock: sp.stock, imageUrl: sp.image_url, badgeText: parentProd.name,
+            incCls: 'js-sp-inc', decCls: 'js-sp-dec', addCls: 'js-sp-add',
+          })).join('');
+        } else {
+          subproductsWrap.style.display = 'none';
+          subproductsGrid.innerHTML = '';
+        }
+
+        if (filteredItems.length) {
+          productItemsWrap.style.display = 'block';
+          productItemsHeading.innerHTML = `<i class="fa-solid fa-gift"></i> ` + (hasRestricted ? `Allowed Items for ${escapeHtml(parentProd.name)}` : `Items You Can Add Inside ${escapeHtml(parentProd.name)}`);
+          productItemsGrid.innerHTML = filteredItems.map((it) => renderItemCard({
+            key: 'it:' + it.id, id: it.id, name: it.name, description: it.description,
+            price: it.final_price, oldPrice: '', stock: it.stock, imageUrl: it.image_url, badgeText: it.category_name,
+            incCls: 'js-it-inc', decCls: 'js-it-dec', addCls: 'js-it-add',
+          })).join('');
+        } else {
+          productItemsWrap.style.display = 'none';
+          productItemsGrid.innerHTML = '';
+        }
+        designEmpty.style.display = (!filteredSubs.length && !filteredItems.length) ? 'block' : 'none';
       }
 
-      function renderSummary() {
-        const listEl = document.getElementById('summaryList');
-        if (selections.size === 0) {
-          listEl.innerHTML = 'No items selected yet.';
-          document.getElementById('summaryTotal').textContent = '₹0.00';
+      function renderAllItems() {
+        allItemsCountBadge.textContent = allItems.length;
+        const q = (allItemSearchInput ? allItemSearchInput.value.trim().toLowerCase() : '');
+        const filtered = allItems.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.category_name || '').toLowerCase().includes(q) || (it.description || '').toLowerCase().includes(q));
+        if (!filtered.length) {
+          allItemsGrid.innerHTML = '';
+          allItemsEmpty.style.display = 'block';
           return;
         }
-        let total = 0;
-        const html = [];
-        selections.forEach((s) => {
-          const line = s.price * s.qty;
-          total += line;
-          html.push(`
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--kavs-border);color:#1D1B18;">
-              <span>${s.qty} × ${escapeHtml(s.name)}</span>
-              <strong>₹${line.toFixed(2)}</strong>
-            </div>
-          `);
-        });
-        listEl.innerHTML = html.join('');
-        document.getElementById('summaryTotal').textContent = '₹' + total.toFixed(2);
+        allItemsEmpty.style.display = 'none';
+        allItemsGrid.innerHTML = filtered.map((it) => renderItemCard({
+          key: 'it:' + it.id, id: it.id, name: it.name, description: it.description,
+          price: it.final_price, oldPrice: '', stock: it.stock, imageUrl: it.image_url, badgeText: it.category_name,
+          incCls: 'js-it-inc', decCls: 'js-it-dec', addCls: 'js-it-add',
+        })).join('');
       }
 
-      document.getElementById('catTabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('.js-cat-btn');
-        if (!btn) return;
-        selectedCatSlug = btn.dataset.slug;
-        selectedProduct = null;
-        selections.clear();
-        renderCategories();
+      let currentSerialized = [];
+      let currentParentIdToSubmit = '';
+      function renderSummary() {
+        const entries = Array.from(selectedBox.entries());
+        let totalUnits = 0;
+        let totalPrice = 0;
+        currentSerialized = [];
+        let hasSubOrItem = false;
+        const parentProd = getActiveParentProduct();
+
+        if (!entries.length) {
+          summaryEmpty.style.display = 'block';
+          summaryList.style.display = 'none';
+          summaryList.innerHTML = '';
+        } else {
+          summaryEmpty.style.display = 'none';
+          summaryList.style.display = 'flex';
+          summaryList.innerHTML = entries.map(([key, qty]) => {
+            const [prefix, rawId] = key.split(':');
+            const id = Number(rawId);
+            let item = null, subtitle = '', incClass = '', decClass = '';
+            if (prefix === 'sp') {
+              item = subproductsMap.get(id); subtitle = item ? item.product_name : ''; incClass = 'js-sp-inc'; decClass = 'js-sp-dec';
+              currentSerialized.push({ subproduct_id: id, quantity: qty }); hasSubOrItem = true;
+            } else if (prefix === 'it') {
+              item = itemsMap.get(id); subtitle = item ? item.category_name : ''; incClass = 'js-it-inc'; decClass = 'js-it-dec';
+              currentSerialized.push({ item_id: id, quantity: qty }); hasSubOrItem = true;
+            } else {
+              item = productsMap.get(id); subtitle = item ? item.category_name : ''; incClass = 'js-prod-inc'; decClass = 'js-prod-dec';
+              currentSerialized.push({ product_id: id, quantity: qty });
+            }
+            if (!item) return '';
+            const unit = Number(item.final_price);
+            const lineTotal = unit * qty;
+            totalUnits += qty;
+            totalPrice += lineTotal;
+            const thumb = item.image_url ? `<img src="${escapeHtml(mediaUrl(item.image_url))}" alt="${escapeHtml(item.name)}">` : `<div class="byob-summary-thumb-placeholder"><i class="fa-solid fa-gift" style="color:#C2A26F;"></i></div>`;
+            const atLimit = !canIncrementUnit();
+            return `
+              <div class="byob-summary-item">
+                ${thumb}
+                <div class="byob-summary-info">
+                  <div class="byob-summary-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
+                  <div class="byob-summary-unit">${escapeHtml(subtitle)} · ${formatMoney(unit)} each</div>
+                  <div class="byob-mini-stepper">
+                    <button type="button" class="${decClass}" data-id="${item.id}">-</button>
+                    <span>${qty}</span>
+                    <button type="button" class="${incClass}" data-id="${item.id}" ${(qty >= item.stock || atLimit) ? 'disabled' : ''}>+</button>
+                  </div>
+                </div>
+                <div class="byob-summary-right">
+                  <span class="byob-summary-line-total">${formatMoney(lineTotal)}</span>
+                  <button type="button" class="byob-remove-btn js-item-remove" data-key="${escapeHtml(key)}"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (parentProd) {
+          summaryDesigningBadge.style.display = 'inline-flex';
+          const limitSuffix = Number(parentProd.item_limit || 0) > 0 ? ` (Max ${parentProd.item_limit})` : '';
+          summaryDesigningName.textContent = `Designing: ${parentProd.name}${limitSuffix}`;
+          currentParentIdToSubmit = hasSubOrItem ? String(parentProd.id) : '';
+        } else {
+          summaryDesigningBadge.style.display = 'none';
+          currentParentIdToSubmit = '';
+        }
+
+        summaryItemCount.textContent = totalUnits;
+        summaryDistinctCount.textContent = entries.length;
+        summaryTotalQty.textContent = totalUnits;
+        summaryTotalPrice.textContent = formatMoney(totalPrice);
+        addToCartBtn.disabled = entries.length === 0;
+        buyNowBtn.disabled = entries.length === 0;
+        mobileBarQty.textContent = totalUnits;
+        mobileBarTotal.textContent = formatMoney(totalPrice);
+      }
+
+      function renderAll() {
         renderProducts();
-        renderItemsSection();
+        renderDesignItems();
+        renderAllItems();
         renderSummary();
+      }
+
+      catGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.byob-cat-btn');
+        if (!btn) return;
+        catGrid.querySelectorAll('.byob-cat-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCatId = Number(btn.dataset.catId) || null;
+        activeCatSlug = btn.dataset.catSlug || '';
+        if (activeHeading) activeHeading.textContent = btn.dataset.catName || '';
+        selectedBox.clear();
+        autoPickParentForCategory(activeCatId);
+        renderAll();
       });
 
-      document.getElementById('productsGrid').addEventListener('click', (e) => {
-        const btn = e.target.closest('.js-select-product');
-        if (!btn) return;
-        selectedProduct = allProducts.find((p) => String(p.id) === btn.dataset.pid) || null;
-        selections.clear();
-        renderProducts();
-        renderItemsSection();
-        renderSummary();
+      searchInput.addEventListener('input', renderProducts);
+      itemSearchInput.addEventListener('input', renderDesignItems);
+      allItemSearchInput.addEventListener('input', renderAllItems);
+
+      selectAllBtn.addEventListener('click', () => {
+        const parentProd = getActiveParentProduct();
+        if (!parentProd) return;
+        const limit = Number(parentProd.item_limit || 0);
+        const pool = [
+          ...(parentProd.sub_products || []).map((sp) => ({ key: 'sp:' + sp.id, stock: sp.stock })),
+          ...getDesignItemsForParent(parentProd).map((it) => ({ key: 'it:' + it.id, stock: it.stock })),
+        ];
+        for (const entry of pool) {
+          if (entry.stock <= 0) continue;
+          if (limit > 0 && getTotalSelectedUnits() >= limit) break;
+          if (!selectedBox.has(entry.key)) selectedBox.set(entry.key, 1);
+        }
+        renderAll();
+      });
+
+      clearItemsBtn.addEventListener('click', () => {
+        selectedBox.clear();
+        renderAll();
       });
 
       document.addEventListener('click', (e) => {
-        const btn = e.target.closest('.js-qty-btn');
-        if (!btn) return;
-        const key = btn.dataset.key;
-        const delta = Number(btn.dataset.delta);
-        const cur = selections.get(key);
-        if (delta > 0) {
-          const limit = selectedProduct ? (selectedProduct.item_limit || 0) : 0;
-          if (limit > 0 && currentTotalQty() + 1 > limit) {
-            showToast(`"${selectedProduct.name}" allows at most ${limit} item(s).`, 'error');
-            return;
-          }
-          const stock = Number(btn.dataset.stock || (cur ? cur.stock : 0));
-          const nextQty = (cur ? cur.qty : 0) + 1;
-          if (nextQty > stock) {
-            showToast(`Only ${stock} unit(s) in stock.`, 'error');
-            return;
-          }
-          selections.set(key, cur ? { ...cur, qty: nextQty } : {
-            key,
-            type: btn.dataset.type,
-            id: Number(btn.dataset.id),
-            name: btn.dataset.name,
-            price: Number(btn.dataset.price),
-            stock,
-            qty: 1,
-          });
-        } else if (cur) {
-          if (cur.qty <= 1) selections.delete(key);
-          else cur.qty -= 1;
-        }
-        renderItemsSection();
-        renderSummary();
+        const designBtn = e.target.closest('.js-design-product');
+        if (designBtn) { selectParentProduct(designBtn.dataset.id, true); return; }
+
+        const spAdd = e.target.closest('.js-sp-add');
+        if (spAdd) { const sp = subproductsMap.get(Number(spAdd.dataset.id)); if (sp) setEntryQty('sp:' + sp.id, sp.stock, 1); return; }
+        const spInc = e.target.closest('.js-sp-inc');
+        if (spInc) { const sp = subproductsMap.get(Number(spInc.dataset.id)); if (sp) setEntryQty('sp:' + sp.id, sp.stock, (selectedBox.get('sp:' + sp.id) || 0) + 1); return; }
+        const spDec = e.target.closest('.js-sp-dec');
+        if (spDec) { const sp = subproductsMap.get(Number(spDec.dataset.id)); if (sp) setEntryQty('sp:' + sp.id, sp.stock, (selectedBox.get('sp:' + sp.id) || 0) - 1); return; }
+
+        const itAdd = e.target.closest('.js-it-add');
+        if (itAdd) { const it = itemsMap.get(Number(itAdd.dataset.id)); if (it) setEntryQty('it:' + it.id, it.stock, 1); return; }
+        const itInc = e.target.closest('.js-it-inc');
+        if (itInc) { const it = itemsMap.get(Number(itInc.dataset.id)); if (it) setEntryQty('it:' + it.id, it.stock, (selectedBox.get('it:' + it.id) || 0) + 1); return; }
+        const itDec = e.target.closest('.js-it-dec');
+        if (itDec) { const it = itemsMap.get(Number(itDec.dataset.id)); if (it) setEntryQty('it:' + it.id, it.stock, (selectedBox.get('it:' + it.id) || 0) - 1); return; }
+
+        const prodAdd = e.target.closest('.js-prod-add');
+        if (prodAdd) { const p = productsMap.get(Number(prodAdd.dataset.id)); if (p) setEntryQty('p:' + p.id, p.stock, 1); return; }
+        const prodInc = e.target.closest('.js-prod-inc');
+        if (prodInc) { const p = productsMap.get(Number(prodInc.dataset.id)); if (p) setEntryQty('p:' + p.id, p.stock, (selectedBox.get('p:' + p.id) || 0) + 1); return; }
+        const prodDec = e.target.closest('.js-prod-dec');
+        if (prodDec) { const p = productsMap.get(Number(prodDec.dataset.id)); if (p) setEntryQty('p:' + p.id, p.stock, (selectedBox.get('p:' + p.id) || 0) - 1); return; }
+
+        const remBtn = e.target.closest('.js-item-remove');
+        if (remBtn) { selectedBox.delete(remBtn.dataset.key); renderAll(); }
       });
 
-      async function saveBox(redirectToCheckout) {
-        if (selections.size === 0) {
-          showToast('Please select at least one item.', 'error');
-          return;
-        }
-        const items = [];
-        selections.forEach((s) => {
-          items.push(s.type === 'subproduct' ? { subproduct_id: s.id, quantity: s.qty } : { item_id: s.id, quantity: s.qty });
-        });
+      async function submitBox(buyNow) {
+        addToCartBtn.disabled = true;
+        buyNowBtn.disabled = true;
         try {
           const res = await window.KavsAPI.post('/api/box-builder/add/', {
-            category_slug: selectedCatSlug,
-            parent_product_id: selectedProduct ? selectedProduct.id : null,
-            box_title: document.getElementById('boxTitleInput').value.trim(),
-            gift_message: document.getElementById('boxNoteInput').value.trim(),
-            items,
+            items: currentSerialized,
+            box_title: document.getElementById('byobBoxTitle').value.trim(),
+            gift_message: document.getElementById('byobGiftMessage').value.trim(),
+            category_slug: activeCatSlug,
+            parent_product_id: currentParentIdToSubmit || null,
           });
           window.KavsShell.updateCartBadge(res.cart_count);
-          window.location.href = redirectToCheckout ? 'checkout.html' : 'cart.html';
+          window.location.href = buyNow ? 'checkout.html' : 'cart.html';
         } catch (err) {
           showToast(err.message, 'error');
+          renderSummary();
         }
       }
 
-      document.getElementById('addBoxCartBtn').addEventListener('click', () => saveBox(false));
-      document.getElementById('buyBoxNowBtn').addEventListener('click', () => saveBox(true));
+      document.getElementById('byobBoxForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitBox(false);
+      });
+      buyNowBtn.addEventListener('click', () => submitBox(true));
+      document.getElementById('byobMobileReviewBtn').addEventListener('click', () => {
+        summaryCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
 
-      renderCategories();
-      renderProducts();
-      renderItemsSection();
-      renderSummary();
+      autoPickParentForCategory(activeCatId);
+      renderAll();
     })();
   </script>
 </body>

@@ -1,32 +1,75 @@
 (function (window) {
   'use strict';
 
+  function ensureStorefrontHead() {
+    if (!document.querySelector('link[href*="font-awesome"]')) {
+      const fa = document.createElement('link');
+      fa.rel = 'stylesheet';
+      fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css';
+      document.head.appendChild(fa);
+    }
+    if (!document.querySelector('link[href*="Playfair+Display"]')) {
+      const gf = document.createElement('link');
+      gf.rel = 'stylesheet';
+      gf.href = 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Quicksand:wght@500;600;700&display=swap';
+      document.head.appendChild(gf);
+    }
+    document.body.style.fontFamily = "'Outfit', sans-serif";
+  }
+
   function initHorizontalScrollers(root = document) {
     root.querySelectorAll('.kavs-scroll-wrap').forEach((wrap) => {
       const track = wrap.querySelector('.kavs-scroll-track, .options-grid');
-      const prev = wrap.querySelector('.kavs-scroll-btn.prev');
-      const next = wrap.querySelector('.kavs-scroll-btn.next');
-      if (!track || !prev || !next) return;
+      const prevBtn = wrap.querySelector('.kavs-scroll-btn.prev');
+      const nextBtn = wrap.querySelector('.kavs-scroll-btn.next');
+      if (!track) return;
 
-      const updateButtons = () => {
-        const overflow = track.scrollWidth > track.clientWidth + 4;
-        prev.style.display = overflow && track.scrollLeft > 4 ? 'inline-flex' : overflow ? 'inline-flex' : 'none';
-        next.style.display = overflow ? 'inline-flex' : 'none';
-      };
-
-      if (!wrap.dataset.scrollerBound) {
-        wrap.dataset.scrollerBound = '1';
-        prev.addEventListener('click', () => {
-          track.scrollBy({ left: -Math.max(260, track.clientWidth * 0.7), behavior: 'smooth' });
-        });
-        next.addEventListener('click', () => {
-          track.scrollBy({ left: Math.max(260, track.clientWidth * 0.7), behavior: 'smooth' });
-        });
-        track.addEventListener('scroll', updateButtons);
-        window.addEventListener('resize', updateButtons);
+      function updateState() {
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        if (prevBtn) prevBtn.classList.toggle('is-edge', track.scrollLeft <= 4);
+        if (nextBtn) nextBtn.classList.toggle('is-edge', track.scrollLeft >= maxScroll - 4);
       }
-      setTimeout(updateButtons, 60);
+
+      if (wrap.dataset.scrollerBound !== 'true') {
+        wrap.dataset.scrollerBound = 'true';
+        if (prevBtn) {
+          prevBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const step = Math.max(240, Math.round(track.clientWidth * 0.75));
+            track.scrollBy({ left: -step, behavior: 'smooth' });
+          });
+        }
+        if (nextBtn) {
+          nextBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const step = Math.max(240, Math.round(track.clientWidth * 0.75));
+            track.scrollBy({ left: step, behavior: 'smooth' });
+          });
+        }
+        track.addEventListener('scroll', updateState, { passive: true });
+        window.addEventListener('resize', updateState);
+      }
+      wrap._refreshScrollState = updateState;
+      setTimeout(updateState, 60);
     });
+  }
+
+  window.initHorizontalScrollers = initHorizontalScrollers;
+  window.refreshScrollButtons = function () {
+    document.querySelectorAll('.kavs-scroll-wrap').forEach((wrap) => {
+      if (typeof wrap._refreshScrollState === 'function') {
+        wrap._refreshScrollState();
+      }
+    });
+  };
+
+  function socialIconHtml(key) {
+    if (key === 'instagram') return '<i class="fa-brands fa-instagram"></i>';
+    if (key === 'whatsapp') return '<i class="fa-brands fa-whatsapp"></i>';
+    if (key === 'mail') return '<i class="fa-regular fa-envelope"></i>';
+    if (key === 'facebook') return '<i class="fa-brands fa-facebook-f"></i>';
+    if (key === 'threads') return '<i class="fa-brands fa-threads"></i>';
+    return '<i class="fa-solid fa-link"></i>';
   }
 
   function renderHeader(bootstrap, activePage = '') {
@@ -36,40 +79,189 @@
     const user = (bootstrap && bootstrap.user) || { authenticated: false };
     const cartCount = (bootstrap && bootstrap.cart_count) || 0;
     const q = queryParam('q');
+    const cat = queryParam('category');
+    const bestseller = queryParam('bestseller');
 
-    const authSection = user.authenticated
-      ? `<a href="profile.html" class="kavs-icon-link"><i class="fa fa-user"></i> ${escapeHtml(user.username)} (${user.reward_points || 0} pts)</a>
-         <a href="orders.html" class="kavs-icon-link"><i class="fa fa-box"></i> Orders</a>
-         <button type="button" id="kavsLogoutBtn" class="kavs-icon-link"><i class="fa fa-right-from-bracket"></i> Logout</button>`
-      : `<a href="login.html" class="kavs-icon-link"><i class="fa fa-user"></i> Sign In</a>`;
+    const accountHtml = user.authenticated
+      ? `
+        <a href="profile.html" class="kavs-icon-link" title="My Dashboard">
+          <i class="fa-regular fa-user"></i>
+          <span class="kavs-icon-text">${escapeHtml((user.username || '').slice(0, 12))}</span>
+        </a>
+        <div class="kavs-account-dropdown">
+          <div class="kavs-dropdown-head">
+            <span class="kavs-dropdown-greeting">Welcome back,</span>
+            <strong>${escapeHtml(user.username)}</strong>
+          </div>
+          <a href="profile.html"><i class="fa-regular fa-id-badge"></i> My Dashboard</a>
+          <a href="orders.html"><i class="fa-solid fa-box"></i> My Orders</a>
+          <a href="reminders.html"><i class="fa-regular fa-calendar"></i> Date Reminders</a>
+          <a href="notifications.html"><i class="fa-regular fa-bell"></i> Notifications</a>
+          <div class="kavs-dropdown-divider"></div>
+          <a href="#logout" class="kavs-dropdown-logout js-kavs-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+      `
+      : `
+        <a href="login.html" class="kavs-icon-link" title="Sign In">
+          <i class="fa-regular fa-user"></i>
+          <span class="kavs-icon-text">Sign In</span>
+        </a>
+      `;
 
     host.innerHTML = `
-      <header class="kavs-site-header">
+      <header id="kavs-header">
         <div class="kavs-header-top">
-          <a href="index.html" class="kavs-brand-logo">KAVS GIFT STUDIO</a>
-          <form class="kavs-search-form" id="kavsGlobalSearchForm">
-            <input type="text" id="kavsGlobalSearchInput" value="${escapeHtml(q)}" placeholder="Search hampers, bouquets, personalized gifts...">
-            <button type="submit" aria-label="Search"><i class="fa fa-magnifying-glass"></i></button>
-          </form>
-          <div class="kavs-header-actions">
-            ${authSection}
-            <a href="wishlist.html" class="kavs-icon-link"><i class="fa fa-heart"></i> Wishlist</a>
-            <a href="notifications.html" class="kavs-icon-link"><i class="fa fa-bell"></i></a>
-            <a href="cart.html" class="kavs-icon-link kavs-cart-pill"><i class="fa fa-bag-shopping"></i> Cart (<span id="navCartBadge">${cartCount}</span>)</a>
+          <div class="kavs-header-left">
+            <button type="button" id="amz-sidebar-open" class="kavs-menu-btn" aria-label="Open customer menu">
+              <i class="fa-solid fa-bars"></i>
+              <span>Menu</span>
+            </button>
+          </div>
+
+          <div class="kavs-header-center">
+            <a href="index.html" class="kavs-brand-logo">KAVS GIFT STUDIO</a>
+          </div>
+
+          <div class="kavs-header-right">
+            <form action="shop.html" method="GET" class="kavs-search-form" id="kavsGlobalSearchForm" role="search">
+              <input type="text" name="q" id="kavsGlobalSearchInput" class="kavs-search-input" placeholder="Search..." value="${escapeHtml(q)}" aria-label="Search gifts">
+              <button type="submit" class="kavs-search-btn" aria-label="Submit search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </button>
+            </form>
+
+            <div class="kavs-utility-actions">
+              <div class="kavs-account-wrap">${accountHtml}</div>
+              <a href="wishlist.html" class="kavs-icon-link" title="Wishlist">
+                <i class="fa-regular fa-heart"></i>
+              </a>
+              <a href="cart.html" class="kavs-icon-link kavs-cart-link" title="Shopping Bag">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <span class="kavs-cart-badge" id="navCartBadge">${cartCount}</span>
+              </a>
+            </div>
           </div>
         </div>
-        <nav class="kavs-nav-bar">
-          <a href="index.html" class="${activePage === 'home' ? 'active' : ''}">Home</a>
-          <a href="shop.html" class="${activePage === 'shop' ? 'active' : ''}">Shop All</a>
-          <a href="categories.html" class="${activePage === 'categories' ? 'active' : ''}">Categories</a>
-          <a href="build-box.html" class="${activePage === 'build-box' ? 'active' : ''}"><i class="fa fa-box-open"></i> Build Your Own Box</a>
-          <a href="ai-finder.html" class="${activePage === 'ai-finder' ? 'active' : ''}"><i class="fa fa-wand-magic-sparkles"></i> Gift Finder</a>
-          <a href="reminders.html" class="${activePage === 'reminders' ? 'active' : ''}">Reminders</a>
-          <a href="contact.html" class="${activePage === 'contact' ? 'active' : ''}">About / Contact</a>
-          <a href="manager/index.html" style="color:var(--kavs-gold-dark);"><i class="fa fa-gauge-high"></i> Manager</a>
+
+        <nav class="kavs-header-nav" aria-label="Primary Navigation">
+          <a href="index.html" class="kavs-nav-link ${activePage === 'home' ? 'active' : ''}">HOME</a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="shop.html" class="kavs-nav-link ${activePage === 'shop' && !q && !cat && !bestseller ? 'active' : ''}">SHOP ALL</a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="shop.html?q=hamper" class="kavs-nav-link ${q === 'hamper' ? 'active' : ''}">HAMPERS</a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="shop.html?category=bouquets" class="kavs-nav-link ${cat === 'bouquets' ? 'active' : ''}">BOUQUETS</a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="shop.html?bestseller=true" class="kavs-nav-link ${bestseller === 'true' ? 'active' : ''}">BESTSELLERS</a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="build-box.html" class="kavs-nav-link kavs-nav-highlight ${activePage === 'build-box' ? 'active' : ''}">
+            <i class="fa-solid fa-box-open"></i> BUILD YOUR OWN BOX
+          </a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="ai-finder.html" class="kavs-nav-link kavs-nav-highlight ${activePage === 'ai-finder' ? 'active' : ''}">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> GIFT FINDER
+          </a>
+          <span class="kavs-nav-divider" aria-hidden="true"></span>
+          <a href="contact.html" class="kavs-nav-link ${activePage === 'contact' ? 'active' : ''}">ABOUT US</a>
         </nav>
       </header>
     `;
+
+    // Drawer + Overlay + Smart Scrolling Header
+    let overlay = document.getElementById('amz-sidebar-overlay');
+    let sidebar = document.getElementById('amz-sidebar');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'amz-sidebar-overlay';
+      overlay.className = 'amz-sidebar-overlay';
+      document.body.appendChild(overlay);
+    }
+    if (!sidebar) {
+      sidebar = document.createElement('div');
+      sidebar.id = 'amz-sidebar';
+      sidebar.className = 'amz-sidebar';
+      document.body.appendChild(sidebar);
+    }
+    sidebar.innerHTML = `
+      <div class="amz-sidebar-header">
+        ${user.authenticated ? `<i class="fa fa-user-circle"></i> Hello, ${escapeHtml(user.username)}` : `<i class="fa fa-user-circle"></i> Hello, sign in`}
+        <button id="amz-sidebar-close" class="amz-sidebar-close" aria-label="Close menu"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="amz-sidebar-content">
+        <div class="amz-sidebar-section">
+          <div class="amz-sidebar-title">Shop Collections</div>
+          <a href="index.html" class="amz-sidebar-item"><i class="fa fa-home"></i>Home</a>
+          <a href="shop.html" class="amz-sidebar-item"><i class="fa fa-gift"></i>Shop All</a>
+          <a href="shop.html?q=hamper" class="amz-sidebar-item"><i class="fa fa-basket-shopping"></i>Hampers</a>
+          <a href="shop.html?category=bouquets" class="amz-sidebar-item"><i class="fa fa-spa"></i>Bouquets</a>
+          <a href="shop.html?bestseller=true" class="amz-sidebar-item"><i class="fa fa-award"></i>Bestsellers</a>
+          <a href="build-box.html" class="amz-sidebar-item"><i class="fa fa-box-open"></i>Build Your Own Box</a>
+          <a href="ai-finder.html" class="amz-sidebar-item"><i class="fa fa-wand-magic-sparkles"></i>Gift Finder</a>
+        </div>
+        <div class="amz-sidebar-divider"></div>
+        <div class="amz-sidebar-section">
+          <div class="amz-sidebar-title">My Account</div>
+          <a href="profile.html" class="amz-sidebar-item"><i class="fa fa-user"></i>Dashboard &amp; Profile</a>
+          <a href="orders.html" class="amz-sidebar-item"><i class="fa fa-box"></i>My Orders</a>
+          <a href="wishlist.html" class="amz-sidebar-item"><i class="fa fa-heart"></i>Wishlist</a>
+          <a href="cart.html" class="amz-sidebar-item"><i class="fa fa-shopping-bag"></i>My Cart</a>
+          <a href="reminders.html" class="amz-sidebar-item"><i class="fa fa-calendar-days"></i>Date Reminders</a>
+          <a href="notifications.html" class="amz-sidebar-item"><i class="fa fa-bell"></i>Notifications</a>
+        </div>
+        <div class="amz-sidebar-divider"></div>
+        <div class="amz-sidebar-section">
+          <div class="amz-sidebar-title">Studio &amp; Support</div>
+          <a href="contact.html" class="amz-sidebar-item"><i class="fa fa-circle-info"></i>About Us &amp; Contact</a>
+          <a href="faq.html" class="amz-sidebar-item"><i class="fa fa-circle-question"></i>FAQs</a>
+          ${user.authenticated
+            ? `<a href="#logout" class="amz-sidebar-item js-kavs-logout"><i class="fa fa-sign-out-alt"></i>Sign Out</a>`
+            : `<a href="login.html" class="amz-sidebar-item"><i class="fa fa-sign-in-alt"></i>Sign In</a>`}
+        </div>
+      </div>
+    `;
+
+    const openBtn = document.getElementById('amz-sidebar-open');
+    const closeBtn = document.getElementById('amz-sidebar-close');
+    const closeSidebar = () => {
+      sidebar.classList.remove('active');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+    };
+    if (openBtn) {
+      openBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        sidebar.classList.add('active');
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+    overlay.addEventListener('click', closeSidebar);
+
+    const headerEl = document.getElementById('kavs-header');
+    if (headerEl && !window._kavsScrollBound) {
+      window._kavsScrollBound = true;
+      let lastScrollY = window.scrollY;
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            const h = document.getElementById('kavs-header');
+            const currentScrollY = window.scrollY;
+            if (h) {
+              if (currentScrollY > lastScrollY && currentScrollY > 120) {
+                h.classList.add('header-hidden');
+              } else if (currentScrollY < lastScrollY) {
+                h.classList.remove('header-hidden');
+              }
+            }
+            lastScrollY = currentScrollY;
+            ticking = false;
+          });
+          ticking = true;
+        }
+      });
+    }
 
     const form = document.getElementById('kavsGlobalSearchForm');
     if (form) {
@@ -80,16 +272,14 @@
       });
     }
 
-    const logoutBtn = document.getElementById('kavsLogoutBtn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', async () => {
-        try {
-          await window.KavsAPI.post('/api/auth/logout/', {});
-        } catch (_) {}
+    document.querySelectorAll('.js-kavs-logout').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        try { await window.KavsAPI.post('/api/auth/logout/', {}); } catch (_) {}
         window.KavsAPI.setToken('customer', '');
         window.location.href = 'index.html';
       });
-    }
+    });
   }
 
   function renderFooter(footer) {
@@ -97,103 +287,173 @@
     if (!host || !footer) return;
     const { escapeHtml, mapStoreUrl } = window.KavsAPI;
 
-    const col1Html = (footer.col1_links || [])
-      .map((l) => `<li><a href="${escapeHtml(mapStoreUrl(l.url))}">${escapeHtml(l.label)}</a></li>`)
-      .join('');
-    const col2Html = (footer.col2_links || [])
-      .map((l) => `<li><a href="${escapeHtml(mapStoreUrl(l.url))}">${escapeHtml(l.label)}</a></li>`)
-      .join('');
+    const col1Html = (footer.col1_links && footer.col1_links.length)
+      ? footer.col1_links.map((l) => `<li><a href="${escapeHtml(mapStoreUrl(l.url))}">${escapeHtml(l.label)}</a></li>`).join('')
+      : `<li><a href="shop.html">Shop All Gifts</a></li><li><a href="categories.html">Categories</a></li><li><a href="ai-finder.html">Gift Finder</a></li>`;
 
-    const socialIcons = {
-      instagram: 'fa-brands fa-instagram',
-      whatsapp: 'fa-brands fa-whatsapp',
-      mail: 'fa-solid fa-envelope',
-      facebook: 'fa-brands fa-facebook',
-      threads: 'fa-brands fa-threads',
-    };
+    const col2Html = (footer.col2_links && footer.col2_links.length)
+      ? footer.col2_links.map((l) => `<li><a href="${escapeHtml(mapStoreUrl(l.url))}">${escapeHtml(l.label)}</a></li>`).join('')
+      : `<li><a href="profile.html">My Account</a></li><li><a href="orders.html">My Orders</a></li><li><a href="faq.html">FAQs</a></li><li><a href="contact.html">Contact Us</a></li>`;
 
-    const socialHtml = (footer.social_links || [])
-      .map((s) => `
-        <li>
-          <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;">
-            <i class="${socialIcons[s.key] || 'fa fa-link'}"></i>
-            <span><strong>${escapeHtml(s.name)}:</strong> ${escapeHtml(s.label)}</span>
+    const socialLinks = footer.social_links || [];
+    const socialPillsHtml = socialLinks.length ? `
+      <div class="kavs-footer-social-pills" aria-label="Social Media Links">
+        ${socialLinks.map((s) => `
+          <a href="${escapeHtml(s.url)}" class="kavs-footer-social-pill"
+             ${s.key !== 'mail' ? 'target="_blank" rel="noopener noreferrer"' : ''}
+             title="${escapeHtml(s.name)}: ${escapeHtml(s.label)}" aria-label="${escapeHtml(s.name)}">
+            ${socialIconHtml(s.key)}
           </a>
-        </li>
-      `)
-      .join('');
+        `).join('')}
+      </div>
+    ` : '';
+
+    const socialListHtml = socialLinks.map((s) => `
+      <li>
+        <a href="${escapeHtml(s.url)}" class="kavs-footer-social-link"
+           ${s.key !== 'mail' ? 'target="_blank" rel="noopener noreferrer"' : ''}>
+          <span class="kavs-footer-social-icon">${socialIconHtml(s.key)}</span>
+          <span class="kavs-footer-social-meta">
+            <span class="kavs-footer-social-name">${escapeHtml(s.name)}</span>
+            <span>${escapeHtml(s.label)}</span>
+          </span>
+        </a>
+      </li>
+    `).join('');
+
+    const phoneHref = (footer.phone_number || '').replace(/\s+/g, '');
 
     host.innerHTML = `
       <footer class="kavs-footer">
-        <div class="kavs-footer-grid">
-          <div>
-            <h4>${escapeHtml(footer.brand_name)}</h4>
-            <p style="font-weight:600;color:#fff;margin-bottom:8px;">${escapeHtml(footer.brand_tagline)}</p>
-            <p style="font-size:0.86rem;line-height:1.55;color:#C8BFAE;">${escapeHtml(footer.brand_description)}</p>
-          </div>
-          <div>
-            <h4>${escapeHtml(footer.col1_title || 'Shop & Collections')}</h4>
-            <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;">${col1Html}</ul>
-          </div>
-          <div>
-            <h4>${escapeHtml(footer.col2_title || 'Customer Care')}</h4>
-            <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;">${col2Html}</ul>
-          </div>
-          <div>
-            <h4>${escapeHtml(footer.contact_title || 'Visit & Contact Us')}</h4>
-            <div style="font-size:0.86rem;display:flex;flex-direction:column;gap:6px;color:#D2C9BA;">
-              <div>${escapeHtml(footer.address_line_1)}</div>
-              <div>${escapeHtml(footer.address_line_2)}</div>
-              <div><i class="fa fa-phone"></i> ${escapeHtml(footer.phone_number)}</div>
-              <div><i class="fa fa-envelope"></i> ${escapeHtml(footer.contact_email)}</div>
-              <div><i class="fa fa-clock"></i> ${escapeHtml(footer.opening_hours)}</div>
-              ${footer.extra_note ? `<div style="color:var(--kavs-gold);margin-top:4px;">${escapeHtml(footer.extra_note)}</div>` : ''}
+        <div class="kavs-footer-inner">
+          <div class="kavs-footer-grid">
+            <div class="kavs-footer-brand-col">
+              <div class="kavs-footer-brand">${escapeHtml(footer.brand_name || 'KAVS GIFT STUDIO')}</div>
+              ${footer.brand_tagline ? `<div class="kavs-footer-tagline">${escapeHtml(footer.brand_tagline)}</div>` : ''}
+              ${footer.brand_description ? `<p class="kavs-footer-desc">${escapeHtml(footer.brand_description)}</p>` : ''}
+              ${socialPillsHtml}
+            </div>
+
+            <div>
+              <h4 class="kavs-footer-heading">${escapeHtml(footer.col1_title || 'Shop & Collections')}</h4>
+              <ul class="kavs-footer-list">${col1Html}</ul>
+            </div>
+
+            <div>
+              <h4 class="kavs-footer-heading">${escapeHtml(footer.col2_title || 'Customer Care')}</h4>
+              <ul class="kavs-footer-list">${col2Html}</ul>
+            </div>
+
+            <div>
+              <h4 class="kavs-footer-heading">${escapeHtml(footer.contact_title || 'Visit & Contact Us')}</h4>
+              <ul class="kavs-footer-contact-list">
+                ${(footer.address_line_1 || footer.address_line_2) ? `
+                  <li class="kavs-footer-contact-item">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span>
+                      ${footer.address_line_1 ? escapeHtml(footer.address_line_1) : ''}
+                      ${footer.address_line_1 && footer.address_line_2 ? '<br>' : ''}
+                      ${footer.address_line_2 ? escapeHtml(footer.address_line_2) : ''}
+                    </span>
+                  </li>
+                ` : ''}
+                ${footer.phone_number ? `
+                  <li class="kavs-footer-contact-item">
+                    <i class="fa-solid fa-phone"></i>
+                    <a href="tel:${escapeHtml(phoneHref)}">${escapeHtml(footer.phone_number)}</a>
+                  </li>
+                ` : ''}
+                ${footer.contact_email ? `
+                  <li class="kavs-footer-contact-item">
+                    <i class="fa-regular fa-envelope"></i>
+                    <a href="mailto:${escapeHtml(footer.contact_email)}">${escapeHtml(footer.contact_email)}</a>
+                  </li>
+                ` : ''}
+                ${footer.opening_hours ? `
+                  <li class="kavs-footer-contact-item">
+                    <i class="fa-regular fa-clock"></i>
+                    <span>${escapeHtml(footer.opening_hours)}</span>
+                  </li>
+                ` : ''}
+                ${footer.extra_note ? `
+                  <li class="kavs-footer-contact-item">
+                    <i class="fa-solid fa-gift"></i>
+                    <span>${escapeHtml(footer.extra_note)}</span>
+                  </li>
+                ` : ''}
+              </ul>
+            </div>
+
+            <div>
+              <h4 class="kavs-footer-heading">${escapeHtml(footer.social_title || 'Connect With Us')}</h4>
+              <ul class="kavs-footer-social-list">${socialListHtml}</ul>
             </div>
           </div>
-          <div>
-            <h4>${escapeHtml(footer.social_title || 'Connect With Us')}</h4>
-            <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px;">${socialHtml}</ul>
-          </div>
-        </div>
-        <div class="kavs-footer-bottom">
-          <div>${escapeHtml(footer.copyright_text)}</div>
-          <div>${escapeHtml(footer.bottom_tagline)}</div>
-          <div style="display:flex;gap:14px;">
-            ${footer.bottom_link1_label ? `<a href="${escapeHtml(mapStoreUrl(footer.bottom_link1_url))}">${escapeHtml(footer.bottom_link1_label)}</a>` : ''}
-            ${footer.bottom_link2_label ? `<a href="${escapeHtml(mapStoreUrl(footer.bottom_link2_url))}">${escapeHtml(footer.bottom_link2_label)}</a>` : ''}
+
+          <div class="kavs-footer-bottom">
+            <div class="kavs-footer-bottom-left">
+              <span>${escapeHtml(footer.copyright_text || '© 2026 Kavs Gift Studio. All rights reserved.')}</span>
+              ${footer.bottom_tagline ? `<span class="kavs-footer-bottom-sep">|</span><span>${escapeHtml(footer.bottom_tagline)}</span>` : ''}
+            </div>
+            <div class="kavs-footer-bottom-links">
+              ${footer.bottom_link1_label ? `<a href="${escapeHtml(mapStoreUrl(footer.bottom_link1_url || '/faq/'))}">${escapeHtml(footer.bottom_link1_label)}</a>` : ''}
+              ${footer.bottom_link2_label ? `<a href="${escapeHtml(mapStoreUrl(footer.bottom_link2_url || '/contact/'))}">${escapeHtml(footer.bottom_link2_label)}</a>` : ''}
+            </div>
           </div>
         </div>
       </footer>
     `;
+
+    // WhatsApp Floating Button
+    if (!document.querySelector('.whatsapp-float')) {
+      const wa = document.createElement('a');
+      wa.href = footer.whatsapp_url || 'https://wa.me/919876543210?text=Hi%20Kavs%20Gift%20Studio,%20I%27d%20like%20to%20inquire%20about%20a%20customized%20gift!';
+      wa.className = 'whatsapp-float';
+      wa.target = '_blank';
+      wa.rel = 'noopener noreferrer';
+      wa.title = 'Chat on WhatsApp';
+      wa.innerHTML = '<i class="fab fa-whatsapp"></i>';
+      document.body.appendChild(wa);
+    }
   }
 
   function renderProductCard(p) {
     const { escapeHtml, mediaUrl } = window.KavsAPI;
-    const img = p.image_1
-      ? `<img src="${escapeHtml(mediaUrl(p.image_1))}" alt="${escapeHtml(p.name)}">`
-      : `<div style="font-size:2.6rem;">🎁</div>`;
-    const discountBadge = p.discount_percent > 0
-      ? `<span class="kavs-discount-badge">${p.discount_percent}% off</span>`
-      : '';
-    const priceHtml = p.discount_price !== null
-      ? `<strong style="font-size:1.05rem;">₹${Number(p.discount_price).toFixed(2)}</strong> <del style="color:var(--kavs-muted);font-size:0.84rem;">₹${Number(p.price).toFixed(2)}</del>`
-      : `<strong style="font-size:1.05rem;">₹${Number(p.price).toFixed(2)}</strong>`;
+    const isAuth = Boolean(window.KAVS_BOOTSTRAP && window.KAVS_BOOTSTRAP.user && window.KAVS_BOOTSTRAP.user.authenticated);
+    const inWish = Boolean(p.in_wishlist);
+    const imgHtml = p.image_1
+      ? `<img src="${escapeHtml(mediaUrl(p.image_1))}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">`
+      : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background-color:#F5F5F5;"><i class="fa fa-image" style="font-size:3rem;color:#CCC;"></i></div>`;
+
+    const wishBtn = isAuth
+      ? `<button type="button" class="wishlist-btn-toggle js-card-wish ${inWish ? 'active' : ''}" data-product-id="${p.id}" title="Add to Wishlist"
+            style="position:absolute;top:10px;right:10px;background:rgba(255,255,255,0.8);border:none;border-radius:50%;width:35px;height:35px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;color:${inWish ? 'var(--accent-gold)' : '#888'};transition:all 0.3s ease;">
+           <i class="fa-${inWish ? 'solid' : 'regular'} fa-heart"></i>
+         </button>`
+      : `<a href="login.html" class="wishlist-btn-toggle" title="Login to save to Wishlist"
+            style="position:absolute;top:10px;right:10px;background:rgba(255,255,255,0.8);border:none;border-radius:50%;width:35px;height:35px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;color:#888;transition:all 0.3s ease;">
+           <i class="fa-regular fa-heart"></i>
+         </a>`;
+
+    const priceHtml = p.discount_price !== null && p.discount_price !== undefined
+      ? `<span style="font-size:1.1rem;">₹${Number(p.discount_price).toFixed(2)}</span>
+         <span style="font-size:0.9rem;text-decoration:line-through;color:var(--text-muted);margin-left:5px;">₹${Number(p.price).toFixed(2)}</span>`
+      : `<span style="font-size:1.1rem;">₹${Number(p.price).toFixed(2)}</span>`;
 
     return `
-      <div class="kavs-prod-card">
-        <a href="product.html?slug=${encodeURIComponent(p.slug)}" class="kavs-prod-img-wrap">
-          ${discountBadge}
-          ${img}
-        </a>
-        <div class="kavs-prod-body">
-          <div class="kavs-prod-cat">${escapeHtml(p.category_name)}</div>
-          <a href="product.html?slug=${encodeURIComponent(p.slug)}" class="kavs-prod-title">${escapeHtml(p.name)}</a>
-          <div>${priceHtml}</div>
-          <div style="margin-top:auto;display:flex;gap:8px;padding-top:6px;">
-            <a href="product.html?slug=${encodeURIComponent(p.slug)}" class="btn-primary" style="flex:1;text-align:center;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:0.82rem;">View</a>
-            <button type="button" class="btn-secondary js-quick-cart" data-product-id="${p.id}" style="padding:8px 12px;border-radius:8px;font-size:0.82rem;cursor:pointer;" ${p.is_in_stock ? '' : 'disabled'}>
-              <i class="fa fa-cart-plus"></i>
-            </button>
+      <div class="product-card" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;transition:transform 0.3s ease;">
+        <div class="product-image-container" style="border-radius:8px;overflow:hidden;position:relative;width:100%;aspect-ratio:1/1;box-shadow:0 4px 15px rgba(0,0,0,0.05);background:#FFF;">
+          ${wishBtn}
+          <a href="product.html?slug=${encodeURIComponent(p.slug)}" style="display:block;width:100%;height:100%;">
+            ${imgHtml}
+          </a>
+        </div>
+        <div style="padding-top:5px;">
+          <a href="product.html?slug=${encodeURIComponent(p.slug)}" style="text-decoration:none;">
+            <h3 style="font-family:'Quicksand',sans-serif;font-size:1.05rem;font-weight:600;color:var(--text-primary);margin-bottom:5px;">${escapeHtml(p.name)}</h3>
+          </a>
+          <div style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--text-primary);">
+            ${priceHtml}
           </div>
         </div>
       </div>
@@ -201,27 +461,54 @@
   }
 
   async function initStorefrontShell(activePage = '') {
+    ensureStorefrontHead();
     try {
       const bootstrap = await window.KavsAPI.get('/api/bootstrap/');
       window.KAVS_BOOTSTRAP = bootstrap;
       renderHeader(bootstrap, activePage);
       renderFooter(bootstrap.footer);
-      document.addEventListener('click', async (e) => {
-        const btn = e.target.closest('.js-quick-cart');
-        if (!btn) return;
-        const pid = btn.dataset.productId;
-        btn.disabled = true;
-        try {
-          const res = await window.KavsAPI.post(`/api/cart/add/${pid}/`, { quantity: 1 });
-          const badge = document.getElementById('navCartBadge');
-          if (badge) badge.textContent = res.cart_count;
-          window.KavsAPI.showToast('Added product to cart!', 'success');
-        } catch (err) {
-          window.KavsAPI.showToast(err.message, 'error');
-        } finally {
-          btn.disabled = false;
-        }
-      });
+
+      if (!window._kavsCardEventsBound) {
+        window._kavsCardEventsBound = true;
+        document.addEventListener('click', async (e) => {
+          const quickBtn = e.target.closest('.js-quick-cart');
+          if (quickBtn) {
+            const pid = quickBtn.dataset.productId;
+            quickBtn.disabled = true;
+            try {
+              const res = await window.KavsAPI.post(`/api/cart/add/${pid}/`, { quantity: 1 });
+              window.KavsShell.updateCartBadge(res.cart_count);
+              window.KavsAPI.showToast('Added product to cart!', 'success');
+            } catch (err) {
+              window.KavsAPI.showToast(err.message, 'error');
+            } finally {
+              quickBtn.disabled = false;
+            }
+            return;
+          }
+
+          const wishBtn = e.target.closest('.js-card-wish');
+          if (wishBtn) {
+            e.preventDefault();
+            const pid = wishBtn.dataset.productId;
+            try {
+              const res = await window.KavsAPI.post(`/api/wishlist/toggle/${pid}/`, {});
+              const icon = wishBtn.querySelector('i');
+              if (res.in_wishlist) {
+                wishBtn.classList.add('active');
+                wishBtn.style.color = 'var(--accent-gold)';
+                if (icon) { icon.classList.remove('fa-regular'); icon.classList.add('fa-solid'); }
+              } else {
+                wishBtn.classList.remove('active');
+                wishBtn.style.color = '#888';
+                if (icon) { icon.classList.remove('fa-solid'); icon.classList.add('fa-regular'); }
+              }
+            } catch (err) {
+              window.KavsAPI.showToast(err.message, 'error');
+            }
+          }
+        });
+      }
       return bootstrap;
     } catch (err) {
       const host = document.getElementById('kavsHeader');

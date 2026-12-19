@@ -3,71 +3,184 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Business Dashboard – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
-        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Dashboard Overview</h1>
-        <span id="mgrUserBadge" style="font-size:0.85rem;color:var(--text-muted);"></span>
-      </header>
-      <div id="dashContent">Loading metrics...</div>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <div id="dashContent">Loading dashboard...</div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/manager-shell.js"></script>
   <script>
     (async function () {
-      const user = await window.MgrShell.initManagerShell('dashboard', 'Dashboard Overview');
+      const user = await window.MgrShell.initManagerShell('dashboard', 'Business Intelligence Dashboard');
       if (!user) return;
       const data = await window.MgrShell.get('/api/manager/dashboard/');
       const { escapeHtml } = window.KavsAPI;
-      const k = data.kpis;
+      const k = data.kpis || {};
+      const statusBadge = (st) => {
+        if (st === 'Delivered') return `<span class="badge badge-success">${escapeHtml(st)}</span>`;
+        if (st === 'Shipped' || st === 'Out for Delivery') return `<span class="badge badge-info">${escapeHtml(st)}</span>`;
+        if (st === 'Order Confirmed') return `<span class="badge badge-warning">Pending</span>`;
+        return `<span class="badge badge-purple">${escapeHtml(st)}</span>`;
+      };
 
       document.getElementById('dashContent').innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:24px;">
-          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">TOTAL REVENUE</div><strong style="font-size:1.6rem;">₹${k.total_revenue.toFixed(0)}</strong></div>
-          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">TODAY ORDERS</div><strong style="font-size:1.6rem;">${k.today_orders}</strong></div>
-          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">PENDING ORDERS</div><strong style="font-size:1.6rem;">${k.pending_orders}</strong></div>
-          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">TOTAL PRODUCTS</div><strong style="font-size:1.6rem;">${k.total_products}</strong></div>
-          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">CUSTOMERS</div><strong style="font-size:1.6rem;">${k.total_customers}</strong></div>
-          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">CUSTOM ORDERS</div><strong style="font-size:1.6rem;">${k.custom_orders_count}</strong></div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent-color:#4F46E5;">
+            <div class="kpi-icon" style="background:#EEF2FF; color: #4F46E5;">💰</div>
+            <div><div class="kpi-label">Total Revenue</div><div class="kpi-value">₹${Number(k.total_revenue || 0).toFixed(0)}</div><div class="kpi-sub">↑ Lifetime sales</div></div>
+          </div>
+          <div class="kpi-card" style="--accent-color:#10B981;">
+            <div class="kpi-icon" style="background:#D1FAE5; color: #10B981;">🛒</div>
+            <div><div class="kpi-label">Today's Orders</div><div class="kpi-value">${k.today_orders || 0}</div><div class="kpi-sub" style="color:var(--text-muted);">Today: ₹${Number(k.today_revenue || 0).toFixed(0)}</div></div>
+          </div>
+          <div class="kpi-card" style="--accent-color:#F59E0B;">
+            <div class="kpi-icon" style="background:#FEF3C7; color: #F59E0B;">📦</div>
+            <div><div class="kpi-label">Products</div><div class="kpi-value">${k.total_products || 0}</div><div class="kpi-sub" style="color:var(--text-muted);">Active catalogue</div></div>
+          </div>
+          <div class="kpi-card" style="--accent-color:#3B82F6;">
+            <div class="kpi-icon" style="background:#DBEAFE; color: #3B82F6;">👥</div>
+            <div><div class="kpi-label">Customers</div><div class="kpi-value">${k.total_customers || 0}</div><div class="kpi-sub" style="color:var(--text-muted);">Registered users</div></div>
+          </div>
+          <div class="kpi-card" style="--accent-color:#EF4444;">
+            <div class="kpi-icon" style="background:#FEE2E2; color: #EF4444;">⏳</div>
+            <div><div class="kpi-label">Pending Orders</div><div class="kpi-value">${k.pending_orders || 0}</div><div class="kpi-sub" style="color:var(--text-muted);">Awaiting processing</div></div>
+          </div>
+          <div class="kpi-card" style="--accent-color:#8B5CF6;">
+            <div class="kpi-icon" style="background:#EDE9FE; color: #8B5CF6;">🎨</div>
+            <div><div class="kpi-label">Custom Orders</div><div class="kpi-value">${k.custom_orders_count || 0}</div><div class="kpi-sub" style="color:var(--text-muted);">Personalization queue</div></div>
+          </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px;">
-          <div class="panel" style="padding:18px;">
-            <h3 style="margin:0 0 12px;">Recent Orders</h3>
-            <table class="mgr-table">
-              <thead><tr><th>ID</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
-              <tbody>
-                ${(data.recent_orders || []).map((o) => `
-                  <tr>
-                    <td>#${o.id}</td>
-                    <td>${escapeHtml(o.full_name)}</td>
-                    <td>₹${o.total_price.toFixed(0)}</td>
-                    <td>${escapeHtml(o.payment_method)} (${escapeHtml(o.payment_status)})</td>
-                    <td><span class="badge badge-info">${escapeHtml(o.status)}</span></td>
-                  </tr>
-                `).join('') || '<tr><td colspan="5">No orders yet.</td></tr>'}
-              </tbody>
-            </table>
+        <div class="dashboard-grid" style="margin-bottom:24px; align-items: start;">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">📈 Revenue (Last 7 Days)</span>
+              <span class="badge badge-purple">Live Data</span>
+            </div>
+            <div class="panel-body">
+              <div style="position: relative; height: 160px; width: 100%;"><canvas id="salesChart"></canvas></div>
+            </div>
           </div>
-          <div class="panel" style="padding:18px;">
-            <h3 style="margin:0 0 12px;">Low Stock Alert</h3>
-            ${(data.low_stock || []).map((p) => `
-              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-                <span>${escapeHtml(p.name)}</span>
-                <span class="badge badge-danger">${p.stock} left</span>
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">🍩 Order Status Split</span></div>
+            <div class="panel-body" style="display:flex;align-items:center;gap:20px;">
+              <div style="position: relative; height: 160px; width: 140px;"><canvas id="statusDonut"></canvas></div>
+              <div id="donutLegend" style="font-size:.82rem;line-height:1.9;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid-3" style="margin-bottom:24px;">
+          <div class="panel" style="grid-column: span 2;">
+            <div class="panel-header">
+              <span class="panel-title">🛒 Recent Orders</span>
+              <a href="orders.html" class="btn btn-outline btn-outline-purple btn-sm">View All</a>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="mgr-table">
+                <thead><tr><th>Order ID</th><th>Customer</th><th>Amount</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${(data.recent_orders || []).map((o) => `
+                    <tr>
+                      <td><strong>#${o.id}</strong></td>
+                      <td>${escapeHtml(o.full_name)}</td>
+                      <td><strong>₹${Number(o.total_price).toFixed(0)}</strong></td>
+                      <td><span class="badge badge-info">${escapeHtml(o.payment_method)}</span></td>
+                      <td>${statusBadge(o.status)}</td>
+                      <td><a href="orders.html" class="btn btn-sm btn-outline btn-outline-purple">View</a></td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">No orders yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">⚡ Quick Actions</span></div>
+            <div class="panel-body">
+              <div class="quick-actions-grid">
+                <a href="products.html" class="quick-btn"><span class="qb-icon">📦</span>Products</a>
+                <a href="coupons.html" class="quick-btn"><span class="qb-icon">🎁</span>Coupons</a>
+                <a href="categories.html" class="quick-btn"><span class="qb-icon">📂</span>Categories</a>
+                <a href="orders.html" class="quick-btn"><span class="qb-icon">🛒</span>All Orders</a>
+                <a href="inventory.html" class="quick-btn"><span class="qb-icon">📊</span>Inventory</a>
+                <a href="footer.html" class="quick-btn"><span class="qb-icon">📋</span>Footer Edit</a>
               </div>
-            `).join('') || '<div style="color:var(--text-muted);">All stock levels healthy.</div>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid-3" style="margin-top:24px;">
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">📦 Inventory Alerts</span><a href="inventory.html" class="btn btn-sm btn-outline btn-outline-purple">Manage</a></div>
+            <div class="panel-body">
+              ${(data.low_stock || []).map((p) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+                  <span style="font-size:.88rem;font-weight:500;">${escapeHtml(p.name)}</span>
+                  <span class="badge ${p.stock <= 2 ? 'badge-danger' : 'badge-warning'}">${p.stock} units ⚠</span>
+                </div>
+              `).join('') || '<p style="color:var(--text-muted);font-size:.875rem;">All products are well stocked ✓</p>'}
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">🏆 Best Sellers</span></div>
+            <div class="panel-body">
+              ${(data.best_sellers || []).map((item, idx) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+                  <div><div style="font-weight:600;font-size:.88rem;">${idx + 1}. ${escapeHtml(item.name)}</div><div style="font-size:.75rem;color:var(--text-muted);">Sold: ${item.total_sold} units</div></div>
+                  <div style="font-weight:700;color:var(--purple);font-size:.9rem;">₹${Number(item.total_revenue).toFixed(0)}</div>
+                </div>
+              `).join('') || '<p style="color:var(--text-muted);font-size:.875rem;">No sales data yet.</p>'}
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">💡 Business Metrics</span></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:.88rem;"><span style="color:var(--text-muted);">Avg. Order Value</span><strong>₹${Number(k.avg_order_value || 0).toFixed(0)}</strong></div>
+              <div style="display:flex;justify-content:space-between;font-size:.88rem;"><span style="color:var(--text-muted);">Today Revenue</span><strong style="color:var(--success);">₹${Number(k.today_revenue || 0).toFixed(0)}</strong></div>
+              <div style="display:flex;justify-content:space-between;font-size:.88rem;"><span style="color:var(--text-muted);">Pending Orders</span><strong style="color:var(--warning);">${k.pending_orders || 0}</strong></div>
+            </div>
           </div>
         </div>
       `;
+
+      // Render Charts
+      try {
+        const salesChart = data.sales_chart || { labels: [], data: [] };
+        new Chart(document.getElementById('salesChart'), {
+          type: 'bar',
+          data: {
+            labels: salesChart.labels,
+            datasets: [{ label: 'Revenue (₹)', data: salesChart.data, backgroundColor: 'rgba(79, 70, 229, 0.85)', borderRadius: 8, borderSkipped: false }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(0,0,0,.05)' } } } },
+        });
+
+        const statusChart = data.status_chart || { labels: [], data: [] };
+        const colors = ['#F59E0B', '#8B5CF6', '#3B82F6', '#10B981', '#EC4899'];
+        new Chart(document.getElementById('statusDonut'), {
+          type: 'doughnut',
+          data: { labels: statusChart.labels, datasets: [{ data: statusChart.data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+          options: { cutout: '70%', maintainAspectRatio: false, plugins: { legend: { display: false } } },
+        });
+        const legend = document.getElementById('donutLegend');
+        const total = (statusChart.data || []).reduce((a, b) => a + b, 0);
+        (statusChart.labels || []).forEach((lbl, i) => {
+          const pct = total > 0 ? Math.round((statusChart.data[i] / total) * 100) : 0;
+          legend.innerHTML += `<div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:50%;background:${colors[i % colors.length]};display:inline-block;"></span><span><strong>${escapeHtml(lbl)}</strong> — ${pct}%</span></div>`;
+        });
+      } catch (_) {}
     })();
   </script>
 </body>

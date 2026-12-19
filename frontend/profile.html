@@ -3,56 +3,127 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Profile — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>My Profile Dashboard - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    body { background-color: var(--bg) !important; }
+    .dashboard-container { max-width: 1200px; margin: 40px auto; padding: 0 20px; font-family: 'Outfit', sans-serif; }
+    .welcome-text { font-size: 2.5rem; margin-bottom: 5px; color: #fbad50; font-family: 'Outfit', sans-serif; font-weight: 600; }
+    .welcome-sub { color: #6c757d; margin-bottom: 30px; font-size: 0.95rem; }
+    .profile-dashboard-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+    .stat-box { background: #1f2833; border-radius: 4px; padding: 25px 15px; text-align: center; border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+    .stat-val { font-size: 2.2rem; font-weight: bold; color: #fbad50; display: block; margin-bottom: 5px; }
+    .stat-lbl { color: #a0a6ab; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .dashboard-card { background: #1f2833; border-radius: 8px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .card-title { font-family: 'Outfit', sans-serif; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; color: #fbad50; font-size: 1.2rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .dashboard-card .form-group label { color: #e5e5e5; font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; display: block; }
+    .dashboard-card .form-group input, .dashboard-card .form-group textarea { background-color: rgba(0,0,0,0.3) !important; border: 1px solid rgba(255,255,255,0.1) !important; color: #ffffff !important; padding: 12px; border-radius: 4px; width: 100%; font-size: 0.95rem; }
+    .loyalty-card { background: linear-gradient(135deg, rgba(31, 40, 51, 0.9) 0%, rgba(251, 173, 80, 0.18) 100%); border-radius: 4px; padding: 30px; color: #fff; border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .loyalty-card .card-title { border-bottom: none; color: #fff; margin-bottom: 15px; padding-bottom: 0; }
+    .savings-box { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); padding: 20px; border-radius: 4px; text-align: center; margin-top: 25px; }
+    .shortcut-btn { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: #e5e5e5; text-transform: uppercase; font-weight: 700; padding: 15px; border-radius: 6px; text-align: center; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: all 0.2s; }
+    .shortcut-btn:hover { background: rgba(251, 173, 80, 0.1); border-color: #fbad50; color: #fff; }
+    @media (max-width: 768px) { .profile-dashboard-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:760px;margin:0 auto;padding:28px 20px;" id="profileWrap">Loading profile...</main>
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="dashboard-container" id="profileRoot">
+      <div style="padding:40px;color:var(--text-muted);">Loading your dashboard...</div>
+    </div>
+  </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
   <script src="assets/js/storefront-shell.js"></script>
   <script>
     (async function () {
-      const bootstrap = await window.KavsShell.initStorefrontShell('profile');
-      if (!bootstrap.user.authenticated) {
+      const boot = await window.KavsShell.initStorefrontShell('profile');
+      const { escapeHtml, showToast } = window.KavsAPI;
+      if (!boot.user || !boot.user.authenticated) {
         window.location.href = 'login.html?next=profile.html';
         return;
       }
-      const { escapeHtml, showToast } = window.KavsAPI;
-      const res = await window.KavsAPI.get('/api/auth/profile/');
-      const u = res.user;
-      document.getElementById('profileWrap').innerHTML = `
-        <h1 style="margin-bottom:18px;">My Account</h1>
-        <form id="profileForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;">
-          <div style="padding:12px;border-radius:10px;background:#FFFDF8;border:1px dashed var(--kavs-gold);">Reward Points Balance: <strong>${u.reward_points}</strong> pts</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <input type="text" id="firstName" value="${escapeHtml(u.first_name)}" placeholder="First name" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-            <input type="text" id="lastName" value="${escapeHtml(u.last_name)}" placeholder="Last name" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+
+      const [profRes, wishRes] = await Promise.all([
+        window.KavsAPI.get('/api/auth/profile/'),
+        window.KavsAPI.get('/api/wishlist/'),
+      ]);
+      const u = profRes.user;
+      const orders = profRes.orders || [];
+      const pendingOrders = orders.filter((o) => o.status !== 'Delivered').length;
+      const wishlistCount = (wishRes.products || []).length;
+      const rewardPoints = Number(u.reward_points || 0);
+      const savings = Math.floor((rewardPoints / 10) * 5);
+
+      document.getElementById('profileRoot').innerHTML = `
+        <h1 class="welcome-text">👋 Welcome, ${escapeHtml(u.username)}</h1>
+        <p class="welcome-sub">Manage your settings, billing profile, addresses, and view your loyalty club status.</p>
+
+        <div class="profile-dashboard-grid">
+          <div class="stat-box"><span class="stat-val">${orders.length}</span><span class="stat-lbl">Total Orders</span></div>
+          <div class="stat-box"><span class="stat-val">${wishlistCount}</span><span class="stat-lbl">Wishlist Items</span></div>
+          <div class="stat-box"><span class="stat-val">${rewardPoints}</span><span class="stat-lbl">Reward Points</span></div>
+          <div class="stat-box"><span class="stat-val">${pendingOrders}</span><span class="stat-lbl">Pending Orders</span></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start;">
+          <div class="dashboard-card">
+            <h3 class="card-title"><i class="fa fa-user-edit"></i> Edit Profile</h3>
+            <form id="profileForm">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="form-group"><label for="first_name">First Name</label><input type="text" id="first_name" value="${escapeHtml(u.first_name || '')}"></div>
+                <div class="form-group"><label for="last_name">Last Name</label><input type="text" id="last_name" value="${escapeHtml(u.last_name || '')}"></div>
+              </div>
+              <div class="form-group" style="margin-bottom: 20px;"><label for="email">Email Address</label><input type="email" id="email" value="${escapeHtml(u.email || '')}" required></div>
+              <div class="form-group" style="margin-bottom: 20px;"><label for="phone">Phone Number</label><input type="text" id="phone" value="${escapeHtml(u.phone || '')}"></div>
+              <div class="form-group" style="margin-bottom: 24px;"><label for="address">Saved Shipping Address</label><textarea id="address" rows="3">${escapeHtml(u.address || '')}</textarea></div>
+              <button type="submit" class="btn-primary" style="width: 100%; padding: 15px; border-radius: 6px; font-weight: bold; font-size: 1rem;"><i class="fa fa-save" style="margin-right: 8px;"></i>Save Changes</button>
+            </form>
           </div>
-          <input type="email" id="email" value="${escapeHtml(u.email)}" placeholder="Email" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-          <input type="text" id="phone" value="${escapeHtml(u.phone)}" placeholder="Phone" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-          <textarea id="address" rows="3" placeholder="Saved delivery address" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">${escapeHtml(u.address)}</textarea>
-          <button type="submit" class="btn-primary" style="padding:12px;border-radius:999px;font-weight:700;cursor:pointer;">Save Profile</button>
-        </form>
+
+          <div style="display: flex; flex-direction: column; gap: 30px;">
+            <div class="loyalty-card">
+              <h3 class="card-title" style="color: #fff;"><i class="fa fa-coins"></i> Loyalty Club Program</h3>
+              <p style="font-size:0.95rem;margin-bottom:15px;color:#f1f1f1;">Earn points as you gift memories, and redeem them for flat cash discounts on checkout orders.</p>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:0.9rem;color:#fff;">
+                <p><i class="fa fa-circle-check" style="color: #fbad50; margin-right: 8px;"></i>₹100 Spent = 10 Reward Points</p>
+                <p><i class="fa fa-circle-check" style="color: #fbad50; margin-right: 8px;"></i>100 Points Redeemed = ₹50 Flat Discount</p>
+              </div>
+              <div class="savings-box">
+                <span style="font-size: 0.85rem; color: #d1d8dd; display: block; margin-bottom: 5px;">Your Available Savings:</span>
+                <span style="font-size: 1.8rem; font-weight: bold; color: #fbad50;">₹${savings} Discount</span>
+              </div>
+            </div>
+
+            <div class="dashboard-card">
+              <h3 class="card-title"><i class="fa fa-compass"></i> Quick Shortcuts</h3>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <a href="orders.html" class="shortcut-btn"><i class="fa fa-clock-rotate-left"></i> Order History</a>
+                <a href="wishlist.html" class="shortcut-btn"><i class="fa fa-heart"></i> My Wishlist</a>
+                <a href="reminders.html" class="shortcut-btn"><i class="fa fa-calendar-days"></i> Date Reminders</a>
+                <a href="notifications.html" class="shortcut-btn"><i class="fa fa-bell"></i> Notifications</a>
+              </div>
+            </div>
+          </div>
+        </div>
       `;
+
       document.getElementById('profileForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        try {
-          await window.KavsAPI.post('/api/auth/profile/', {
-            first_name: document.getElementById('firstName').value.trim(),
-            last_name: document.getElementById('lastName').value.trim(),
-            email: document.getElementById('email').value.trim(),
-            phone: document.getElementById('phone').value.trim(),
-            address: document.getElementById('address').value.trim(),
-          });
-          showToast('Profile saved!', 'success');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+        await window.KavsAPI.post('/api/auth/profile/', {
+          first_name: document.getElementById('first_name').value,
+          last_name: document.getElementById('last_name').value,
+          email: document.getElementById('email').value,
+          phone: document.getElementById('phone').value,
+          address: document.getElementById('address').value,
+        });
+        showToast('Profile saved!', 'success');
       });
     })();
   </script>

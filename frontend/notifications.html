@@ -3,48 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Notifications — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Notifications - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:860px;margin:0 auto;padding:28px 20px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-      <h1 style="margin:0;">Notifications</h1>
-      <button type="button" id="markReadBtn" class="btn-secondary" style="padding:8px 14px;border-radius:8px;cursor:pointer;">Mark All Read</button>
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="max-width: 800px; margin: 40px auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 0;"><i class="fa fa-bell" style="margin-right: 15px;"></i>Notifications</h1>
+        <button type="button" id="markReadBtn" class="btn-secondary" style="font-size: 0.85rem; padding: 8px 16px; display:none;"><i class="fa fa-envelope-open" style="margin-right: 8px;"></i>Mark All as Read</button>
+      </div>
+      <div id="notifList" style="display: flex; flex-direction: column; gap: 20px;"></div>
     </div>
-    <div id="notifList">Loading...</div>
   </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
   <script src="assets/js/storefront-shell.js"></script>
   <script>
     (async function () {
-      const bootstrap = await window.KavsShell.initStorefrontShell('notifications');
-      if (!bootstrap.user.authenticated) {
+      const boot = await window.KavsShell.initStorefrontShell('notifications');
+      const { escapeHtml, showToast } = window.KavsAPI;
+      if (!boot.user || !boot.user.authenticated) {
         window.location.href = 'login.html?next=notifications.html';
         return;
       }
-      const { escapeHtml, showToast } = window.KavsAPI;
-      async function load() {
+
+      async function loadNotifs() {
         const res = await window.KavsAPI.get('/api/notifications/');
-        const list = res.notifications || [];
-        document.getElementById('notifList').innerHTML = list.length ? list.map((n) => `
-          <div style="background:${n.is_read ? '#fff' : '#FFFDF8'};border:1px solid ${n.is_read ? 'var(--kavs-border)' : 'var(--kavs-gold)'};border-radius:12px;padding:14px;margin-bottom:10px;">
-            <strong>${escapeHtml(n.title)}</strong>
-            <p style="margin:6px 0 0;font-size:0.9rem;color:var(--kavs-muted);">${escapeHtml(n.message)}</p>
+        const items = res.notifications || [];
+        document.getElementById('markReadBtn').style.display = items.length ? 'inline-flex' : 'none';
+        const host = document.getElementById('notifList');
+        if (!items.length) {
+          host.innerHTML = `<div class="glass-card" style="text-align: center; padding: 60px 20px;"><i class="fa fa-bell-slash" style="font-size: 3.5rem; color: var(--text-muted); margin-bottom: 20px;"></i><h3>No Notifications</h3><p style="color: var(--text-muted); margin-top: 8px;">We will notify you here when your custom gifts enter printing, packaging, or shipping stages.</p></div>`;
+          return;
+        }
+        host.innerHTML = items.map((n) => `
+          <div class="glass-card" style="padding: 20px; position: relative; border-left: 4px solid ${n.is_read ? 'var(--border-color)' : 'var(--accent-rose)'};">
+            ${!n.is_read ? `<span style="position: absolute; top: 20px; right: 20px; width: 10px; height: 10px; border-radius: 50%; background-color: var(--accent-rose); box-shadow: 0 0 8px var(--accent-rose);" title="New Notification"></span>` : ''}
+            <h4 style="font-size: 1.15rem; margin-bottom: 8px;">${escapeHtml(n.title)}</h4>
+            <p style="font-size: 0.95rem; margin-bottom: 12px; max-width: 680px; color: var(--text-muted);">${escapeHtml(n.message)}</p>
+            <span style="font-size: 0.8rem; color: var(--text-muted);"><i class="fa fa-clock" style="margin-right: 6px;"></i>${escapeHtml((n.created_at || '').slice(0, 16).replace('T', ' • '))}</span>
           </div>
-        `).join('') : `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:30px;text-align:center;">No notifications yet.</div>`;
+        `).join('');
       }
+
       document.getElementById('markReadBtn').addEventListener('click', async () => {
         await window.KavsAPI.post('/api/notifications/read-all/', {});
-        showToast('Marked all read.', 'success');
-        load();
+        showToast('All notifications marked as read.', 'success');
+        await loadNotifs();
       });
-      await load();
+
+      await loadNotifs();
     })();
   </script>
 </body>

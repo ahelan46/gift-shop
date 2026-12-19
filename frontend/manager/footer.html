@@ -3,19 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Footer Settings — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Footer Edit – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
+  <style>
+    .footer-mgr-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
+    .footer-mgr-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px; align-items:start; }
+    @media (max-width: 1020px) { .footer-mgr-grid { grid-template-columns:1fr; } }
+    .footer-mgr-full { grid-column:1 / -1; }
+    .link-pair-row { display:grid; grid-template-columns:1fr 1.2fr; gap:10px; margin-bottom:12px; padding:10px 12px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px; }
+    .link-pair-row .form-group { margin-bottom:0; }
+    .social-row-card { border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; background:#F8FAFC; }
+    .social-row-head { display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.9rem; margin-bottom:10px; color:var(--text-primary); }
+    .social-row-head i { width:24px; height:24px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; background:#EEF2FF; color:var(--purple); }
+    .footer-save-bar { position:sticky; bottom:16px; z-index:50; margin-top:24px; background:rgba(255,255,255,0.96); backdrop-filter:blur(10px); border:1px solid var(--border); border-radius:14px; padding:14px 20px; box-shadow:var(--shadow-md); display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  </style>
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Storefront Footer Editor</h1>
-        <button type="button" id="resetFooterBtn" class="btn btn-outline">Reset Defaults</button>
-      </header>
-      <form id="footerForm" class="panel" style="padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;"></form>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <div class="footer-mgr-topbar">
+        <div>
+          <h2 id="mgrHeaderTitle" style="font-size:1.35rem;font-weight:700;margin:0 0 4px;">Storefront Footer Editor</h2>
+          <p style="font-size:0.86rem;color:var(--text-muted);margin:0;">Edit every line, contact detail, social link, and legal bar of your storefront footer.</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <a href="../index.html" target="_blank" class="btn btn-outline btn-outline-purple btn-sm">🌐 View Storefront</a>
+          <button type="button" id="resetFooterBtn" class="btn btn-outline btn-sm">Reset Defaults</button>
+        </div>
+      </div>
+
+      <form id="footerForm"></form>
     </div>
   </div>
 
@@ -23,32 +42,112 @@
   <script src="../assets/js/manager-shell.js"></script>
   <script>
     (async function () {
-      const user = await window.MgrShell.initManagerShell('footer', 'Footer Settings');
+      const user = await window.MgrShell.initManagerShell('footer', 'Footer Edit');
       if (!user) return;
       const { escapeHtml, showToast } = window.KavsAPI;
-      const FIELDS = [
-        ['brand_name', 'Brand Name'], ['brand_tagline', 'Brand Tagline'], ['brand_description', 'Brand Description'],
-        ['contact_title', 'Contact Heading'], ['address_line_1', 'Address Line 1'], ['address_line_2', 'Address Line 2'],
-        ['phone_number', 'Phone Number'], ['contact_email', 'Contact Email'], ['opening_hours', 'Opening Hours'],
-        ['extra_note', 'Extra Note'],
-        ['social_title', 'Social Heading'],
-        ['instagram_label', 'Instagram Handle'], ['instagram_url', 'Instagram URL'],
-        ['whatsapp_label', 'WhatsApp Number'], ['whatsapp_url', 'WhatsApp URL'],
-        ['mail_label', 'Mail Label'], ['mail_url', 'Mail URL'],
-        ['facebook_label', 'Facebook Label'], ['facebook_url', 'Facebook URL'],
-        ['threads_label', 'Threads Handle'], ['threads_url', 'Threads URL'],
-        ['copyright_text', 'Copyright Line'], ['bottom_tagline', 'Bottom Tagline'],
-      ];
+
+      function inputRow(name, label, val) {
+        return `<div class="form-group"><label class="form-label">${label}</label><input type="text" name="${name}" value="${escapeHtml(val || '')}" class="form-control"></div>`;
+      }
 
       async function load() {
         const res = await window.MgrShell.get('/api/manager/footer/');
-        const f = res.footer;
-        const form = document.getElementById('footerForm');
-        form.innerHTML = FIELDS.map(([k, label]) => `
-          <label style="font-size:0.84rem;font-weight:600;">${label}
-            <input type="text" name="${k}" value="${escapeHtml(f[k] || '')}" class="form-control" style="margin-top:4px;">
-          </label>
-        `).join('') + `<div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary">Save Footer Settings</button></div>`;
+        const f = res.footer || {};
+        const col1Raw = f.col1_raw || [];
+        const col2Raw = f.col2_raw || [];
+
+        document.getElementById('footerForm').innerHTML = `
+          <div class="footer-mgr-grid">
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">🏷️ Brand &amp; Studio About</span></div>
+              <div class="panel-body">
+                ${inputRow('brand_name', 'Brand Heading', f.brand_name)}
+                ${inputRow('brand_tagline', 'Brand Tagline', f.brand_tagline)}
+                <div class="form-group"><label class="form-label">Brand Description</label><textarea name="brand_description" rows="3" class="form-control">${escapeHtml(f.brand_description || '')}</textarea></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">📍 Visit &amp; Contact Details</span></div>
+              <div class="panel-body">
+                ${inputRow('contact_title', 'Contact Heading', f.contact_title)}
+                ${inputRow('address_line_1', 'Address Line 1', f.address_line_1)}
+                ${inputRow('address_line_2', 'Address Line 2', f.address_line_2)}
+                ${inputRow('phone_number', 'Phone Number', f.phone_number)}
+                ${inputRow('contact_email', 'Contact Email', f.contact_email)}
+                ${inputRow('opening_hours', 'Opening Hours', f.opening_hours)}
+                ${inputRow('extra_note', 'Extra Note / Highlight', f.extra_note)}
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">🛍️ Footer Column 1 Links</span></div>
+              <div class="panel-body">
+                ${inputRow('col1_title', 'Column 1 Heading', f.col1_title)}
+                ${[1, 2, 3, 4, 5].map((i) => {
+                  const row = col1Raw[i - 1] || {};
+                  return `<div class="link-pair-row">
+                    ${inputRow(`col1_link${i}_label`, `Link ${i} Label`, row.label)}
+                    ${inputRow(`col1_link${i}_url`, `Link ${i} URL`, row.url)}
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">💬 Footer Column 2 Links</span></div>
+              <div class="panel-body">
+                ${inputRow('col2_title', 'Column 2 Heading', f.col2_title)}
+                ${[1, 2, 3, 4, 5].map((i) => {
+                  const row = col2Raw[i - 1] || {};
+                  return `<div class="link-pair-row">
+                    ${inputRow(`col2_link${i}_label`, `Link ${i} Label`, row.label)}
+                    ${inputRow(`col2_link${i}_url`, `Link ${i} URL`, row.url)}
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="panel footer-mgr-full">
+              <div class="panel-header"><span class="panel-title">🌐 Social Channels (Instagram, WhatsApp, Mail, Facebook, Threads)</span></div>
+              <div class="panel-body">
+                ${inputRow('social_title', 'Social Section Heading', f.social_title)}
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;">
+                  ${[
+                    ['instagram', 'Instagram', 'fa-brands fa-instagram'],
+                    ['whatsapp', 'WhatsApp', 'fa-brands fa-whatsapp'],
+                    ['mail', 'Email / Mail', 'fa-regular fa-envelope'],
+                    ['facebook', 'Facebook', 'fa-brands fa-facebook-f'],
+                    ['threads', 'Threads', 'fa-brands fa-threads'],
+                  ].map(([k, title, ic]) => `
+                    <div class="social-row-card">
+                      <div class="social-row-head"><i class="${ic}"></i> ${title}</div>
+                      ${inputRow(`${k}_label`, 'Display Handle / Text', f[`${k}_label`])}
+                      ${inputRow(`${k}_url`, 'Link URL', f[`${k}_url`])}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="panel footer-mgr-full">
+              <div class="panel-header"><span class="panel-title">⚖️ Bottom Legal &amp; Copyright Bar</span></div>
+              <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+                ${inputRow('copyright_text', 'Copyright Line', f.copyright_text)}
+                ${inputRow('bottom_tagline', 'Bottom Tagline', f.bottom_tagline)}
+                ${inputRow('bottom_link1_label', 'Bottom Link 1 Label', f.bottom_link1_label)}
+                ${inputRow('bottom_link1_url', 'Bottom Link 1 URL', f.bottom_link1_url)}
+                ${inputRow('bottom_link2_label', 'Bottom Link 2 Label', f.bottom_link2_label)}
+                ${inputRow('bottom_link2_url', 'Bottom Link 2 URL', f.bottom_link2_url)}
+              </div>
+            </div>
+          </div>
+
+          <div class="footer-save-bar">
+            <span style="font-size:0.85rem;color:var(--text-muted);">Changes update your storefront footer immediately.</span>
+            <button type="submit" class="btn btn-primary">💾 Save Footer Changes</button>
+          </div>
+        `;
       }
 
       document.getElementById('footerForm').addEventListener('submit', async (e) => {

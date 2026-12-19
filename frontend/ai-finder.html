@@ -3,31 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Gift Finder — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>AI Gift Finder - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:1100px;margin:0 auto;padding:28px 20px;">
-    <h1 style="margin-bottom:10px;"><i class="fa fa-wand-magic-sparkles" style="color:var(--kavs-gold);margin-right:10px;"></i>Smart Gift Finder</h1>
-    <p style="color:var(--kavs-muted);margin-bottom:22px;">Tell us the occasion and budget — we'll curate matching gifts from the catalog.</p>
 
-    <form id="finderForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;">
-      <input type="text" id="recipient" placeholder="For whom? (e.g. Best Friend)" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <input type="text" id="occasion" placeholder="Occasion (e.g. Birthday, Wedding)" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-      <select id="budget" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
-        <option value="">Any Budget</option>
-        <option value="under_500">Under ₹500</option>
-        <option value="500_1000">₹500 – ₹1000</option>
-        <option value="above_1000">Above ₹1000</option>
-      </select>
-      <button type="submit" class="btn-primary" style="padding:10px 22px;border-radius:8px;font-weight:700;cursor:pointer;">Find Gifts</button>
-    </form>
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto;">
+      <div style="text-align: center; margin-bottom: 50px;">
+        <h1 class="gradient-text" style="font-size: 3rem; margin-bottom: 10px;"><i class="fa fa-wand-magic-sparkles" style="margin-right: 15px;"></i>AI Gift Finder</h1>
+        <p style="color: var(--text-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto;">Skip browsing hundreds of items. Answer a few questions and our algorithm will suggest the perfect handcrafted gift.</p>
+      </div>
 
-    <div id="finderResults" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;"></div>
+      <div id="finderWizardBox" class="glass-card ai-finder-box" style="padding: 45px 35px;">
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizProgress"></div></div>
+
+        <form id="quizForm">
+          <div class="finder-step active" id="step1">
+            <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">1. What is the occasion?</h3>
+            <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">Select the celebration event.</p>
+            <div class="option-buttons-grid">
+              <button type="button" class="quiz-option-btn js-opt" data-field="occasion" data-val="birthday" data-step="1"><span style="font-size: 2rem;">🎂</span>Birthday</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="occasion" data-val="anniversary" data-step="1"><span style="font-size: 2rem;">🎉</span>Anniversary</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="occasion" data-val="wedding" data-step="1"><span style="font-size: 2rem;">💍</span>Wedding</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="occasion" data-val="corporate" data-step="1"><span style="font-size: 2rem;">🎁</span>Corporate Event</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="occasion" data-val="festival" data-step="1"><span style="font-size: 2rem;">🎄</span>Festival</button>
+            </div>
+          </div>
+
+          <div class="finder-step" id="step2">
+            <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">2. Who is the gift for?</h3>
+            <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">Select your relationship to the recipient.</p>
+            <div class="option-buttons-grid">
+              <button type="button" class="quiz-option-btn js-opt" data-field="recipient" data-val="partner" data-step="2"><span style="font-size: 2rem;">👩‍❤️‍👨</span>Partner / Spouse</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="recipient" data-val="friend" data-step="2"><span style="font-size: 2rem;">🤝</span>Close Friend</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="recipient" data-val="parent" data-step="2"><span style="font-size: 2rem;">❤️</span>Parent / Family</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="recipient" data-val="colleague" data-step="2"><span style="font-size: 2rem;">💼</span>Colleague / Boss</button>
+            </div>
+            <button type="button" class="btn-secondary js-prev" data-prev="1" style="margin-top: 30px; width: 100%;">Back</button>
+          </div>
+
+          <div class="finder-step" id="step3">
+            <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">3. What is your budget?</h3>
+            <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">Filter by pricing ranges.</p>
+            <div class="option-buttons-grid">
+              <button type="button" class="quiz-option-btn js-opt" data-field="budget" data-val="under_500" data-step="3"><span style="font-size: 1.8rem; color: var(--accent-gold-dark); font-weight: bold;">₹</span>Under ₹500</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="budget" data-val="500_1000" data-step="3"><span style="font-size: 1.8rem; color: var(--accent-gold-dark); font-weight: bold;">₹₹</span>₹500 - ₹1000</button>
+              <button type="button" class="quiz-option-btn js-opt" data-field="budget" data-val="above_1000" data-step="3"><span style="font-size: 1.8rem; color: var(--accent-gold-dark); font-weight: bold;">₹+</span>Above ₹1000</button>
+            </div>
+            <button type="button" class="btn-secondary js-prev" data-prev="2" style="margin-top: 30px; width: 100%;">Back</button>
+          </div>
+
+          <div class="finder-step" id="step4">
+            <h3 style="font-family: 'Outfit'; text-align: center; font-size: 1.6rem; margin-bottom: 10px;">4. What are their interests?</h3>
+            <p style="color: var(--text-muted); text-align: center; font-size: 0.95rem;">Select themes to customize recommendation keywords.</p>
+            <div class="form-group" style="margin-top: 25px; margin-bottom: 25px;">
+              <select id="selectInterest" style="width: 100%;">
+                <option value="">Any Interests</option>
+                <option value="gaming">Gaming &amp; Tech</option>
+                <option value="art">Art &amp; Home Decor</option>
+                <option value="music">Music &amp; Creativity</option>
+                <option value="travel">Travel &amp; Adventures</option>
+                <option value="flowers">Flowers &amp; Arrangements</option>
+              </select>
+            </div>
+            <div style="display: flex; gap: 15px; margin-top: 30px;">
+              <button type="button" class="btn-secondary js-prev" data-prev="3" style="flex: 1;">Back</button>
+              <button type="submit" class="btn-primary" style="flex: 1.5;"><i class="fa fa-magnifying-glass-chart" style="margin-right: 8px;"></i>Generate Gift Recommendations</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div id="finderResultsBox" class="glass-card" style="display:none; padding: 40px; margin-bottom: 40px; text-align: center;">
+        <h2 style="font-size: 2rem; margin-bottom: 10px; color: var(--accent-gold-dark);">Recommended For You</h2>
+        <p id="finderResultSummary" style="color: var(--text-muted); margin-bottom: 30px;"></p>
+        <div class="products-grid" id="finderResultsGrid" style="text-align: left;"></div>
+        <div style="margin-top: 30px;">
+          <button type="button" id="retakeQuizBtn" class="btn-secondary"><i class="fa fa-rotate-left" style="margin-right: 8px;"></i>Retake Quiz</button>
+          <a href="shop.html" class="btn-primary" style="margin-left: 15px; text-decoration:none;">Explore All Products</a>
+        </div>
+      </div>
+    </div>
   </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
@@ -35,16 +97,52 @@
   <script>
     (async function () {
       await window.KavsShell.initStorefrontShell('ai-finder');
-      document.getElementById('finderForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const res = await window.KavsAPI.post('/api/ai-gift-finder/', {
-          recipient: document.getElementById('recipient').value.trim(),
-          occasion: document.getElementById('occasion').value.trim(),
-          budget: document.getElementById('budget').value,
+      const state = { occasion: '', recipient: '', budget: '' };
+      let currentStep = 1;
+      const totalSteps = 4;
+
+      function updateProgress() {
+        document.getElementById('quizProgress').style.width = `${((currentStep - 1) / (totalSteps - 1)) * 100}%`;
+      }
+      function goTo(step) {
+        document.getElementById(`step${currentStep}`).classList.remove('active');
+        document.getElementById(`step${step}`).classList.add('active');
+        currentStep = step;
+        updateProgress();
+      }
+      updateProgress();
+
+      document.querySelectorAll('.js-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state[btn.dataset.field] = btn.dataset.val;
+          const stepEl = document.getElementById(`step${btn.dataset.step}`);
+          stepEl.querySelectorAll('.quiz-option-btn').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          setTimeout(() => goTo(Number(btn.dataset.step) + 1), 250);
         });
-        const grid = document.getElementById('finderResults');
-        const list = res.recommendations || [];
-        grid.innerHTML = list.length ? list.map(window.KavsShell.renderProductCard).join('') : `<div style="grid-column:1/-1;text-align:center;padding:30px;">No gifts matched. Try broader filters.</div>`;
+      });
+
+      document.querySelectorAll('.js-prev').forEach((btn) => {
+        btn.addEventListener('click', () => goTo(Number(btn.dataset.prev)));
+      });
+
+      document.getElementById('quizForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await window.KavsAPI.post('/api/ai-gift-finder/', state);
+        document.getElementById('finderWizardBox').style.display = 'none';
+        document.getElementById('finderResultsBox').style.display = 'block';
+        document.getElementById('finderResultSummary').textContent = `Based on your answers (Occasion: ${state.occasion || 'Any'}, Budget: ${state.budget || 'Any'}), we selected these items:`;
+        const grid = document.getElementById('finderResultsGrid');
+        const recs = res.recommendations || [];
+        grid.innerHTML = recs.length
+          ? recs.map(window.KavsShell.renderProductCard).join('')
+          : `<p style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:40px;">No exact recommendations found. Try adjusting your preferences!</p>`;
+      });
+
+      document.getElementById('retakeQuizBtn').addEventListener('click', () => {
+        document.getElementById('finderResultsBox').style.display = 'none';
+        document.getElementById('finderWizardBox').style.display = 'block';
+        goTo(1);
       });
     })();
   </script>

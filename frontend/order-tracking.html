@@ -3,14 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Track Order — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Track Your Order - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:960px;margin:0 auto;padding:28px 20px;" id="trackContainer">Loading order tracking...</main>
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto; max-width: 900px;" id="trackRoot">
+      <div style="padding:40px;color:var(--text-muted);">Loading tracking details...</div>
+    </div>
+  </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
@@ -18,87 +24,132 @@
   <script>
     (async function () {
       await window.KavsShell.initStorefrontShell('orders');
-      const { escapeHtml, queryParam, showToast } = window.KavsAPI;
+      const { escapeHtml, mediaUrl, queryParam, showToast } = window.KavsAPI;
       const orderId = queryParam('order_id');
-      const container = document.getElementById('trackContainer');
+      const root = document.getElementById('trackRoot');
       if (!orderId) {
-        container.innerHTML = `<div style="padding:40px;text-align:center;">Order ID missing. <a href="orders.html">View Orders</a></div>`;
+        root.innerHTML = `<div class="glass-card" style="padding:40px;text-align:center;">No order ID provided. <a href="orders.html">View My Orders</a></div>`;
         return;
       }
 
       const data = await window.KavsAPI.get(`/api/orders/${encodeURIComponent(orderId)}/`);
       const o = data.order;
-      const timeline = data.timeline || [];
+      const stageNotes = {
+        'Order Confirmed': 'Your order has been logged into our studio system.',
+        'Customization Started': 'Designers are setting up typography layouts for your personalization.',
+        'Printing': 'Sublimation printers or engraving lasers are working on the item.',
+        'Packing': 'Gift wrapped and bubbled into cardboard boxes.',
+        'Shipped': 'Dispatched from our Chennai studio. Tracking details activated.',
+        'Out for Delivery': 'The local delivery executive is heading to your address.',
+        'Delivered': 'Successfully handed over! Enjoy the memories.',
+      };
 
-      container.innerHTML = `
-        <h1 style="margin-bottom:18px;">Track Order #${o.id}</h1>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:18px;margin-bottom:24px;">
-          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">ORDER NUMBER</div><strong>#${o.id}</strong></div>
-          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">STATUS</div><strong style="color:var(--kavs-gold-dark);">${escapeHtml(o.status)}</strong></div>
-          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">TRACKING ID</div><strong>${escapeHtml(o.tracking_number || 'Processing')}</strong></div>
-          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">PARTNER</div><strong>${escapeHtml(o.delivery_partner || 'Blue Dart')}</strong></div>
+      root.innerHTML = `
+        <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-map-location-dot" style="margin-right: 15px;"></i>Track Your Order</h1>
+        <p style="color: var(--text-muted); margin-bottom: 40px;">Check the current fulfillment and shipment stage of your order.</p>
+
+        <div class="glass-card" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; margin-bottom: 40px;">
+          <div><span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">Order Number</span><span style="font-weight: 600; color: var(--accent-gold-dark); font-size: 1.1rem;">#${o.id}</span></div>
+          <div><span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">Status</span><span style="font-weight: 600; color: var(--accent-rose); font-size: 1.1rem;">${escapeHtml(o.status)}</span></div>
+          <div><span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">Tracking ID</span><span style="font-weight: 600; font-size: 1.1rem;">${escapeHtml(o.tracking_number || 'Processing')}</span></div>
+          <div><span style="font-size: 0.8rem; color: var(--text-muted); display: block; text-transform: uppercase;">Courier Partner</span><span style="font-weight: 600; font-size: 1.1rem;">${escapeHtml(o.delivery_partner || 'Blue Dart')}</span></div>
         </div>
 
-        <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:20px;margin-bottom:24px;">
-          <h2 style="margin:0 0 14px;font-size:1.15rem;">Fulfillment Timeline</h2>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            ${timeline.map((s) => `
-              <div style="display:flex;align-items:center;gap:10px;opacity:${s.completed ? '1' : '0.45'};">
-                <i class="fa ${s.completed ? 'fa-circle-check' : 'fa-circle'}" style="color:${s.current ? '#be123c' : s.completed ? '#047857' : '#999'};"></i>
-                <strong style="font-size:0.95rem;">${escapeHtml(s.name)}</strong>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:22px;">
-          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:20px;">
-            <h3 style="margin:0 0 12px;">Delivery & Payment</h3>
-            <p><strong>Name:</strong> ${escapeHtml(o.full_name)}</p>
-            <p><strong>Phone:</strong> ${escapeHtml(o.phone)}</p>
-            <p><strong>Address:</strong> ${escapeHtml(o.address)}</p>
-            <p><strong>Payment:</strong> ${escapeHtml(o.payment_method)} (${escapeHtml(o.payment_status)})</p>
-            ${o.razorpay_payment_id ? `<p><strong>Transaction ID:</strong> ${escapeHtml(o.razorpay_payment_id)}</p>` : ''}
-            <p style="font-size:1.1rem;font-weight:700;">Total: ₹${o.total_price.toFixed(2)}</p>
-          </div>
-          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:20px;">
-            <h3 style="margin:0 0 12px;">Items Ordered</h3>
-            ${(o.items || []).map((it) => `
-              <div style="border-bottom:1px solid var(--kavs-border);padding:10px 0;">
-                <div style="display:flex;justify-content:space-between;">
-                  <strong>${it.quantity} × ${escapeHtml(it.display_name)}</strong>
-                  <strong>₹${it.total_item_price.toFixed(2)}</strong>
+        <div class="glass-card" style="padding: 40px 20px; margin-bottom: 40px;">
+          <h3 style="font-family: 'Outfit'; margin-bottom: 30px; text-align: center; color: var(--accent-gold-dark);">Fulfillment Timeline</h3>
+          <div class="tracking-timeline">
+            ${(data.timeline || []).map((st) => `
+              <div class="timeline-item ${st.completed ? 'completed' : ''} ${st.current ? 'current' : ''}">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content">
+                  <h4 style="font-size: 1.1rem; color: ${st.current ? 'var(--accent-rose)' : st.completed ? 'var(--accent-gold-dark)' : 'var(--text-muted)'};">${escapeHtml(st.name)}</h4>
+                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;">${escapeHtml(stageNotes[st.name] || '')}</p>
                 </div>
-                ${(it.box_items || []).length ? `<div style="font-size:0.82rem;color:var(--kavs-muted);margin-top:4px;">${it.box_items.map((bi) => `<div>• ${bi.quantity} × ${escapeHtml(bi.name)}</div>`).join('')}</div>` : ''}
-                ${o.status === 'Delivered' && it.product_id ? `
-                  <form class="js-feedback-form" data-item-id="${it.id}" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <select name="rating" style="padding:5px;border:1px solid var(--kavs-border);border-radius:6px;">
-                      <option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
-                    </select>
-                    <input type="text" name="comment" placeholder="Write a review..." required style="flex:1;padding:6px;border:1px solid var(--kavs-border);border-radius:6px;">
-                    <button type="submit" class="btn-primary" style="padding:6px 12px;border-radius:6px;font-size:0.8rem;">Submit</button>
-                  </form>
-                ` : ''}
               </div>
             `).join('')}
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px;">
+          <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Delivery Details</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.95rem;">
+              <p><strong>Name:</strong> ${escapeHtml(o.full_name)}</p>
+              <p><strong>Phone:</strong> ${escapeHtml(o.phone)}</p>
+              <p><strong>Shipping Address:</strong> <br><span style="color: var(--text-muted);">${escapeHtml(o.address)}</span></p>
+              <p><strong>Est. Delivery Date:</strong> <span class="text-gold">${escapeHtml(o.estimated_delivery || '3-5 Business Days')}</span></p>
+              <p><strong>Payment:</strong> ${escapeHtml(o.payment_method)} (<span style="color:${o.payment_status === 'Completed' ? '#16a34a' : 'var(--accent-gold-dark)'};font-weight:600;">${escapeHtml(o.payment_status)}</span>)</p>
+              ${o.razorpay_payment_id ? `<p><strong>Transaction ID:</strong> <span style="color: var(--text-muted); font-size: 0.85rem;">${escapeHtml(o.razorpay_payment_id)}</span></p>` : ''}
+              ${o.gift_wrap ? `
+                <div style="background-color: rgba(255,117,151,0.08); border: 1px dashed var(--accent-rose); border-radius: 6px; padding: 12px; margin-top: 10px;">
+                  <span style="color: var(--accent-rose); font-weight: 600; display: block; font-size: 0.85rem;"><i class="fa fa-gift"></i> Gift Wrapping Included</span>
+                  ${o.gift_message ? `<p style="font-style: italic; font-size: 0.85rem; margin-top: 5px;">"${escapeHtml(o.gift_message)}"</p>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h3 style="font-family: 'Outfit'; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--accent-gold-dark);">Items Ordered</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+              ${(o.items || []).map((item) => `
+                <div style="display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                    <div style="display: flex; align-items: flex-start; gap: 12px;">
+                      ${item.is_custom_box ? `
+                        <div style="width: 45px; height: 45px; border-radius: 6px; background: #1D1B18; color: #D4B47B; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><i class="fa fa-box-open"></i></div>
+                        <div>
+                          <span style="font-weight: 600; font-size: 0.92rem; display: block;">${escapeHtml(item.display_name)}</span>
+                          <span style="font-size: 0.8rem; color: var(--text-muted);">Box Qty: ${item.quantity}</span>
+                          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+                            ${(item.box_items || []).map((bi) => `<div>• ${bi.quantity} × ${escapeHtml(bi.name)} (₹${Number(bi.unit_price).toFixed(2)} each)</div>`).join('')}
+                          </div>
+                        </div>
+                      ` : `
+                        ${item.image ? `<img src="${escapeHtml(mediaUrl(item.image))}" style="width: 45px; height: 45px; border-radius: 6px; object-fit: cover;">` : `<div style="width: 45px; height: 45px; border-radius: 6px; background: #f3efe8; display:flex; align-items:center; justify-content:center;">🎁</div>`}
+                        <div>
+                          <span style="font-weight: 500; font-size: 0.9rem; display: block;">${escapeHtml(item.display_name)}</span>
+                          <span style="font-size: 0.8rem; color: var(--text-muted);">Qty: ${item.quantity}</span>
+                        </div>
+                      `}
+                    </div>
+                    <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent-gold-dark);">₹${Number(item.total_item_price).toFixed(2)}</span>
+                  </div>
+                  ${o.status === 'Delivered' ? `
+                    <form class="js-feedback-form" data-item-id="${item.id}" style="background: rgba(0,0,0,0.03); padding: 12px; border-radius: 6px; display:flex; flex-direction:column; gap:8px;">
+                      <span style="font-size: 0.85rem; color: var(--accent-gold-dark); font-weight:600;"><i class="fa fa-star"></i> Leave Feedback</span>
+                      <select class="js-fb-rating" style="padding:4px 8px;border-radius:4px;border:1px solid var(--border-color);width:110px;">
+                        <option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option>
+                      </select>
+                      <textarea class="js-fb-comment" rows="2" placeholder="Tell us what you liked..." required style="padding:8px;border-radius:4px;border:1px solid var(--border-color);"></textarea>
+                      <button type="submit" class="btn-primary" style="padding:6px 12px;font-size:0.8rem;align-self:flex-start;">Submit Review</button>
+                    </form>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <div style="border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: bold;">
+              <span>Total Paid:</span>
+              <span class="text-gold">₹${Number(o.total_price).toFixed(2)}</span>
+            </div>
           </div>
         </div>
       `;
 
-      container.addEventListener('submit', async (e) => {
-        const form = e.target.closest('.js-feedback-form');
-        if (!form) return;
-        e.preventDefault();
-        try {
-          await window.KavsAPI.post(`/api/orders/feedback/${form.dataset.itemId}/`, {
-            rating: form.rating.value,
-            comment: form.comment.value,
-          });
-          showToast('Review submitted for approval!', 'success');
-          form.reset();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+      root.querySelectorAll('.js-feedback-form').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await window.KavsAPI.post(`/api/orders/feedback/${form.dataset.itemId}/`, {
+              rating: Number(form.querySelector('.js-fb-rating').value),
+              comment: form.querySelector('.js-fb-comment').value.trim(),
+            });
+            showToast('Thank you! Your review has been submitted for approval.', 'success');
+            form.reset();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
       });
     })();
   </script>

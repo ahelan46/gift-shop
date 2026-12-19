@@ -3,65 +3,127 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gift Reminders — Kavs Gift Studio</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>Gift Reminders - Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div id="kavsHeader"></div>
-  <main style="max-width:920px;margin:0 auto;padding:28px 20px;">
-    <h1 style="margin-bottom:20px;">Important Date Reminders</h1>
-    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:24px;align-items:start;">
-      <form id="remForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;">
-        <h3 style="margin:0 0 6px;">Add Reminder</h3>
-        <input type="text" id="remName" required placeholder="Recipient name" style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
-        <input type="text" id="remRel" placeholder="Relationship (e.g. Friend, Spouse)" style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
-        <input type="text" id="remOcc" placeholder="Occasion (e.g. Birthday, Anniversary)" style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
-        <input type="date" id="remDate" required style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
-        <button type="submit" class="btn-primary" style="padding:10px;border-radius:999px;font-weight:700;cursor:pointer;">Save Reminder</button>
-      </form>
-      <div id="remList">Loading...</div>
+
+  <main style="min-height: calc(100vh - 400px);">
+    <div class="container" style="margin: 40px auto;">
+      <h1 class="gradient-text" style="font-size: 2.5rem; margin-bottom: 10px;"><i class="fa fa-clock-rotate-left" style="margin-right: 15px;"></i>Gift Reminders</h1>
+      <p style="color: var(--text-muted); margin-bottom: 40px;">Never forget a special day. Save key dates and get reminder suggestions ahead of time.</p>
+
+      <div class="reminders-dashboard">
+        <div class="glass-card">
+          <h3 style="font-family: 'Outfit'; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--accent-gold-dark);"><i class="fa fa-calendar-plus" style="margin-right: 10px;"></i>Add Reminder</h3>
+          <form id="remForm">
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="name">Recipient Name</label>
+              <input type="text" id="name" required placeholder="e.g. Sneha">
+            </div>
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="relationship">Relationship</label>
+              <select id="relationship" required>
+                <option value="Spouse">Spouse / Partner</option>
+                <option value="Parent">Parent</option>
+                <option value="Sibling">Sibling</option>
+                <option value="Friend">Friend</option>
+                <option value="Colleague">Colleague / Boss</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="occasion">Occasion</label>
+              <select id="occasion" required>
+                <option value="Birthday Reminder">Birthday</option>
+                <option value="Anniversary Reminder">Anniversary</option>
+                <option value="Mother's Day Reminder">Mother's Day</option>
+                <option value="Father's Day Reminder">Father's Day</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 25px;">
+              <label for="date">Date</label>
+              <input type="date" id="date" required style="padding: 12px; border-radius: 8px; width: 100%; border: 1px solid var(--border-color);">
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; padding: 12px;"><i class="fa fa-bell" style="margin-right: 8px;"></i>Set Reminder</button>
+          </form>
+        </div>
+
+        <div class="glass-card">
+          <h3 style="font-family: 'Outfit'; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--accent-gold-dark);"><i class="fa fa-list-check" style="margin-right: 10px;"></i>Active Date Trackers</h3>
+          <div id="remList" style="display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </div>
     </div>
   </main>
+
   <div id="kavsFooter"></div>
 
   <script src="assets/js/api.js"></script>
   <script src="assets/js/storefront-shell.js"></script>
   <script>
     (async function () {
-      const bootstrap = await window.KavsShell.initStorefrontShell('reminders');
-      if (!bootstrap.user.authenticated) {
+      const boot = await window.KavsShell.initStorefrontShell('reminders');
+      const { escapeHtml, showToast } = window.KavsAPI;
+      if (!boot.user || !boot.user.authenticated) {
         window.location.href = 'login.html?next=reminders.html';
         return;
       }
-      const { escapeHtml, showToast } = window.KavsAPI;
-      async function load() {
+
+      function daysUntil(dateStr) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const target = new Date(dateStr + 'T00:00:00');
+        return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      }
+
+      async function loadReminders() {
         const res = await window.KavsAPI.get('/api/reminders/');
         const list = res.reminders || [];
-        document.getElementById('remList').innerHTML = list.length ? list.map((r) => `
-          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.relationship)})
-              <div style="font-size:0.84rem;color:var(--kavs-muted);">${escapeHtml(r.occasion)} • ${escapeHtml(r.date)}</div>
+        const host = document.getElementById('remList');
+        if (!list.length) {
+          host.innerHTML = `<div style="text-align: center; padding: 40px 0; color: var(--text-muted);"><i class="fa fa-bell-slash" style="font-size: 3rem; margin-bottom: 15px;"></i><p>No reminders set. Save dates for your friends and parents!</p></div>`;
+          return;
+        }
+        host.innerHTML = list.map((rem) => {
+          const days = daysUntil(rem.date);
+          const emoji = (rem.occasion || '').includes('Birthday') ? '🎂' : (rem.occasion || '').includes('Anniversary') ? '🎉' : '🎁';
+          const occClean = (rem.occasion || '').replace(' Reminder', '');
+          const daysHtml = days <= 0
+            ? `<span style="color: #16a34a; font-weight: bold;"><i class="fa fa-circle-check"></i> Today is the Day!</span>`
+            : days <= 15
+              ? `<span style="color: var(--accent-rose); font-weight: bold;"><i class="fa fa-triangle-exclamation"></i> Only ${days} days left! <a href="shop.html?occasion=${encodeURIComponent(occClean)}" style="color: var(--accent-gold-dark); text-decoration: underline; margin-left: 8px;">Shop Gift Now</a></span>`
+              : `<span style="color: var(--text-muted);">${days} days remaining</span>`;
+          return `
+            <div class="glass-card" style="padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <h4 style="font-size: 1.1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+                  ${escapeHtml(rem.name)}
+                  <span style="font-size: 0.75rem; background: rgba(197, 160, 89, 0.15); border: 1px solid var(--border-color); color: var(--accent-gold-dark); padding: 2px 8px; border-radius: 12px; font-weight: normal;">${escapeHtml(rem.relationship)}</span>
+                </h4>
+                <p style="font-size: 0.9rem;">${emoji} ${escapeHtml(rem.occasion)} • <span class="text-gold">${escapeHtml(rem.date)}</span></p>
+                <p style="font-size: 0.85rem; margin-top: 8px;">${daysHtml}</p>
+              </div>
+              <button type="button" class="js-del-rem" data-id="${rem.id}" style="background:none;border:none;color:#ff4757;font-size:1.1rem;cursor:pointer;" title="Delete Reminder"><i class="fa fa-trash"></i></button>
             </div>
-            <button type="button" class="js-del-rem" data-id="${r.id}" style="border:1px solid #fecdd3;background:#fff1f2;color:#be123c;padding:6px 10px;border-radius:8px;cursor:pointer;">Delete</button>
-          </div>
-        `).join('') : `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:28px;text-align:center;">No reminders added yet.</div>`;
+          `;
+        }).join('');
       }
 
       document.getElementById('remForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
           await window.KavsAPI.post('/api/reminders/', {
-            name: document.getElementById('remName').value.trim(),
-            relationship: document.getElementById('remRel').value.trim(),
-            occasion: document.getElementById('remOcc').value.trim(),
-            date: document.getElementById('remDate').value,
+            name: document.getElementById('name').value.trim(),
+            relationship: document.getElementById('relationship').value,
+            occasion: document.getElementById('occasion').value,
+            date: document.getElementById('date').value,
           });
+          showToast('Reminder added!', 'success');
           e.target.reset();
-          showToast('Reminder saved!', 'success');
-          load();
+          await loadReminders();
         } catch (err) {
           showToast(err.message, 'error');
         }
@@ -69,12 +131,13 @@
 
       document.getElementById('remList').addEventListener('click', async (e) => {
         const btn = e.target.closest('.js-del-rem');
-        if (!btn) return;
-        await window.KavsAPI.post(`/api/reminders/${btn.dataset.id}/delete/`, {});
-        load();
+        if (!btn || !confirm('Delete this reminder?')) return;
+        await window.KavsAPI.del(`/api/reminders/${btn.dataset.id}/delete/`);
+        showToast('Reminder deleted.', 'info');
+        await loadReminders();
       });
 
-      await load();
+      await loadReminders();
     })();
   </script>
 </body>
