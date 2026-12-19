@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 from django.utils.translation import gettext_lazy as _
 
@@ -200,5 +201,17 @@ LOCALE_PATHS = [
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', 'rzp_test_T74UjNLpKNa4sH').strip()
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '7yX940vhaw7IYgIJ9u2x4XW8').strip()
 RAZORPAY_CURRENCY = os.environ.get('RAZORPAY_CURRENCY', 'INR').strip() or 'INR'
+
+# Decoupled deployment: Render runs backend-only (/api/, /admin/, /media/).
+# Storefront & manager UI run on Vercel. Legacy Django SSR routes stay enabled
+# only during Django test runs or when SERVE_LEGACY_FRONTEND=True explicitly.
+FRONTEND_URL = os.environ.get(
+    'FRONTEND_URL',
+    'https://kavs-gift-studio.vercel.app',
+).strip().rstrip('/')
+SERVE_LEGACY_FRONTEND = (
+    os.environ.get('SERVE_LEGACY_FRONTEND', 'False') == 'True'
+    or ('test' in sys.argv)
+)
 
 

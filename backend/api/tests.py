@@ -221,3 +221,27 @@ class DecoupledApiTests(TestCase):
         self.assertEqual(footer_save.status_code, 200)
         boot = self.client.get(reverse('api:bootstrap'))
         self.assertEqual(boot.json()['footer']['brand_name'], 'KAVS DECOUPLED')
+
+    def test_backend_only_mode_disables_ssr_and_returns_health_json(self):
+        import importlib
+        from django.urls import clear_url_caches
+        import gf.urls as gf_urls
+
+        try:
+            with override_settings(SERVE_LEGACY_FRONTEND=False):
+                importlib.reload(gf_urls)
+                clear_url_caches()
+
+                root_resp = self.client.get('/')
+                self.assertEqual(root_resp.status_code, 200)
+                self.assertEqual(root_resp.json()['ok'], True)
+                self.assertEqual(root_resp.json()['backend_only'], True)
+
+                ssr_mgr = self.client.get('/manager/orders/')
+                self.assertEqual(ssr_mgr.status_code, 404)
+
+                api_health = self.client.get('/api/health/')
+                self.assertEqual(api_health.status_code, 200)
+        finally:
+            importlib.reload(gf_urls)
+            clear_url_caches()

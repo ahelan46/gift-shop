@@ -58,6 +58,8 @@ def health_api(request):
     return JsonResponse({
         'ok': True,
         'service': 'kavs-gift-studio-backend',
+        'backend_only': not getattr(settings, 'SERVE_LEGACY_FRONTEND', False),
+        'frontend_url': getattr(settings, 'FRONTEND_URL', ''),
         'razorpay_configured': is_razorpay_configured(),
     })
 
