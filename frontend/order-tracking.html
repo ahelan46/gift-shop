@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:960px;margin:0 auto;padding:28px 20px;" id="trackContainer">Loading order tracking...</main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('orders');
+      const { escapeHtml, queryParam, showToast } = window.KavsAPI;
+      const orderId = queryParam('order_id');
+      const container = document.getElementById('trackContainer');
+      if (!orderId) {
+        container.innerHTML = `<div style="padding:40px;text-align:center;">Order ID missing. <a href="orders.html">View Orders</a></div>`;
+        return;
+      }
+
+      const data = await window.KavsAPI.get(`/api/orders/${encodeURIComponent(orderId)}/`);
+      const o = data.order;
+      const timeline = data.timeline || [];
+
+      container.innerHTML = `
+        <h1 style="margin-bottom:18px;">Track Order #${o.id}</h1>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:18px;margin-bottom:24px;">
+          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">ORDER NUMBER</div><strong>#${o.id}</strong></div>
+          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">STATUS</div><strong style="color:var(--kavs-gold-dark);">${escapeHtml(o.status)}</strong></div>
+          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">TRACKING ID</div><strong>${escapeHtml(o.tracking_number || 'Processing')}</strong></div>
+          <div><div style="font-size:0.75rem;color:var(--kavs-muted);">PARTNER</div><strong>${escapeHtml(o.delivery_partner || 'Blue Dart')}</strong></div>
+        </div>
+
+        <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:20px;margin-bottom:24px;">
+          <h2 style="margin:0 0 14px;font-size:1.15rem;">Fulfillment Timeline</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${timeline.map((s) => `
+              <div style="display:flex;align-items:center;gap:10px;opacity:${s.completed ? '1' : '0.45'};">
+                <i class="fa ${s.completed ? 'fa-circle-check' : 'fa-circle'}" style="color:${s.current ? '#be123c' : s.completed ? '#047857' : '#999'};"></i>
+                <strong style="font-size:0.95rem;">${escapeHtml(s.name)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:22px;">
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:20px;">
+            <h3 style="margin:0 0 12px;">Delivery & Payment</h3>
+            <p><strong>Name:</strong> ${escapeHtml(o.full_name)}</p>
+            <p><strong>Phone:</strong> ${escapeHtml(o.phone)}</p>
+            <p><strong>Address:</strong> ${escapeHtml(o.address)}</p>
+            <p><strong>Payment:</strong> ${escapeHtml(o.payment_method)} (${escapeHtml(o.payment_status)})</p>
+            ${o.razorpay_payment_id ? `<p><strong>Transaction ID:</strong> ${escapeHtml(o.razorpay_payment_id)}</p>` : ''}
+            <p style="font-size:1.1rem;font-weight:700;">Total: ₹${o.total_price.toFixed(2)}</p>
+          </div>
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:20px;">
+            <h3 style="margin:0 0 12px;">Items Ordered</h3>
+            ${(o.items || []).map((it) => `
+              <div style="border-bottom:1px solid var(--kavs-border);padding:10px 0;">
+                <div style="display:flex;justify-content:space-between;">
+                  <strong>${it.quantity} × ${escapeHtml(it.display_name)}</strong>
+                  <strong>₹${it.total_item_price.toFixed(2)}</strong>
+                </div>
+                ${(it.box_items || []).length ? `<div style="font-size:0.82rem;color:var(--kavs-muted);margin-top:4px;">${it.box_items.map((bi) => `<div>• ${bi.quantity} × ${escapeHtml(bi.name)}</div>`).join('')}</div>` : ''}
+                ${o.status === 'Delivered' && it.product_id ? `
+                  <form class="js-feedback-form" data-item-id="${it.id}" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <select name="rating" style="padding:5px;border:1px solid var(--kavs-border);border-radius:6px;">
+                      <option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
+                    </select>
+                    <input type="text" name="comment" placeholder="Write a review..." required style="flex:1;padding:6px;border:1px solid var(--kavs-border);border-radius:6px;">
+                    <button type="submit" class="btn-primary" style="padding:6px 12px;border-radius:6px;font-size:0.8rem;">Submit</button>
+                  </form>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      container.addEventListener('submit', async (e) => {
+        const form = e.target.closest('.js-feedback-form');
+        if (!form) return;
+        e.preventDefault();
+        try {
+          await window.KavsAPI.post(`/api/orders/feedback/${form.dataset.itemId}/`, {
+            rating: form.rating.value,
+            comment: form.comment.value,
+          });
+          showToast('Review submitted for approval!', 'success');
+          form.reset();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

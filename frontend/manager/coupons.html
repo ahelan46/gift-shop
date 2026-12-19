@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coupons — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Coupons Management</h1>
+      <div style="display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start;">
+        <form id="couponForm" class="panel" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+          <h3 style="margin:0 0 6px;">Create Coupon</h3>
+          <input type="text" id="cpCode" required placeholder="CODE (e.g. GIFT15)" class="form-control">
+          <input type="number" id="cpDisc" required placeholder="Discount %" value="10" class="form-control">
+          <input type="number" id="cpMax" required placeholder="Max uses" value="100" class="form-control">
+          <label style="font-size:0.8rem;">Valid From<input type="date" id="cpFrom" required class="form-control"></label>
+          <label style="font-size:0.8rem;">Valid Until<input type="date" id="cpUntil" required class="form-control"></label>
+          <button type="submit" class="btn btn-primary">Create Coupon</button>
+        </form>
+        <div class="panel" style="padding:18px;overflow-x:auto;">
+          <table class="mgr-table">
+            <thead><tr><th>Code</th><th>Discount</th><th>Uses</th><th>Valid Until</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="cpBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('coupons', 'Coupons');
+      if (!user) return;
+      const { escapeHtml, showToast } = window.KavsAPI;
+      async function load() {
+        const res = await window.MgrShell.get('/api/manager/coupons/');
+        document.getElementById('cpBody').innerHTML = (res.coupons || []).map((c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.code)}</strong></td>
+            <td>${c.discount_percent}%</td>
+            <td>${c.used_count} / ${c.max_uses}</td>
+            <td>${escapeHtml(c.valid_until)}</td>
+            <td>${c.is_valid ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-danger">Inactive</span>'}</td>
+            <td><button class="btn btn-sm btn-danger js-del-cp" data-id="${c.id}">Delete</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="6">No coupons created yet.</td></tr>';
+      }
+      document.getElementById('couponForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await window.MgrShell.post('/api/manager/coupons/add/', {
+          code: document.getElementById('cpCode').value.trim(),
+          discount_percent: document.getElementById('cpDisc').value,
+          max_uses: document.getElementById('cpMax').value,
+          valid_from: document.getElementById('cpFrom').value,
+          valid_until: document.getElementById('cpUntil').value,
+        });
+        e.target.reset();
+        showToast('Coupon created!', 'success');
+        load();
+      });
+      document.getElementById('cpBody').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-del-cp');
+        if (btn) {
+          await window.MgrShell.post(`/api/manager/coupons/${btn.dataset.id}/delete/`, {});
+          load();
+        }
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -164,24 +164,8 @@ def shop_view(request):
     }
     return render(request, 'customer/shop.html', context)
 
-# 3. Product Details View
-def product_details_view(request, slug):
-    product = get_object_or_404(Product, slug=slug)
-    
-    reviews = product.reviews.filter(store_review__is_approved=True).order_by('-created_at')
-    
-    # Find similar products (in same category, excluding self)
-    similar_products = Product.objects.filter(category=product.category).exclude(id=product.id)[:4]
-    
-    # Calculate estimated delivery date
-    est_delivery = date.today() + timedelta(days=4)
-    
-    in_wishlist = False
-    if request.user.is_authenticated:
-        if hasattr(request.user, 'wishlist'):
-            in_wishlist = request.user.wishlist.products.filter(id=product.id).exists()
-            
-    sub_products = product.sub_products.all()
+def _build_available_items_list():
+    """Return combined in-stock Items and SubProducts displayed as add-on/replacement choices."""
     items_qs = Item.objects.filter(stock__gt=0).select_related('category').order_by('-created_at', '-id')
     subproducts_qs = SubProduct.objects.filter(stock__gt=0).select_related('product', 'product__category').order_by('-created_at', '-id')
 
@@ -221,6 +205,28 @@ def product_details_view(request, slug):
         key=lambda entry: (entry['created_at'], 1 if entry['entry_type'] == 'item' else 0, entry['id']),
         reverse=True,
     )
+    return available_items
+
+
+# 3. Product Details View
+def product_details_view(request, slug):
+    product = get_object_or_404(Product, slug=slug)
+    
+    reviews = product.reviews.filter(store_review__is_approved=True).order_by('-created_at')
+    
+    # Find similar products (in same category, excluding self)
+    similar_products = Product.objects.filter(category=product.category).exclude(id=product.id)[:4]
+    
+    # Calculate estimated delivery date
+    est_delivery = date.today() + timedelta(days=4)
+    
+    in_wishlist = False
+    if request.user.is_authenticated:
+        if hasattr(request.user, 'wishlist'):
+            in_wishlist = request.user.wishlist.products.filter(id=product.id).exists()
+            
+    sub_products = product.sub_products.all()
+    available_items = _build_available_items_list()
 
     context = {
         'product': product,

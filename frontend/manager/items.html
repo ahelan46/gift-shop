@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Items — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Items Management</h1>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="text" id="itemSearch" placeholder="Search items..." class="form-control" style="width:220px;">
+          <button type="button" id="openAddItemBtn" class="btn btn-gold">+ Add New Item</button>
+        </div>
+      </header>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+          <tbody id="itemsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="itemModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:500px;">
+    <form id="itemForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="itemModalTitle" style="margin:0;">Add Item</h3>
+        <button type="button" onclick="document.getElementById('itemModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+      </div>
+      <input type="hidden" id="editItemId">
+      <label>Category<select id="itemCat" class="form-control"></select></label>
+      <label>Item Name *<input type="text" id="itemName" required class="form-control"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <label>Cost Price *<input type="number" step="0.01" id="itemCost" required class="form-control"></label>
+        <label>Stock *<input type="number" id="itemStock" value="10" required class="form-control"></label>
+      </div>
+      <label>Description<textarea id="itemDesc" rows="2" class="form-control"></textarea></label>
+      <label>Image<input type="file" id="itemImg" accept="image/*" class="form-control"></label>
+      <button type="submit" class="btn btn-primary">Save Item</button>
+    </form>
+  </dialog>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('items', 'Items Management');
+      if (!user) return;
+      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+      let cacheData = null;
+
+      async function load(q = '') {
+        const res = await window.MgrShell.get('/api/manager/items/?per_page=100&q=' + encodeURIComponent(q));
+        cacheData = res;
+        document.getElementById('itemCat').innerHTML = `<option value="">-- None --</option>` + (res.categories || []).map(
+          (c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+        ).join('');
+
+        document.getElementById('itemsTableBody').innerHTML = (res.items || []).map((it) => `
+          <tr>
+            <td>${it.entry_type === 'subproduct' ? 'SP-' + it.id : it.id}</td>
+            <td>${it.image_url ? `<img src="${escapeHtml(mediaUrl(it.image_url))}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;">` : (it.entry_type === 'subproduct' ? '🧩' : '📦')}</td>
+            <td>
+              <strong>${escapeHtml(it.name)}</strong>
+              ${it.entry_type === 'subproduct' ? `<div><span class="badge badge-info" style="font-size:0.7rem;">Sub Product • ${escapeHtml(it.parent_product_name)}</span></div>` : ''}
+            </td>
+            <td><span class="badge badge-purple">${escapeHtml(it.category_name)}</span></td>
+            <td>₹${it.cost_price.toFixed(2)}</td>
+            <td>${it.stock}</td>
+            <td>
+              ${it.entry_type === 'item' ? `<button type="button" class="btn btn-sm btn-outline js-edit-item" data-id="${it.id}">Edit</button>` : `<a href="sub-products.html" class="btn btn-sm btn-outline">Manage in Sub Products</a>`}
+              <button type="button" class="btn btn-sm btn-danger js-del-entry" data-type="${it.entry_type}" data-id="${it.id}">Delete</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="7">No items found.</td></tr>';
+      }
+
+      document.getElementById('itemSearch').addEventListener('input', (e) => load(e.target.value.trim()));
+      document.getElementById('openAddItemBtn').addEventListener('click', () => {
+        document.getElementById('itemModalTitle').textContent = 'Add Item';
+        document.getElementById('editItemId').value = '';
+        document.getElementById('itemForm').reset();
+        document.getElementById('itemModal').showModal();
+      });
+
+      document.getElementById('itemsTableBody').addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('.js-del-entry');
+        if (delBtn && confirm('Delete this entry?')) {
+          const url = delBtn.dataset.type === 'subproduct'
+            ? `/api/manager/sub-products/${delBtn.dataset.id}/delete/`
+            : `/api/manager/items/${delBtn.dataset.id}/delete/`;
+          await window.MgrShell.post(url, {});
+          load(document.getElementById('itemSearch').value.trim());
+          return;
+        }
+        const editBtn = e.target.closest('.js-edit-item');
+        if (editBtn) {
+          const it = (cacheData.items || []).find((x) => x.entry_type === 'item' && String(x.id) === editBtn.dataset.id);
+          if (!it) return;
+          document.getElementById('itemModalTitle').textContent = 'Edit Item';
+          document.getElementById('editItemId').value = it.id;
+          document.getElementById('itemCat').value = it.category_id || '';
+          document.getElementById('itemName').value = it.name;
+          document.getElementById('itemCost').value = it.cost_price;
+          document.getElementById('itemStock').value = it.stock;
+          document.getElementById('itemDesc').value = it.description;
+          document.getElementById('itemModal').showModal();
+        }
+      });
+
+      document.getElementById('itemForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editItemId').value;
+        const fd = new FormData();
+        fd.append('category', document.getElementById('itemCat').value);
+        fd.append('name', document.getElementById('itemName').value.trim());
+        fd.append('cost_price', document.getElementById('itemCost').value);
+        fd.append('stock', document.getElementById('itemStock').value);
+        fd.append('description', document.getElementById('itemDesc').value);
+        const img = document.getElementById('itemImg').files[0];
+        if (img) fd.append('image', img);
+        await window.MgrShell.post(id ? `/api/manager/items/${id}/edit/` : '/api/manager/items/add/', fd);
+        document.getElementById('itemModal').close();
+        showToast('Item saved!', 'success');
+        load(document.getElementById('itemSearch').value.trim());
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

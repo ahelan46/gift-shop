@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gift Reminders — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:920px;margin:0 auto;padding:28px 20px;">
+    <h1 style="margin-bottom:20px;">Important Date Reminders</h1>
+    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:24px;align-items:start;">
+      <form id="remForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;">
+        <h3 style="margin:0 0 6px;">Add Reminder</h3>
+        <input type="text" id="remName" required placeholder="Recipient name" style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
+        <input type="text" id="remRel" placeholder="Relationship (e.g. Friend, Spouse)" style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
+        <input type="text" id="remOcc" placeholder="Occasion (e.g. Birthday, Anniversary)" style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
+        <input type="date" id="remDate" required style="padding:9px;border:1px solid var(--kavs-border);border-radius:8px;">
+        <button type="submit" class="btn-primary" style="padding:10px;border-radius:999px;font-weight:700;cursor:pointer;">Save Reminder</button>
+      </form>
+      <div id="remList">Loading...</div>
+    </div>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      const bootstrap = await window.KavsShell.initStorefrontShell('reminders');
+      if (!bootstrap.user.authenticated) {
+        window.location.href = 'login.html?next=reminders.html';
+        return;
+      }
+      const { escapeHtml, showToast } = window.KavsAPI;
+      async function load() {
+        const res = await window.KavsAPI.get('/api/reminders/');
+        const list = res.reminders || [];
+        document.getElementById('remList').innerHTML = list.length ? list.map((r) => `
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.relationship)})
+              <div style="font-size:0.84rem;color:var(--kavs-muted);">${escapeHtml(r.occasion)} • ${escapeHtml(r.date)}</div>
+            </div>
+            <button type="button" class="js-del-rem" data-id="${r.id}" style="border:1px solid #fecdd3;background:#fff1f2;color:#be123c;padding:6px 10px;border-radius:8px;cursor:pointer;">Delete</button>
+          </div>
+        `).join('') : `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:28px;text-align:center;">No reminders added yet.</div>`;
+      }
+
+      document.getElementById('remForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await window.KavsAPI.post('/api/reminders/', {
+            name: document.getElementById('remName').value.trim(),
+            relationship: document.getElementById('remRel').value.trim(),
+            occasion: document.getElementById('remOcc').value.trim(),
+            date: document.getElementById('remDate').value,
+          });
+          e.target.reset();
+          showToast('Reminder saved!', 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('remList').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-del-rem');
+        if (!btn) return;
+        await window.KavsAPI.post(`/api/reminders/${btn.dataset.id}/delete/`, {});
+        load();
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

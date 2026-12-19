@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+
+  <main style="max-width:1320px;margin:0 auto;padding:28px 20px;" id="productMain">
+    <div style="text-align:center;padding:60px;color:var(--kavs-muted);">Loading gift details...</div>
+  </main>
+
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      const bootstrap = await window.KavsShell.initStorefrontShell('shop');
+      const { escapeHtml, mediaUrl, queryParam, showToast } = window.KavsAPI;
+      const slug = queryParam('slug');
+      const main = document.getElementById('productMain');
+      if (!slug) {
+        main.innerHTML = `<div style="padding:40px;text-align:center;">No product selected. <a href="shop.html">Return to Shop</a></div>`;
+        return;
+      }
+
+      const data = await window.KavsAPI.get(`/api/products/${encodeURIComponent(slug)}/`);
+      const p = data.product;
+      const subProducts = data.sub_products || [];
+      const availableItems = data.available_items || [];
+      const reviews = data.reviews || [];
+      const images = [p.image_1, p.image_2, p.image_3].filter(Boolean);
+
+      const basePrice = p.discount_price !== null ? p.discount_price : p.price;
+      const removedSubIds = new Set();
+      const addedTokens = new Set();
+
+      main.innerHTML = `
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 320px;gap:28px;align-items:start;margin-bottom:36px;" class="product-detail-layout">
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:18px;">
+            <div style="height:400px;background:#FAF8F4;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:12px;">
+              ${images[0] ? `<img id="mainProdImg" src="${escapeHtml(mediaUrl(images[0]))}" alt="${escapeHtml(p.name)}" style="max-width:100%;max-height:100%;object-fit:contain;">` : `<div style="font-size:4rem;">🎁</div>`}
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              ${images.map((img, i) => `
+                <button type="button" class="js-thumb-btn" data-src="${escapeHtml(mediaUrl(img))}" style="width:62px;height:62px;border-radius:8px;border:2px solid ${i === 0 ? 'var(--kavs-gold)' : 'var(--kavs-border)'};background:#fff;padding:4px;cursor:pointer;">
+                  <img src="${escapeHtml(mediaUrl(img))}" style="width:100%;height:100%;object-fit:contain;">
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;">
+            <span style="display:inline-block;background:#F4EFE6;color:var(--kavs-gold-dark);padding:4px 10px;border-radius:999px;font-size:0.75rem;font-weight:700;text-transform:uppercase;margin-bottom:10px;">${escapeHtml(p.category_name)}</span>
+            <h1 style="margin:0 0 10px;font-size:1.9rem;">${escapeHtml(p.name)}</h1>
+            <div style="color:#C5A059;font-size:0.95rem;margin-bottom:14px;">★★★★★ <span style="color:var(--kavs-muted);">(${p.rating.toFixed(1)}) • ${reviews.length} Reviews</span></div>
+            <div style="margin-bottom:16px;">
+              ${p.discount_percent > 0 ? `<span style="color:#be123c;font-weight:700;margin-right:8px;">-${p.discount_percent}%</span>` : ''}
+              <strong style="font-size:1.75rem;">₹${basePrice.toFixed(2)}</strong>
+              ${p.discount_price !== null ? `<div style="font-size:0.86rem;color:var(--kavs-muted);">MRP: <del>₹${p.price.toFixed(2)}</del></div>` : ''}
+            </div>
+            <h4 style="margin:14px 0 6px;">About this item</h4>
+            <p style="font-size:0.94rem;line-height:1.6;color:#3E3832;">${escapeHtml(p.description)}</p>
+            ${p.is_customizable ? `
+              <div style="margin-top:18px;padding:14px;border-radius:10px;background:#FAF8F4;border:1px solid var(--kavs-border);">
+                <h4 style="margin:0 0 10px;font-size:0.95rem;">Personalization (Optional)</h4>
+                <input type="text" id="customNameInput" placeholder="Name to engrave / print" style="width:100%;padding:8px 10px;border:1px solid var(--kavs-border);border-radius:8px;margin-bottom:8px;">
+                <textarea id="customMsgInput" rows="2" placeholder="Gift card message..." style="width:100%;padding:8px 10px;border:1px solid var(--kavs-border);border-radius:8px;"></textarea>
+              </div>
+            ` : ''}
+          </div>
+
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;">
+            <div style="font-size:1.55rem;font-weight:700;" id="buyBoxPrice">₹${basePrice.toFixed(2)}</div>
+            <div style="font-size:0.85rem;color:#047857;font-weight:600;">${p.is_in_stock ? `In stock (${p.stock} available)` : 'Out of stock'}</div>
+            <div style="font-size:0.82rem;color:var(--kavs-muted);">Est. delivery: ${escapeHtml(data.est_delivery)}</div>
+            <label style="font-size:0.85rem;font-weight:600;">Quantity
+              <input type="number" id="qtyInput" value="1" min="1" max="${Math.max(1, p.stock)}" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--kavs-border);border-radius:8px;">
+            </label>
+            <button type="button" id="addToCartBtn" class="btn-primary" style="width:100%;padding:12px;border-radius:999px;font-weight:700;cursor:pointer;" ${p.is_in_stock ? '' : 'disabled'}>ADD TO CART</button>
+            <button type="button" id="buyNowBtn" style="width:100%;padding:12px;border-radius:999px;font-weight:700;background:#F59E0B;border:none;color:#1D1B18;cursor:pointer;" ${p.is_in_stock ? '' : 'disabled'}>BUY NOW</button>
+            <button type="button" id="wishlistBtn" style="width:100%;padding:10px;border-radius:999px;border:1px solid var(--kavs-border);background:#fff;cursor:pointer;font-weight:600;">
+              <i class="fa${data.in_wishlist ? 's' : 'r'} fa-heart" style="color:${data.in_wishlist ? '#be123c' : 'inherit'};"></i> ${data.in_wishlist ? 'In Wishlist' : 'Add to Wishlist'}
+            </button>
+          </div>
+        </div>
+
+        <!-- Available Options Section -->
+        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;margin-bottom:36px;" id="availableOptionsSection">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--kavs-border);padding-bottom:14px;margin-bottom:18px;">
+            <div>
+              <h2 style="margin:0;font-size:1.25rem;">Available Options</h2>
+              <p style="margin:4px 0 0;font-size:0.85rem;color:var(--kavs-muted);">Customize this box: remove items you do not want or add replacements from all items below.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="options-count-pill" style="padding:4px 12px;border-radius:999px;border:1px solid var(--kavs-border);font-size:0.8rem;"><strong id="boxIncludedCount">${subProducts.length}</strong> Included</span>
+              <span id="boxAddedPill" style="display:none;padding:4px 12px;border-radius:999px;background:#d1fae5;color:#065f46;font-size:0.8rem;font-weight:600;"><strong id="boxAddedCount">0</strong> Added</span>
+              <span style="padding:5px 14px;border-radius:999px;background:#FAF8F4;border:1px solid var(--kavs-gold);font-size:0.88rem;font-weight:700;">Box Total: <strong id="boxLivePrice">₹${basePrice.toFixed(2)}</strong></span>
+            </div>
+          </div>
+
+          <h3 style="font-size:1rem;margin:0 0 10px;">Included in This Box</h3>
+          <div class="kavs-scroll-wrap" style="margin-bottom:24px;">
+            <button type="button" class="kavs-scroll-btn prev"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="options-grid" id="includedBoxGrid" style="display:flex;gap:16px;overflow-x:auto;padding:8px 6px 12px;width:100%;">
+              ${subProducts.length === 0 ? `<div id="includedBoxEmptyHint" style="padding:16px 20px;border:1px dashed var(--kavs-border);border-radius:10px;background:#FAF8F4;color:var(--kavs-muted);font-size:0.86rem;">No default items in this box yet. Click 'Add to Box' below to add items here.</div>` : ''}
+              ${subProducts.map((sp) => `
+                <div class="option-box-card" id="subproductCard_${sp.id}" data-sp-id="${sp.id}" data-sp-name="${escapeHtml(sp.name)}" data-sp-price="${sp.final_price}">
+                  <div><span class="option-status-badge status-included">Included</span></div>
+                  <div class="option-box-img-wrap">
+                    ${sp.image ? `<img src="${escapeHtml(mediaUrl(sp.image))}" alt="${escapeHtml(sp.name)}">` : `<i class="fa fa-box" style="font-size:1.5rem;color:var(--kavs-muted);"></i>`}
+                  </div>
+                  <div style="flex:1;">
+                    <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(sp.name)}</div>
+                    <div style="font-weight:700;color:#be185d;margin-top:4px;">₹${sp.final_price.toFixed(2)}</div>
+                  </div>
+                  <button type="button" class="js-toggle-subproduct" data-sp-id="${sp.id}" style="width:100%;padding:7px 10px;border-radius:999px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-weight:600;font-size:0.78rem;cursor:pointer;">
+                    <i class="fa fa-trash-can"></i> Remove
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" class="kavs-scroll-btn next"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;border-top:1px solid var(--kavs-border);padding-top:18px;">
+            <div>
+              <h3 style="font-size:1rem;margin:0;">Add or Replace With Other Items</h3>
+              <span style="font-size:0.82rem;color:var(--kavs-muted);">Showing all ${availableItems.length} items from catalog</span>
+            </div>
+            <input type="text" id="addonSearchInput" placeholder="Search items..." style="padding:8px 12px;border:1px solid var(--kavs-border);border-radius:8px;min-width:220px;">
+          </div>
+
+          <div class="kavs-scroll-wrap">
+            <button type="button" class="kavs-scroll-btn prev"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="options-grid" id="addonItemsGrid" style="display:flex;gap:16px;overflow-x:auto;padding:8px 6px 12px;width:100%;">
+              ${availableItems.map((it) => `
+                <div class="option-box-card addon-box-card" id="addonCard_${escapeHtml(it.token)}" data-addon-id="${escapeHtml(it.token)}" data-addon-name="${escapeHtml(it.name)}" data-addon-price="${it.price}" data-addon-image="${escapeHtml(it.image_url)}">
+                  <div><span class="option-status-badge status-available">${escapeHtml(it.category_name)}</span></div>
+                  <div class="option-box-img-wrap">
+                    ${it.image_url ? `<img src="${escapeHtml(mediaUrl(it.image_url))}" alt="${escapeHtml(it.name)}">` : `<i class="fa fa-gift" style="font-size:1.5rem;color:var(--kavs-muted);"></i>`}
+                  </div>
+                  <div style="flex:1;">
+                    <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(it.name)}</div>
+                    ${it.parent_product_name ? `<div style="font-size:0.72rem;color:var(--kavs-muted);">${escapeHtml(it.parent_product_name)}</div>` : ''}
+                    <div style="font-weight:700;color:#be185d;margin-top:4px;">+₹${it.price.toFixed(2)}</div>
+                  </div>
+                  <button type="button" class="js-toggle-addon" data-addon-id="${escapeHtml(it.token)}" style="width:100%;padding:7px 10px;border-radius:999px;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;font-weight:600;font-size:0.78rem;cursor:pointer;">
+                    <i class="fa fa-plus"></i> Add to Box
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" class="kavs-scroll-btn next"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </section>
+
+        <!-- Reviews -->
+        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;">
+          <h2 style="font-size:1.3rem;margin:0 0 14px;">Customer Reviews (${reviews.length})</h2>
+          ${reviews.length ? reviews.map((r) => `
+            <div style="border-bottom:1px solid var(--kavs-border);padding:12px 0;">
+              <div style="color:#C5A059;">${'★'.repeat(r.rating)} <strong style="color:#1D1B18;margin-left:8px;">${escapeHtml(r.username)}</strong></div>
+              <p style="margin:6px 0;font-size:0.92rem;">${escapeHtml(r.comment)}</p>
+              ${r.manager_reply ? `<div style="font-size:0.84rem;color:var(--kavs-gold-dark);background:#FAF8F4;padding:8px 12px;border-radius:8px;">Studio reply: ${escapeHtml(r.manager_reply)}</div>` : ''}
+            </div>
+          `).join('') : `<p style="color:var(--kavs-muted);margin:0;">No approved reviews yet.</p>`}
+        </section>
+      `;
+
+      // Thumbnails
+      main.querySelectorAll('.js-thumb-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mainImg = document.getElementById('mainProdImg');
+          if (mainImg) mainImg.src = btn.dataset.src;
+        });
+      });
+
+      function syncTotals() {
+        let delta = 0;
+        removedSubIds.forEach((spId) => {
+          const el = document.getElementById('subproductCard_' + spId);
+          if (el) delta -= Number(el.dataset.spPrice || 0);
+        });
+        addedTokens.forEach((token) => {
+          const el = document.getElementById('addonCard_' + token);
+          if (el) delta += Number(el.dataset.addonPrice || 0);
+        });
+        const live = Math.max(0, basePrice + delta).toFixed(2);
+        document.getElementById('buyBoxPrice').textContent = '₹' + live;
+        document.getElementById('boxLivePrice').textContent = '₹' + live;
+        document.getElementById('boxIncludedCount').textContent = Math.max(0, subProducts.length - removedSubIds.size) + addedTokens.size;
+        const addedPill = document.getElementById('boxAddedPill');
+        document.getElementById('boxAddedCount').textContent = addedTokens.size;
+        addedPill.style.display = addedTokens.size > 0 ? 'inline-flex' : 'none';
+        const emptyHint = document.getElementById('includedBoxEmptyHint');
+        if (emptyHint) emptyHint.style.display = addedTokens.size > 0 ? 'none' : 'block';
+      }
+
+      function filterAddons() {
+        const q = (document.getElementById('addonSearchInput').value || '').trim().toLowerCase();
+        document.querySelectorAll('#addonItemsGrid .addon-box-card').forEach((card) => {
+          const token = card.dataset.addonId;
+          const name = (card.dataset.addonName || '').toLowerCase();
+          card.style.display = !addedTokens.has(token) && (!q || name.includes(q)) ? 'flex' : 'none';
+        });
+        window.KavsShell.initHorizontalScrollers(main);
+      }
+
+      document.getElementById('addonSearchInput').addEventListener('input', filterAddons);
+
+      document.getElementById('availableOptionsSection').addEventListener('click', (e) => {
+        const spBtn = e.target.closest('.js-toggle-subproduct');
+        if (spBtn) {
+          const spId = spBtn.dataset.spId;
+          const card = document.getElementById('subproductCard_' + spId);
+          const badge = card.querySelector('.option-status-badge');
+          if (removedSubIds.has(spId)) {
+            removedSubIds.delete(spId);
+            card.classList.remove('is-removed');
+            badge.textContent = 'Included';
+            badge.className = 'option-status-badge status-included';
+            spBtn.innerHTML = '<i class="fa fa-trash-can"></i> Remove';
+          } else {
+            removedSubIds.add(spId);
+            card.classList.add('is-removed');
+            badge.textContent = 'Removed';
+            badge.className = 'option-status-badge status-removed';
+            spBtn.innerHTML = '<i class="fa fa-rotate-left"></i> Keep in Box';
+          }
+          syncTotals();
+          return;
+        }
+
+        const addBtn = e.target.closest('.js-toggle-addon');
+        if (addBtn) {
+          const token = addBtn.dataset.addonId;
+          const srcCard = document.getElementById('addonCard_' + token);
+          if (!srcCard || addedTokens.has(token)) return;
+          addedTokens.add(token);
+          const grid = document.getElementById('includedBoxGrid');
+          const glassCard = document.createElement('div');
+          glassCard.className = 'option-box-card option-glass-card is-added';
+          glassCard.id = 'includedAddonCard_' + token;
+          const imgUrl = srcCard.dataset.addonImage;
+          glassCard.innerHTML = `
+            <div><span class="option-status-badge status-added">ADDED</span></div>
+            <div class="option-box-img-wrap">
+              ${imgUrl ? `<img src="${escapeHtml(mediaUrl(imgUrl))}" alt="${escapeHtml(srcCard.dataset.addonName)}">` : `<i class="fa fa-gift" style="font-size:1.5rem;color:var(--kavs-muted);"></i>`}
+            </div>
+            <div style="flex:1;">
+              <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(srcCard.dataset.addonName)}</div>
+              <div style="font-weight:700;color:#be185d;margin-top:4px;">+₹${Number(srcCard.dataset.addonPrice).toFixed(2)}</div>
+            </div>
+            <button type="button" class="js-remove-added-item" data-addon-id="${escapeHtml(token)}" style="width:100%;padding:7px 10px;border-radius:999px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-weight:600;font-size:0.78rem;cursor:pointer;">
+              <i class="fa fa-rotate-left"></i> Remove from Box
+            </button>
+          `;
+          grid.appendChild(glassCard);
+          filterAddons();
+          syncTotals();
+          return;
+        }
+
+        const remBtn = e.target.closest('.js-remove-added-item');
+        if (remBtn) {
+          const token = remBtn.dataset.addonId;
+          addedTokens.delete(token);
+          const el = document.getElementById('includedAddonCard_' + token);
+          if (el) el.remove();
+          filterAddons();
+          syncTotals();
+        }
+      });
+
+      async function submitOrder(redirectToCheckout) {
+        const qty = Number(document.getElementById('qtyInput').value || 1);
+        const removedNames = [];
+        const addedNames = [];
+        removedSubIds.forEach((id) => {
+          const el = document.getElementById('subproductCard_' + id);
+          if (el) removedNames.push(el.dataset.spName);
+        });
+        addedTokens.forEach((tk) => {
+          const el = document.getElementById('addonCard_' + tk);
+          if (el) addedNames.push(el.dataset.addonName);
+        });
+        const noteParts = [];
+        if (removedNames.length) noteParts.push('Removed: ' + removedNames.join(', '));
+        if (addedNames.length) noteParts.push('Added: ' + addedNames.join(', '));
+        const customMsgEl = document.getElementById('customMsgInput');
+        if (customMsgEl && customMsgEl.value.trim()) noteParts.push(customMsgEl.value.trim());
+
+        const res = await window.KavsAPI.post(`/api/cart/add/${p.id}/`, {
+          quantity: qty,
+          custom_name: document.getElementById('customNameInput') ? document.getElementById('customNameInput').value : '',
+          custom_message: noteParts.join(' | '),
+          addons: Array.from(addedTokens),
+          removed_subproduct_ids: Array.from(removedSubIds),
+        });
+        window.KavsShell.updateCartBadge(res.cart_count);
+        window.location.href = redirectToCheckout ? 'checkout.html' : 'cart.html';
+      }
+
+      document.getElementById('addToCartBtn').addEventListener('click', () => submitOrder(false));
+      document.getElementById('buyNowBtn').addEventListener('click', () => submitOrder(true));
+
+      document.getElementById('wishlistBtn').addEventListener('click', async () => {
+        if (!bootstrap.user.authenticated) {
+          window.location.href = 'login.html';
+          return;
+        }
+        const res = await window.KavsAPI.post(`/api/wishlist/toggle/${p.id}/`, {});
+        showToast(res.in_wishlist ? 'Added to wishlist!' : 'Removed from wishlist!', 'success');
+        document.getElementById('wishlistBtn').innerHTML = `<i class="fa${res.in_wishlist ? 's' : 'r'} fa-heart" style="color:${res.in_wishlist ? '#be123c' : 'inherit'};"></i> ${res.in_wishlist ? 'In Wishlist' : 'Add to Wishlist'}`;
+      });
+
+      window.KavsShell.initHorizontalScrollers(main);
+    })();
+  </script>
+</body>
+</html>

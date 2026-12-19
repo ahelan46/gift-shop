@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About & Contact — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:720px;margin:0 auto;padding:32px 20px;">
+    <h1 style="margin-bottom:10px;">Contact Kavs Gift Studio</h1>
+    <p style="color:var(--kavs-muted);margin-bottom:22px;">Have a question about bulk corporate hampers or bespoke gift orders? Send us a message.</p>
+    <form id="contactForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;">
+      <input type="text" id="cName" required placeholder="Your Name *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <input type="email" id="cEmail" required placeholder="Your Email *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <textarea id="cMsg" rows="4" required placeholder="Message *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;"></textarea>
+      <button type="submit" class="btn-primary" style="padding:12px;border-radius:999px;font-weight:700;cursor:pointer;">Send Message</button>
+    </form>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('contact');
+      document.getElementById('contactForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await window.KavsAPI.post('/api/contact/', {
+            name: document.getElementById('cName').value.trim(),
+            email: document.getElementById('cEmail').value.trim(),
+            message: document.getElementById('cMsg').value.trim(),
+          });
+          window.KavsAPI.showToast(res.message, 'success');
+          e.target.reset();
+        } catch (err) {
+          window.KavsAPI.showToast(err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

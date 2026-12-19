@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sub Products — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Sub Products Management</h1>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="text" id="spSearch" placeholder="Search sub-products..." class="form-control" style="width:220px;">
+          <button type="button" id="openAddSpBtn" class="btn btn-gold">+ Add Sub Product</button>
+        </div>
+      </header>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Parent Product</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+          <tbody id="spTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="spModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:520px;">
+    <form id="spForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="spModalTitle" style="margin:0;">Add Sub Product</h3>
+        <button type="button" onclick="document.getElementById('spModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+      </div>
+      <input type="hidden" id="editSpId">
+      <label>Parent Product *<select id="spProduct" required class="form-control"></select></label>
+      <label>Name *<input type="text" id="spName" required class="form-control"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <label>Price *<input type="number" step="0.01" id="spPrice" required class="form-control"></label>
+        <label>Discount Price<input type="number" step="0.01" id="spDiscount" class="form-control"></label>
+        <label>Stock *<input type="number" id="spStock" value="10" required class="form-control"></label>
+      </div>
+      <label>Description<textarea id="spDesc" rows="2" class="form-control"></textarea></label>
+      <label>Image<input type="file" id="spImg" accept="image/*" class="form-control"></label>
+      <button type="submit" class="btn btn-primary">Save Sub Product</button>
+    </form>
+  </dialog>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('sub-products', 'Sub Products Management');
+      if (!user) return;
+      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+      let cacheData = null;
+
+      async function load(q = '') {
+        const res = await window.MgrShell.get('/api/manager/sub-products/?per_page=100&q=' + encodeURIComponent(q));
+        cacheData = res;
+        document.getElementById('spProduct').innerHTML = (res.all_products || []).map(
+          (p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`
+        ).join('');
+        document.getElementById('spTableBody').innerHTML = (res.sub_products || []).map((sp) => `
+          <tr>
+            <td>${sp.id}</td>
+            <td>${sp.image ? `<img src="${escapeHtml(mediaUrl(sp.image))}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;">` : '🧩'}</td>
+            <td><strong>${escapeHtml(sp.name)}</strong></td>
+            <td><span class="badge badge-purple">${escapeHtml(sp.product_name)}</span></td>
+            <td>₹${sp.final_price.toFixed(2)}</td>
+            <td>${sp.stock}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-outline js-edit-sp" data-id="${sp.id}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger js-del-sp" data-id="${sp.id}">Delete</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="7">No sub-products found.</td></tr>';
+      }
+
+      document.getElementById('spSearch').addEventListener('input', (e) => load(e.target.value.trim()));
+      document.getElementById('openAddSpBtn').addEventListener('click', () => {
+        document.getElementById('spModalTitle').textContent = 'Add Sub Product';
+        document.getElementById('editSpId').value = '';
+        document.getElementById('spForm').reset();
+        document.getElementById('spModal').showModal();
+      });
+
+      document.getElementById('spTableBody').addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('.js-del-sp');
+        if (delBtn && confirm('Delete sub-product?')) {
+          await window.MgrShell.post(`/api/manager/sub-products/${delBtn.dataset.id}/delete/`, {});
+          load(document.getElementById('spSearch').value.trim());
+          return;
+        }
+        const editBtn = e.target.closest('.js-edit-sp');
+        if (editBtn) {
+          const sp = (cacheData.sub_products || []).find((x) => String(x.id) === editBtn.dataset.id);
+          if (!sp) return;
+          document.getElementById('spModalTitle').textContent = 'Edit Sub Product';
+          document.getElementById('editSpId').value = sp.id;
+          document.getElementById('spProduct').value = sp.product_id;
+          document.getElementById('spName').value = sp.name;
+          document.getElementById('spPrice').value = sp.price;
+          document.getElementById('spDiscount').value = sp.discount_price !== null ? sp.discount_price : '';
+          document.getElementById('spStock').value = sp.stock;
+          document.getElementById('spDesc').value = sp.description;
+          document.getElementById('spModal').showModal();
+        }
+      });
+
+      document.getElementById('spForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editSpId').value;
+        const fd = new FormData();
+        fd.append('product', document.getElementById('spProduct').value);
+        fd.append('name', document.getElementById('spName').value.trim());
+        fd.append('price', document.getElementById('spPrice').value);
+        fd.append('discount_price', document.getElementById('spDiscount').value);
+        fd.append('stock', document.getElementById('spStock').value);
+        fd.append('description', document.getElementById('spDesc').value);
+        const img = document.getElementById('spImg').files[0];
+        if (img) fd.append('image', img);
+        await window.MgrShell.post(id ? `/api/manager/sub-products/${id}/edit/` : '/api/manager/sub-products/add/', fd);
+        document.getElementById('spModal').close();
+        showToast('Sub-product saved!', 'success');
+        load(document.getElementById('spSearch').value.trim());
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

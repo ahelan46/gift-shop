@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Inventory Stock Control</h1>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="panel" style="padding:18px;">
+          <h3 style="margin:0 0 12px;">Products</h3>
+          <table class="mgr-table"><thead><tr><th>Product</th><th>Stock</th><th>Update</th></tr></thead><tbody id="invProd"></tbody></table>
+        </div>
+        <div class="panel" style="padding:18px;">
+          <h3 style="margin:0 0 12px;">Items & Sub Products</h3>
+          <table class="mgr-table"><thead><tr><th>Name</th><th>Type</th><th>Stock</th><th>Update</th></tr></thead><tbody id="invItems"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('inventory', 'Inventory');
+      if (!user) return;
+      const { escapeHtml, showToast } = window.KavsAPI;
+      async function load() {
+        const res = await window.MgrShell.get('/api/manager/inventory/');
+        document.getElementById('invProd').innerHTML = (res.products || []).map((p) => `
+          <tr>
+            <td>${escapeHtml(p.name)}</td>
+            <td>${p.stock}</td>
+            <td style="display:flex;gap:4px;"><input type="number" min="0" value="${p.stock}" class="js-stock-val" style="width:65px;padding:4px;"><button class="btn btn-sm btn-primary js-save-stock" data-kind="product" data-id="${p.id}">✓</button></td>
+          </tr>
+        `).join('');
+
+        const combined = [
+          ...(res.items || []).map((i) => ({ ...i, kind: 'item', label: 'Item' })),
+          ...(res.sub_products || []).map((s) => ({ ...s, kind: 'subproduct', label: `Sub (${s.product_name})` })),
+        ];
+        document.getElementById('invItems').innerHTML = combined.map((row) => `
+          <tr>
+            <td>${escapeHtml(row.name)}</td>
+            <td><span class="badge badge-info">${escapeHtml(row.label)}</span></td>
+            <td>${row.stock}</td>
+            <td style="display:flex;gap:4px;"><input type="number" min="0" value="${row.stock}" class="js-stock-val" style="width:65px;padding:4px;"><button class="btn btn-sm btn-primary js-save-stock" data-kind="${row.kind}" data-id="${row.id}">✓</button></td>
+          </tr>
+        `).join('');
+      }
+      document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-save-stock');
+        if (!btn) return;
+        const val = btn.parentElement.querySelector('.js-stock-val').value;
+        await window.MgrShell.post(`/api/manager/inventory/${btn.dataset.kind}/${btn.dataset.id}/`, { stock: val });
+        showToast('Stock updated!', 'success');
+        load();
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Products Management</h1>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="text" id="prodSearch" placeholder="Search products..." class="form-control" style="width:220px;">
+          <button type="button" id="openAddProdBtn" class="btn btn-gold">+ Add Product</button>
+        </div>
+      </header>
+
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Item Limit</th><th>Available</th><th>Actions</th></tr></thead>
+          <tbody id="prodTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Product Modal -->
+  <dialog id="prodModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:560px;box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+    <form id="prodForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="prodModalTitle" style="margin:0;">Add Product</h3>
+        <button type="button" onclick="document.getElementById('prodModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+      </div>
+      <input type="hidden" id="editProdId">
+      <label>Category *<select id="prodCat" required class="form-control"></select></label>
+      <label>Name *<input type="text" id="prodName" required class="form-control"></label>
+      <label>Description<textarea id="prodDesc" rows="2" class="form-control"></textarea></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <label>Price *<input type="number" step="0.01" id="prodPrice" required class="form-control"></label>
+        <label>Discount Price<input type="number" step="0.01" id="prodDiscount" class="form-control"></label>
+        <label>Stock *<input type="number" id="prodStock" value="10" required class="form-control"></label>
+      </div>
+      <label>Box Item Limit (0 = Unlimited)<input type="number" min="0" id="prodItemLimit" value="0" class="form-control"></label>
+      <div>
+        <strong style="font-size:0.84rem;">Allowed Items (leave unchecked for all)</strong>
+        <div id="allowedItemsCheckboxes" style="max-height:110px;overflow-y:auto;border:1px solid var(--border);padding:8px;border-radius:8px;margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.85rem;">
+        <label><input type="checkbox" id="prodAvailable" checked> Available</label>
+        <label><input type="checkbox" id="prodCustom"> Customizable</label>
+        <label><input type="checkbox" id="prodTrending"> Trending</label>
+        <label><input type="checkbox" id="prodBest"> Best Seller</label>
+      </div>
+      <label>Image 1<input type="file" id="prodImg1" accept="image/*" class="form-control"></label>
+      <button type="submit" class="btn btn-primary">Save Product</button>
+    </form>
+  </dialog>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('products', 'Products Management');
+      if (!user) return;
+      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+      let cacheData = null;
+
+      async function load(q = '') {
+        const res = await window.MgrShell.get('/api/manager/products/?per_page=100&q=' + encodeURIComponent(q));
+        cacheData = res;
+        document.getElementById('prodCat').innerHTML = (res.categories || []).map(
+          (c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+        ).join('');
+        document.getElementById('allowedItemsCheckboxes').innerHTML = (res.all_items || []).map(
+          (it) => `<label style="font-size:0.8rem;"><input type="checkbox" name="allowed_items" value="${it.id}"> ${escapeHtml(it.name)}</label>`
+        ).join('') || '<span style="color:var(--text-muted);font-size:0.8rem;">No standalone items yet.</span>';
+
+        document.getElementById('prodTableBody').innerHTML = (res.products || []).map((p) => `
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.image_1 ? `<img src="${escapeHtml(mediaUrl(p.image_1))}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;">` : '🎁'}</td>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td><span class="badge badge-purple">${escapeHtml(p.category_name)}</span></td>
+            <td>₹${p.price.toFixed(2)}</td>
+            <td>${p.stock}</td>
+            <td>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input type="number" min="0" value="${p.item_limit}" class="js-limit-input" data-id="${p.id}" style="width:64px;padding:4px;border:1px solid var(--border);border-radius:6px;">
+                <button type="button" class="btn btn-sm btn-outline js-save-limit" data-id="${p.id}">Save</button>
+              </div>
+            </td>
+            <td><button type="button" class="btn btn-sm js-toggle-avail" data-id="${p.id}">${p.is_available ? 'Visible' : 'Hidden'}</button></td>
+            <td>
+              <button type="button" class="btn btn-sm btn-outline js-edit-prod" data-id="${p.id}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger js-del-prod" data-id="${p.id}">Delete</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="9">No products found.</td></tr>';
+      }
+
+      document.getElementById('prodSearch').addEventListener('input', (e) => load(e.target.value.trim()));
+
+      document.getElementById('openAddProdBtn').addEventListener('click', () => {
+        document.getElementById('prodModalTitle').textContent = 'Add Product';
+        document.getElementById('editProdId').value = '';
+        document.getElementById('prodForm').reset();
+        document.getElementById('prodAvailable').checked = true;
+        document.getElementById('prodModal').showModal();
+      });
+
+      document.getElementById('prodTableBody').addEventListener('click', async (e) => {
+        const limitBtn = e.target.closest('.js-save-limit');
+        if (limitBtn) {
+          const id = limitBtn.dataset.id;
+          const val = document.querySelector(`.js-limit-input[data-id="${id}"]`).value;
+          await window.MgrShell.post(`/api/manager/products/${id}/item-limit/`, { item_limit: val });
+          showToast('Item limit updated!', 'success');
+          return;
+        }
+        const togBtn = e.target.closest('.js-toggle-avail');
+        if (togBtn) {
+          await window.MgrShell.post(`/api/manager/products/${togBtn.dataset.id}/toggle/`, {});
+          load(document.getElementById('prodSearch').value.trim());
+          return;
+        }
+        const delBtn = e.target.closest('.js-del-prod');
+        if (delBtn && confirm('Delete this product?')) {
+          await window.MgrShell.post(`/api/manager/products/${delBtn.dataset.id}/delete/`, {});
+          load(document.getElementById('prodSearch').value.trim());
+          return;
+        }
+        const editBtn = e.target.closest('.js-edit-prod');
+        if (editBtn) {
+          const p = (cacheData.products || []).find((x) => String(x.id) === editBtn.dataset.id);
+          if (!p) return;
+          document.getElementById('prodModalTitle').textContent = 'Edit Product';
+          document.getElementById('editProdId').value = p.id;
+          document.getElementById('prodCat').value = p.category_id;
+          document.getElementById('prodName').value = p.name;
+          document.getElementById('prodDesc').value = p.description;
+          document.getElementById('prodPrice').value = p.price;
+          document.getElementById('prodDiscount').value = p.discount_price !== null ? p.discount_price : '';
+          document.getElementById('prodStock').value = p.stock;
+          document.getElementById('prodItemLimit').value = p.item_limit || 0;
+          document.getElementById('prodAvailable').checked = p.is_available;
+          document.getElementById('prodCustom').checked = p.is_customizable;
+          document.getElementById('prodTrending').checked = p.is_trending;
+          document.getElementById('prodBest').checked = p.is_best_seller;
+          const allowedSet = new Set(p.allowed_item_ids || []);
+          document.querySelectorAll('#allowedItemsCheckboxes input').forEach((cb) => {
+            cb.checked = allowedSet.has(Number(cb.value));
+          });
+          document.getElementById('prodModal').showModal();
+        }
+      });
+
+      document.getElementById('prodForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editProdId').value;
+        const fd = new FormData();
+        fd.append('category', document.getElementById('prodCat').value);
+        fd.append('name', document.getElementById('prodName').value.trim());
+        fd.append('description', document.getElementById('prodDesc').value);
+        fd.append('price', document.getElementById('prodPrice').value);
+        fd.append('discount_price', document.getElementById('prodDiscount').value);
+        fd.append('stock', document.getElementById('prodStock').value);
+        fd.append('item_limit', document.getElementById('prodItemLimit').value || '0');
+        fd.append('is_available', document.getElementById('prodAvailable').checked);
+        fd.append('is_customizable', document.getElementById('prodCustom').checked);
+        fd.append('is_trending', document.getElementById('prodTrending').checked);
+        fd.append('is_best_seller', document.getElementById('prodBest').checked);
+        fd.append('allowed_items_submitted', '1');
+        document.querySelectorAll('#allowedItemsCheckboxes input:checked').forEach((cb) => fd.append('allowed_items', cb.value));
+        const img1 = document.getElementById('prodImg1').files[0];
+        if (img1) fd.append('image_1', img1);
+
+        const endpoint = id ? `/api/manager/products/${id}/edit/` : '/api/manager/products/add/';
+        try {
+          await window.MgrShell.post(endpoint, fd);
+          document.getElementById('prodModal').close();
+          showToast('Product saved!', 'success');
+          load(document.getElementById('prodSearch').value.trim());
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

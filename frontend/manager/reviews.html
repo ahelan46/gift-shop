@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reviews — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Reviews Moderation</h1>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>Product</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="revBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('reviews', 'Reviews');
+      if (!user) return;
+      const { escapeHtml, showToast } = window.KavsAPI;
+      async function load() {
+        const res = await window.MgrShell.get('/api/manager/reviews/');
+        document.getElementById('revBody').innerHTML = (res.reviews || []).map((r) => `
+          <tr>
+            <td>${escapeHtml(r.product_name)}</td>
+            <td>${escapeHtml(r.username)}</td>
+            <td>${r.rating} ★</td>
+            <td>${escapeHtml(r.comment)}</td>
+            <td>${r.is_approved ? '<span class="badge badge-success">Approved</span>' : '<span class="badge badge-warning">Pending</span>'}</td>
+            <td style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-outline js-rev-act" data-act="approve" data-id="${r.id}">${r.is_approved ? 'Unapprove' : 'Approve'}</button>
+              <button class="btn btn-sm btn-danger js-rev-act" data-act="delete" data-id="${r.id}">Delete</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="6">No reviews yet.</td></tr>';
+      }
+      document.getElementById('revBody').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-rev-act');
+        if (!btn) return;
+        await window.MgrShell.post(`/api/manager/reviews/${btn.dataset.id}/${btn.dataset.act}/`, {});
+        showToast('Updated review.', 'success');
+        load();
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

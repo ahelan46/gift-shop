@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categories — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+
+  <main style="max-width:1240px;margin:0 auto;padding:32px 20px;">
+    <h1 style="margin-bottom:24px;">Browse Gift Categories</h1>
+    <div id="categoriesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;"></div>
+  </main>
+
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('categories');
+      const data = await window.KavsAPI.get('/api/categories/');
+      const { escapeHtml, mediaUrl } = window.KavsAPI;
+      document.getElementById('categoriesGrid').innerHTML = (data.categories || []).map((c) => `
+        <a href="shop.html?category=${encodeURIComponent(c.slug)}" style="text-decoration:none;color:inherit;background:#fff;border:1px solid var(--kavs-border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;">
+          <div style="height:170px;background:#FAF8F4;display:flex;align-items:center;justify-content:center;">
+            ${c.image ? `<img src="${escapeHtml(mediaUrl(c.image))}" alt="${escapeHtml(c.name)}" style="width:100%;height:100%;object-fit:cover;">` : `<span style="font-size:3rem;">${escapeHtml(c.icon || '🎁')}</span>`}
+          </div>
+          <div style="padding:16px;display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:1.05rem;">${escapeHtml(c.name)}</strong>
+            <span style="font-size:0.8rem;color:var(--kavs-muted);">${c.product_count || 0} gifts</span>
+          </div>
+        </a>
+      `).join('');
+    })();
+  </script>
+</body>
+</html>

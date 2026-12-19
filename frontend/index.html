@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kavs Gift Studio — Thoughtful Gifts, Handpicked for Them</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+
+  <main style="max-width:1320px;margin:0 auto;padding:24px 20px;">
+    <!-- Hero Banner -->
+    <section id="heroSection" style="position:relative;border-radius:18px;overflow:hidden;min-height:360px;background:#1D1B18;color:#fff;margin-bottom:36px;display:flex;align-items:center;justify-content:center;">
+      <div style="text-align:center;padding:48px 24px;position:relative;z-index:2;max-width:740px;">
+        <h1 id="heroTitle" style="font-family:'Playfair Display',Georgia,serif;font-size:clamp(2rem,4vw,3.1rem);margin-bottom:14px;">Thoughtful Gifts, Handpicked for Them.</h1>
+        <p id="heroDesc" style="color:#E7DFD3;font-size:1.05rem;margin-bottom:24px;">Discover curated trays, and build your own unique happiness box.</p>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+          <a id="heroBtnPrimary" href="shop.html?q=hamper" class="btn-primary" style="padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">SHOP CURATED TRAYS</a>
+          <a id="heroBtnSecondary" href="build-box.html" style="padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;background:#fff;color:#1D1B18;">BUILD YOUR OWN BOX</a>
+        </div>
+      </div>
+      <img id="heroBgImg" src="assets/img/hero_gift_boxes.jpg" alt="Kavs Gift Studio" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.42;z-index:1;">
+    </section>
+
+    <!-- Shop by Category -->
+    <section style="margin-bottom:38px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="font-size:1.4rem;margin:0;">Shop by Category</h2>
+        <a href="categories.html" style="color:var(--kavs-gold-dark);font-weight:600;text-decoration:none;font-size:0.86rem;">VIEW ALL</a>
+      </div>
+      <div class="kavs-scroll-wrap">
+        <button type="button" class="kavs-scroll-btn prev" aria-label="Scroll categories left"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="kavs-scroll-track" id="homeCategoriesTrack"></div>
+        <button type="button" class="kavs-scroll-btn next" aria-label="Scroll categories right"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <!-- Product Sections -->
+    <div id="homeSectionsContainer"></div>
+
+    <!-- Testimonials -->
+    <section id="homeTestimonialsSection" style="margin-top:40px;display:none;">
+      <h2 style="font-size:1.4rem;margin-bottom:16px;">What Our Customers Say</h2>
+      <div id="homeTestimonialsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;"></div>
+    </section>
+  </main>
+
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('home');
+      const data = await window.KavsAPI.get('/api/home/');
+      const { escapeHtml, mediaUrl, mapStoreUrl } = window.KavsAPI;
+
+      // Hero slides
+      if (data.hero_slides && data.hero_slides.length > 0) {
+        let slideIdx = 0;
+        const applySlide = (s) => {
+          document.getElementById('heroTitle').textContent = s.title;
+          document.getElementById('heroDesc').textContent = s.description;
+          if (s.image) document.getElementById('heroBgImg').src = mediaUrl(s.image);
+          const pBtn = document.getElementById('heroBtnPrimary');
+          const sBtn = document.getElementById('heroBtnSecondary');
+          if (s.primary_btn_text) { pBtn.textContent = s.primary_btn_text; pBtn.href = mapStoreUrl(s.primary_btn_url); }
+          if (s.secondary_btn_text) { sBtn.textContent = s.secondary_btn_text; sBtn.href = mapStoreUrl(s.secondary_btn_url); }
+        };
+        applySlide(data.hero_slides[0]);
+        if (data.hero_slides.length > 1) {
+          setInterval(() => {
+            slideIdx = (slideIdx + 1) % data.hero_slides.length;
+            applySlide(data.hero_slides[slideIdx]);
+          }, 5000);
+        }
+      }
+
+      // Categories track
+      const catTrack = document.getElementById('homeCategoriesTrack');
+      catTrack.innerHTML = (data.categories || []).map((c) => {
+        const img = c.image
+          ? `<img src="${escapeHtml(mediaUrl(c.image))}" alt="${escapeHtml(c.name)}" style="width:100%;height:100%;object-fit:cover;">`
+          : `<span style="font-size:2rem;">${escapeHtml(c.icon || '🎁')}</span>`;
+        return `
+          <a href="shop.html?category=${encodeURIComponent(c.slug)}" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:110px;flex:0 0 auto;">
+            <div style="width:94px;height:94px;border-radius:50%;overflow:hidden;border:2px solid var(--kavs-border);background:#fff;display:flex;align-items:center;justify-content:center;">
+              ${img}
+            </div>
+            <span style="font-size:0.86rem;font-weight:600;text-align:center;">${escapeHtml(c.name)}</span>
+          </a>
+        `;
+      }).join('');
+
+      // Product carousels
+      const sections = [
+        { title: 'Special Deals for You', link: 'shop.html', items: data.offer_products || [] },
+        { title: 'Trending Gifts', link: 'shop.html', items: data.trending_products || [] },
+        { title: 'Bestsellers in Gifts', link: 'shop.html', items: data.best_sellers || [] },
+        { title: 'New Arrivals', link: 'shop.html', items: data.new_arrivals || [] },
+        { title: 'Personalized Collection', link: 'shop.html?customizable=yes', items: data.personalized_collection || [] },
+      ];
+
+      const container = document.getElementById('homeSectionsContainer');
+      container.innerHTML = sections
+        .filter((sec) => sec.items.length > 0)
+        .map((sec) => `
+          <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;margin-bottom:26px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h2 style="font-size:1.28rem;margin:0;">${escapeHtml(sec.title)}</h2>
+              <a href="${sec.link}" style="color:var(--kavs-gold-dark);font-weight:600;text-decoration:none;font-size:0.84rem;">VIEW ALL</a>
+            </div>
+            <div class="kavs-scroll-wrap">
+              <button type="button" class="kavs-scroll-btn prev" aria-label="Scroll left"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="kavs-scroll-track">${sec.items.map(window.KavsShell.renderProductCard).join('')}</div>
+              <button type="button" class="kavs-scroll-btn next" aria-label="Scroll right"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </section>
+        `).join('');
+
+      if (data.testimonials && data.testimonials.length > 0) {
+        document.getElementById('homeTestimonialsSection').style.display = 'block';
+        document.getElementById('homeTestimonialsGrid').innerHTML = data.testimonials.map((t) => `
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:18px;">
+            <div style="color:#C5A059;margin-bottom:8px;">${'★'.repeat(t.rating || 5)}</div>
+            <p style="font-size:0.9rem;color:#3E3832;margin-bottom:10px;">"${escapeHtml(t.comment)}"</p>
+            <div style="font-size:0.8rem;color:var(--kavs-muted);font-weight:600;">— ${escapeHtml(t.username)} on ${escapeHtml(t.product_name)}</div>
+          </div>
+        `).join('');
+      }
+
+      window.KavsShell.initHorizontalScrollers();
+    })();
+  </script>
+</body>
+</html>

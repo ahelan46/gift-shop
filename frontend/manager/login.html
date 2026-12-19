@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Login — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body style="background:#F8FAFC;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;">
+  <form id="mgrLoginForm" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:32px;width:100%;max-width:420px;box-shadow:0 12px 32px rgba(15,23,42,0.08);display:flex;flex-direction:column;gap:14px;">
+    <h1 style="margin:0;font-size:1.55rem;">Kavs Manager Login</h1>
+    <p style="margin:0;color:#64748B;font-size:0.88rem;">Sign in with your Django staff account.</p>
+    <div id="mgrLoginErr" style="display:none;padding:10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.86rem;"></div>
+    <label style="font-size:0.86rem;font-weight:600;">Username
+      <input type="text" id="username" required style="width:100%;margin-top:4px;padding:10px;border:1px solid #CBD5E1;border-radius:8px;">
+    </label>
+    <label style="font-size:0.86rem;font-weight:600;">Password
+      <input type="password" id="password" required style="width:100%;margin-top:4px;padding:10px;border:1px solid #CBD5E1;border-radius:8px;">
+    </label>
+    <button type="submit" class="btn btn-primary" style="padding:12px;border-radius:10px;font-weight:700;cursor:pointer;">Sign In to Dashboard</button>
+    <a href="../index.html" style="text-align:center;font-size:0.84rem;color:#64748B;text-decoration:none;">← Back to Storefront</a>
+  </form>
+
+  <script src="../assets/js/api.js"></script>
+  <script>
+    document.getElementById('mgrLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('mgrLoginErr');
+      err.style.display = 'none';
+      try {
+        const res = await window.KavsAPI.post('/api/manager/login/', {
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value,
+        }, 'manager');
+        window.KavsAPI.setToken('manager', res.token);
+        window.location.href = 'index.html';
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

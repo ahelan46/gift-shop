@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAQs — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:840px;margin:0 auto;padding:32px 20px;">
+    <h1 style="margin-bottom:22px;">Frequently Asked Questions</h1>
+    <div id="faqList">Loading FAQs...</div>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('faq');
+      const res = await window.KavsAPI.get('/api/faqs/');
+      const { escapeHtml } = window.KavsAPI;
+      const faqs = res.faqs || [];
+      document.getElementById('faqList').innerHTML = faqs.length ? faqs.map((f) => `
+        <details style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:16px;margin-bottom:10px;">
+          <summary style="font-weight:700;cursor:pointer;">${escapeHtml(f.question)}</summary>
+          <p style="margin:10px 0 0;color:var(--kavs-muted);line-height:1.6;">${escapeHtml(f.answer)}</p>
+        </details>
+      `).join('') : `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:28px;text-align:center;">No FAQs added yet.</div>`;
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Dashboard Overview</h1>
+        <span id="mgrUserBadge" style="font-size:0.85rem;color:var(--text-muted);"></span>
+      </header>
+      <div id="dashContent">Loading metrics...</div>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('dashboard', 'Dashboard Overview');
+      if (!user) return;
+      const data = await window.MgrShell.get('/api/manager/dashboard/');
+      const { escapeHtml } = window.KavsAPI;
+      const k = data.kpis;
+
+      document.getElementById('dashContent').innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:24px;">
+          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">TOTAL REVENUE</div><strong style="font-size:1.6rem;">₹${k.total_revenue.toFixed(0)}</strong></div>
+          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">TODAY ORDERS</div><strong style="font-size:1.6rem;">${k.today_orders}</strong></div>
+          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">PENDING ORDERS</div><strong style="font-size:1.6rem;">${k.pending_orders}</strong></div>
+          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">TOTAL PRODUCTS</div><strong style="font-size:1.6rem;">${k.total_products}</strong></div>
+          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">CUSTOMERS</div><strong style="font-size:1.6rem;">${k.total_customers}</strong></div>
+          <div class="panel" style="padding:18px;"><div style="font-size:0.78rem;color:var(--text-muted);">CUSTOM ORDERS</div><strong style="font-size:1.6rem;">${k.custom_orders_count}</strong></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px;">
+          <div class="panel" style="padding:18px;">
+            <h3 style="margin:0 0 12px;">Recent Orders</h3>
+            <table class="mgr-table">
+              <thead><tr><th>ID</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+              <tbody>
+                ${(data.recent_orders || []).map((o) => `
+                  <tr>
+                    <td>#${o.id}</td>
+                    <td>${escapeHtml(o.full_name)}</td>
+                    <td>₹${o.total_price.toFixed(0)}</td>
+                    <td>${escapeHtml(o.payment_method)} (${escapeHtml(o.payment_status)})</td>
+                    <td><span class="badge badge-info">${escapeHtml(o.status)}</span></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5">No orders yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          <div class="panel" style="padding:18px;">
+            <h3 style="margin:0 0 12px;">Low Stock Alert</h3>
+            ${(data.low_stock || []).map((p) => `
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+                <span>${escapeHtml(p.name)}</span>
+                <span class="badge badge-danger">${p.stock} left</span>
+              </div>
+            `).join('') || '<div style="color:var(--text-muted);">All stock levels healthy.</div>'}
+          </div>
+        </div>
+      `;
+    })();
+  </script>
+</body>
+</html>

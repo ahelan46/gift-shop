@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Orders — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Custom Box & Personalized Orders</h1>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Custom Item / Box</th><th>Details</th><th>Price</th><th>Status</th></tr></thead>
+          <tbody id="customOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('custom-orders', 'Custom Orders');
+      if (!user) return;
+      const res = await window.MgrShell.get('/api/manager/custom-orders/');
+      const { escapeHtml } = window.KavsAPI;
+      document.getElementById('customOrdersBody').innerHTML = (res.custom_orders || []).map((row) => `
+        <tr>
+          <td>#${row.order_id}</td>
+          <td><strong>${escapeHtml(row.customer_name)}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(row.customer_phone)}</div></td>
+          <td><strong>${escapeHtml(row.display_name)}</strong> (Qty: ${row.quantity})</td>
+          <td style="font-size:0.82rem;">
+            ${(row.box_items || []).map((b) => `<div>• ${b.quantity} × ${escapeHtml(b.name)}</div>`).join('')}
+            ${row.custom_message ? `<div>Note: "${escapeHtml(row.custom_message)}"</div>` : ''}
+          </td>
+          <td>₹${row.price.toFixed(2)}</td>
+          <td><span class="badge badge-info">${escapeHtml(row.order_status)}</span></td>
+        </tr>
+      `).join('') || '<tr><td colspan="6">No custom orders yet.</td></tr>';
+    })();
+  </script>
+</body>
+</html>

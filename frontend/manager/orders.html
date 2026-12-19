@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Orders Management</h1>
+        <select id="statusFilter" class="form-control" style="width:200px;"><option value="">All Statuses</option></select>
+      </header>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>ID</th><th>Customer</th><th>Phone</th><th>Amount</th><th>Payment</th><th>Status</th><th>Items</th><th>Update</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="orderItemsModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:520px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="modalOrderTitle" style="margin:0;">Order Items</h3>
+      <button type="button" onclick="document.getElementById('orderItemsModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+    </div>
+    <div id="modalOrderBody"></div>
+  </dialog>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('orders', 'Orders Management');
+      if (!user) return;
+      const { escapeHtml, showToast } = window.KavsAPI;
+      let cache = null;
+
+      async function load(status = '') {
+        const res = await window.MgrShell.get('/api/manager/orders/?per_page=100&status=' + encodeURIComponent(status));
+        cache = res;
+        const sf = document.getElementById('statusFilter');
+        if (sf.options.length <= 1) {
+          sf.innerHTML = `<option value="">All Statuses</option>` + (res.status_choices || []).map(
+            (s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
+          ).join('');
+        }
+        document.getElementById('ordersBody').innerHTML = (res.orders || []).map((o) => `
+          <tr>
+            <td>#${o.id}</td>
+            <td><strong>${escapeHtml(o.full_name)}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(o.user_email)}</div></td>
+            <td>${escapeHtml(o.phone)}</td>
+            <td>₹${o.total_price.toFixed(2)}</td>
+            <td>
+              <span class="badge badge-info">${escapeHtml(o.payment_method)}</span>
+              <div style="font-size:0.72rem;color:${o.payment_status === 'Completed' ? '#16a34a' : '#d97706'};font-weight:600;">${escapeHtml(o.payment_status)}</div>
+              ${o.razorpay_payment_id ? `<div style="font-size:0.68rem;color:var(--text-muted);">${escapeHtml(o.razorpay_payment_id)}</div>` : ''}
+            </td>
+            <td><span class="badge badge-purple">${escapeHtml(o.status)}</span></td>
+            <td><button type="button" class="btn btn-sm btn-outline js-view-items" data-id="${o.id}">View</button></td>
+            <td>
+              <div style="display:flex;gap:4px;">
+                <select class="form-control js-status-sel" data-id="${o.id}" style="min-width:140px;padding:4px;">
+                  ${(res.status_choices || []).map((s) => `<option value="${escapeHtml(s)}" ${s === o.status ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-sm btn-primary js-save-status" data-id="${o.id}">✓</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="8">No orders found.</td></tr>';
+      }
+
+      document.getElementById('statusFilter').addEventListener('change', (e) => load(e.target.value));
+      document.getElementById('ordersBody').addEventListener('click', async (e) => {
+        const viewBtn = e.target.closest('.js-view-items');
+        if (viewBtn) {
+          const o = (cache.orders || []).find((x) => String(x.id) === viewBtn.dataset.id);
+          document.getElementById('modalOrderTitle').textContent = `Order #${o.id} Items`;
+          document.getElementById('modalOrderBody').innerHTML = (o.items || []).map((it) => `
+            <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+              <div><strong>${it.quantity} × ${escapeHtml(it.display_name)}</strong> — ₹${it.total_item_price.toFixed(2)}</div>
+              ${(it.box_items || []).map((bi) => `<div style="font-size:0.82rem;color:var(--text-muted);">• ${bi.quantity} × ${escapeHtml(bi.name)}</div>`).join('')}
+              ${it.custom_message ? `<div style="font-size:0.8rem;color:#A68341;">Note: ${escapeHtml(it.custom_message)}</div>` : ''}
+            </div>
+          `).join('');
+          document.getElementById('orderItemsModal').showModal();
+          return;
+        }
+        const saveBtn = e.target.closest('.js-save-status');
+        if (saveBtn) {
+          const sel = document.querySelector(`.js-status-sel[data-id="${saveBtn.dataset.id}"]`);
+          await window.MgrShell.post(`/api/manager/orders/${saveBtn.dataset.id}/status/`, { status: sel.value });
+          showToast('Order status updated!', 'success');
+          load(document.getElementById('statusFilter').value);
+        }
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

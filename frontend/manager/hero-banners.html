@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hero Banners — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Hero Banners</h1>
+        <button type="button" id="addSlideBtn" class="btn btn-gold">+ Add Banner</button>
+      </header>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>Image</th><th>Title</th><th>Order</th><th>Active</th><th>Actions</th></tr></thead>
+          <tbody id="heroBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="heroModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:500px;">
+    <form id="heroForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Hero Banner</h3>
+        <button type="button" onclick="document.getElementById('heroModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+      </div>
+      <label>Title *<input type="text" id="hTitle" required class="form-control"></label>
+      <label>Description<textarea id="hDesc" rows="2" class="form-control"></textarea></label>
+      <label>Display Order<input type="number" id="hOrder" value="0" class="form-control"></label>
+      <label>Banner Image<input type="file" id="hImg" accept="image/*" class="form-control"></label>
+      <button type="submit" class="btn btn-primary">Save Banner</button>
+    </form>
+  </dialog>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('hero-banners', 'Hero Banners');
+      if (!user) return;
+      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+      async function load() {
+        const res = await window.MgrShell.get('/api/manager/hero-banners/');
+        document.getElementById('heroBody').innerHTML = (res.slides || []).map((s) => `
+          <tr>
+            <td>${s.image ? `<img src="${escapeHtml(mediaUrl(s.image))}" style="width:90px;height:48px;object-fit:cover;border-radius:6px;">` : '🖼️'}</td>
+            <td><strong>${escapeHtml(s.title)}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(s.description)}</div></td>
+            <td>${s.display_order}</td>
+            <td><button class="btn btn-sm js-hero-act" data-act="toggle" data-id="${s.id}">${s.is_active ? 'Active' : 'Hidden'}</button></td>
+            <td><button class="btn btn-sm btn-danger js-hero-act" data-act="delete" data-id="${s.id}">Delete</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="5">No banners added.</td></tr>';
+      }
+      document.getElementById('addSlideBtn').addEventListener('click', () => document.getElementById('heroModal').showModal());
+      document.getElementById('heroForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('title', document.getElementById('hTitle').value.trim());
+        fd.append('description', document.getElementById('hDesc').value.trim());
+        fd.append('display_order', document.getElementById('hOrder').value || '0');
+        const img = document.getElementById('hImg').files[0];
+        if (img) fd.append('image', img);
+        await window.MgrShell.post('/api/manager/hero-banners/add/', fd);
+        document.getElementById('heroModal').close();
+        showToast('Banner added!', 'success');
+        load();
+      });
+      document.getElementById('heroBody').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-hero-act');
+        if (!btn) return;
+        await window.MgrShell.post(`/api/manager/hero-banners/${btn.dataset.id}/${btn.dataset.act}/`, {});
+        load();
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Customers Directory</h1>
+      <div class="panel" style="padding:18px;overflow-x:auto;">
+        <table class="mgr-table">
+          <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Phone</th><th>Orders</th><th>Total Spend</th><th>Action</th></tr></thead>
+          <tbody id="custBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('customers', 'Customers');
+      if (!user) return;
+      const { escapeHtml } = window.KavsAPI;
+      async function load() {
+        const res = await window.MgrShell.get('/api/manager/customers/?per_page=100');
+        document.getElementById('custBody').innerHTML = (res.customers || []).map((c) => `
+          <tr>
+            <td>${c.id}</td>
+            <td><strong>${escapeHtml(c.username)}</strong></td>
+            <td>${escapeHtml(c.email)}</td>
+            <td>${escapeHtml(c.phone)}</td>
+            <td>${c.order_count}</td>
+            <td>₹${c.total_spend.toFixed(0)}</td>
+            <td><button type="button" class="btn btn-sm btn-danger js-del-cust" data-id="${c.id}">Remove</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="7">No customers yet.</td></tr>';
+      }
+      document.getElementById('custBody').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-del-cust');
+        if (btn && confirm('Remove this customer account?')) {
+          await window.MgrShell.post(`/api/manager/customers/${btn.dataset.id}/delete/`, {});
+          load();
+        }
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

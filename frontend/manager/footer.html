@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footer Settings — Kavs Manager</title>
+  <link rel="stylesheet" href="../assets/css/manager.css">
+  <link rel="stylesheet" href="../assets/css/decoupled.css">
+</head>
+<body>
+  <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
+    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
+    <div style="padding:24px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Storefront Footer Editor</h1>
+        <button type="button" id="resetFooterBtn" class="btn btn-outline">Reset Defaults</button>
+      </header>
+      <form id="footerForm" class="panel" style="padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;"></form>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/manager-shell.js"></script>
+  <script>
+    (async function () {
+      const user = await window.MgrShell.initManagerShell('footer', 'Footer Settings');
+      if (!user) return;
+      const { escapeHtml, showToast } = window.KavsAPI;
+      const FIELDS = [
+        ['brand_name', 'Brand Name'], ['brand_tagline', 'Brand Tagline'], ['brand_description', 'Brand Description'],
+        ['contact_title', 'Contact Heading'], ['address_line_1', 'Address Line 1'], ['address_line_2', 'Address Line 2'],
+        ['phone_number', 'Phone Number'], ['contact_email', 'Contact Email'], ['opening_hours', 'Opening Hours'],
+        ['extra_note', 'Extra Note'],
+        ['social_title', 'Social Heading'],
+        ['instagram_label', 'Instagram Handle'], ['instagram_url', 'Instagram URL'],
+        ['whatsapp_label', 'WhatsApp Number'], ['whatsapp_url', 'WhatsApp URL'],
+        ['mail_label', 'Mail Label'], ['mail_url', 'Mail URL'],
+        ['facebook_label', 'Facebook Label'], ['facebook_url', 'Facebook URL'],
+        ['threads_label', 'Threads Handle'], ['threads_url', 'Threads URL'],
+        ['copyright_text', 'Copyright Line'], ['bottom_tagline', 'Bottom Tagline'],
+      ];
+
+      async function load() {
+        const res = await window.MgrShell.get('/api/manager/footer/');
+        const f = res.footer;
+        const form = document.getElementById('footerForm');
+        form.innerHTML = FIELDS.map(([k, label]) => `
+          <label style="font-size:0.84rem;font-weight:600;">${label}
+            <input type="text" name="${k}" value="${escapeHtml(f[k] || '')}" class="form-control" style="margin-top:4px;">
+          </label>
+        `).join('') + `<div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary">Save Footer Settings</button></div>`;
+      }
+
+      document.getElementById('footerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {};
+        new FormData(e.target).forEach((v, k) => { payload[k] = v; });
+        await window.MgrShell.post('/api/manager/footer/', payload);
+        showToast('Footer updated!', 'success');
+      });
+
+      document.getElementById('resetFooterBtn').addEventListener('click', async () => {
+        if (!confirm('Reset all footer fields to defaults?')) return;
+        await window.MgrShell.post('/api/manager/footer/reset/', {});
+        showToast('Footer reset to defaults.');
+        load();
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

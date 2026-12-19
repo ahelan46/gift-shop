@@ -1,0 +1,6 @@
+myvenv/
+backend/staticfiles/
+**/__pycache__/
+*.pyc
+.vercel/
+.env

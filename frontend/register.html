@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:480px;margin:40px auto;padding:0 20px;">
+    <form id="regForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;">
+      <h1 style="margin:0 0 6px;font-size:1.6rem;">Create Account</h1>
+      <div id="regErr" style="display:none;padding:10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.88rem;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <input type="text" id="firstName" placeholder="First name" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+        <input type="text" id="lastName" placeholder="Last name" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      </div>
+      <input type="text" id="username" required placeholder="Username *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <input type="email" id="email" placeholder="Email" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <input type="text" id="phone" placeholder="Phone number" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <input type="password" id="password" required placeholder="Password *" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <button type="submit" class="btn-primary" style="padding:12px;border-radius:999px;font-weight:700;cursor:pointer;">Register</button>
+      <div style="font-size:0.88rem;text-align:center;color:var(--kavs-muted);">Already have an account? <a href="login.html">Sign In</a></div>
+    </form>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('register');
+      document.getElementById('regForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const err = document.getElementById('regErr');
+        err.style.display = 'none';
+        try {
+          const res = await window.KavsAPI.post('/api/auth/register/', {
+            first_name: document.getElementById('firstName').value.trim(),
+            last_name: document.getElementById('lastName').value.trim(),
+            username: document.getElementById('username').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            password: document.getElementById('password').value,
+          });
+          window.KavsAPI.setToken('customer', res.token);
+          window.location.href = 'index.html';
+        } catch (ex) {
+          err.textContent = ex.message;
+          err.style.display = 'block';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

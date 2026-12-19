@@ -1,0 +1,223 @@
+from datetime import date, timedelta
+from decimal import Decimal
+import hashlib
+import hmac
+import json
+from unittest.mock import MagicMock, patch
+from django.contrib.auth.models import User
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from customer.models import Category, Coupon, Item, Order, Product, SubProduct
+
+
+class DecoupledApiTests(TestCase):
+    """End-to-end tests for the decoupled backend API, CORS, token auth, and frontend integration."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(username='api_mgr', password='secret', is_staff=True)
+        self.cat = Category.objects.create(name='Hampers', slug='hampers')
+        self.prod = Product.objects.create(
+            category=self.cat,
+            name='Royal Gift Box',
+            slug='royal-gift-box',
+            description='Curated gift hamper',
+            price=Decimal('600.00'),
+            stock=8,
+            item_limit=3,
+            is_available=True,
+        )
+        self.sp = SubProduct.objects.create(
+            product=self.prod,
+            name='Bloom pen',
+            price=Decimal('50.00'),
+            stock=6,
+        )
+        self.item = Item.objects.create(
+            category=self.cat,
+            name='Silk Ribbon',
+            slug='silk-ribbon',
+            cost_price=Decimal('30.00'),
+            stock=10,
+        )
+
+    def test_cors_preflight_and_headers(self):
+        resp = self.client.options(
+            reverse('api:bootstrap'),
+            HTTP_ORIGIN='http://127.0.0.1:5500',
+        )
+        self.assertEqual(resp.status_code, 204)
+        self.assertEqual(resp['Access-Control-Allow-Origin'], 'http://127.0.0.1:5500')
+        self.assertEqual(resp['Access-Control-Allow-Credentials'], 'true')
+
+        get_resp = self.client.get(
+            reverse('api:health'),
+            HTTP_ORIGIN='http://localhost:5500',
+        )
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertTrue(get_resp.json()['ok'])
+        self.assertEqual(get_resp['Access-Control-Allow-Origin'], 'http://localhost:5500')
+
+        vercel_resp = self.client.get(
+            reverse('api:health'),
+            HTTP_ORIGIN='https://kavs-gift-studio.vercel.app',
+        )
+        self.assertEqual(vercel_resp.status_code, 200)
+        self.assertEqual(vercel_resp['Access-Control-Allow-Origin'], 'https://kavs-gift-studio.vercel.app')
+
+    def test_customer_auth_guest_cart_merge_box_builder_and_product_detail(self):
+        # Product detail API returns both standalone Items and SubProducts
+        detail = self.client.get(reverse('api:product_detail', args=[self.prod.slug]))
+        self.assertEqual(detail.status_code, 200)
+        names = {x['name'] for x in detail.json()['available_items']}
+        self.assertEqual(names, {'Bloom pen', 'Silk Ribbon'})
+
+        # Guest adds item to cart using X-Guest-Cart-Id
+        guest_id = 'guest_test_abc123'
+        add_resp = self.client.post(
+            reverse('api:cart_add', args=[self.prod.id]),
+            data=json.dumps({'quantity': 1, 'addons': [f'item-{self.item.id}', f'sp-{self.sp.id}']}),
+            content_type='application/json',
+            HTTP_X_GUEST_CART_ID=guest_id,
+        )
+        self.assertEqual(add_resp.status_code, 200)
+        self.assertEqual(add_resp.json()['cart_count'], 1)
+
+        # Register customer using API and ensure guest cart merges
+        reg = self.client.post(
+            reverse('api:auth_register'),
+            data=json.dumps({
+                'username': 'decoupled_buyer',
+                'email': 'buyer@example.com',
+                'password': 'password123',
+                'first_name': 'Priya',
+            }),
+            content_type='application/json',
+            HTTP_X_GUEST_CART_ID=guest_id,
+        )
+        self.assertEqual(reg.status_code, 201)
+        token = reg.json()['token']
+        self.assertEqual(reg.json()['cart_count'], 1)
+
+        # Token-authenticated cart fetch works without relying on cookies
+        self.client.logout()
+        cart_resp = self.client.get(
+            reverse('api:cart'),
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(cart_resp.status_code, 200)
+        self.assertEqual(len(cart_resp.json()['items']), 1)
+
+        # Box builder enforces item_limit
+        over_limit = self.client.post(
+            reverse('api:box_builder_add'),
+            data=json.dumps({
+                'category_slug': self.cat.slug,
+                'parent_product_id': self.prod.id,
+                'items': [{'item_id': self.item.id, 'quantity': 4}],
+            }),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(over_limit.status_code, 400)
+
+    @override_settings(RAZORPAY_KEY_ID='rzp_test_api', RAZORPAY_KEY_SECRET='rzp_secret_api')
+    def test_api_razorpay_checkout_flow(self):
+        reg = self.client.post(
+            reverse('api:auth_register'),
+            data=json.dumps({'username': 'rzp_api_user', 'password': 'password123'}),
+            content_type='application/json',
+        )
+        token = reg.json()['token']
+        self.client.logout()
+
+        # Product price updated by SubProduct signal to 50.00; 50 + 80 shipping = 130.00 (13000 paise)
+        self.client.post(
+            reverse('api:cart_add', args=[self.prod.id]),
+            data=json.dumps({'quantity': 1}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps({
+            'id': 'order_api_rzp_1', 'amount': 13000, 'currency': 'INR'
+        }).encode('utf-8')
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+
+        with patch('urllib.request.urlopen', return_value=mock_resp):
+            create_res = self.client.post(
+                reverse('api:checkout_razorpay_create'),
+                data=json.dumps({
+                    'full_name': 'Kaviya',
+                    'phone': '9876543210',
+                    'address': '15 Main St, Chennai',
+                }),
+                content_type='application/json',
+                HTTP_AUTHORIZATION=f'Bearer {token}',
+            )
+        self.assertEqual(create_res.status_code, 200)
+        self.assertEqual(create_res.json()['razorpay_order_id'], 'order_api_rzp_1')
+
+        sig = hmac.new(
+            b'rzp_secret_api',
+            b'order_api_rzp_1|pay_api_rzp_1',
+            hashlib.sha256,
+        ).hexdigest()
+        verify_res = self.client.post(
+            reverse('api:checkout_razorpay_verify'),
+            data=json.dumps({
+                'razorpay_order_id': 'order_api_rzp_1',
+                'razorpay_payment_id': 'pay_api_rzp_1',
+                'razorpay_signature': sig,
+            }),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(verify_res.status_code, 200)
+        order = Order.objects.get(id=verify_res.json()['order']['id'])
+        self.assertEqual(order.payment_method, 'Razorpay')
+        self.assertEqual(order.payment_status, 'Completed')
+
+    def test_manager_token_apis_and_items_subproducts_separation(self):
+        unauth = self.client.get(reverse('api:manager_dashboard'))
+        self.assertEqual(unauth.status_code, 401)
+
+        login_res = self.client.post(
+            reverse('api:manager_login'),
+            data=json.dumps({'username': 'api_mgr', 'password': 'secret'}),
+            content_type='application/json',
+        )
+        self.assertEqual(login_res.status_code, 200)
+        mgr_token = login_res.json()['token']
+        self.client.logout()
+
+        # Manager Items API returns BOTH Item and SubProduct
+        items_res = self.client.get(
+            reverse('api:manager_items'),
+            HTTP_AUTHORIZATION=f'Bearer {mgr_token}',
+        )
+        self.assertEqual(items_res.status_code, 200)
+        item_names = {row['name'] for row in items_res.json()['items']}
+        self.assertEqual(item_names, {'Bloom pen', 'Silk Ribbon'})
+
+        # Manager SubProducts API returns SubProduct ONLY
+        sp_res = self.client.get(
+            reverse('api:manager_sub_products'),
+            HTTP_AUTHORIZATION=f'Bearer {mgr_token}',
+        )
+        self.assertEqual(sp_res.status_code, 200)
+        sp_names = {row['name'] for row in sp_res.json()['sub_products']}
+        self.assertEqual(sp_names, {'Bloom pen'})
+
+        # Footer API updates storefront footer
+        footer_save = self.client.post(
+            reverse('api:manager_footer'),
+            data=json.dumps({'brand_name': 'KAVS DECOUPLED'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {mgr_token}',
+        )
+        self.assertEqual(footer_save.status_code, 200)
+        boot = self.client.get(reverse('api:bootstrap'))
+        self.assertEqual(boot.json()['footer']['brand_name'], 'KAVS DECOUPLED')

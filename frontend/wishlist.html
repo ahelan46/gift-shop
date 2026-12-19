@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wishlist — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:1240px;margin:0 auto;padding:28px 20px;">
+    <h1 style="margin-bottom:22px;">My Wishlist</h1>
+    <div id="wishlistGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;"></div>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      const bootstrap = await window.KavsShell.initStorefrontShell('wishlist');
+      if (!bootstrap.user.authenticated) {
+        window.location.href = 'login.html?next=wishlist.html';
+        return;
+      }
+      const data = await window.KavsAPI.get('/api/wishlist/');
+      const grid = document.getElementById('wishlistGrid');
+      const products = data.products || [];
+      grid.innerHTML = products.length
+        ? products.map(window.KavsShell.renderProductCard).join('')
+        : `<div style="grid-column:1/-1;background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:40px;text-align:center;">Your wishlist is empty. <a href="shop.html">Browse gifts</a></div>`;
+    })();
+  </script>
+</body>
+</html>

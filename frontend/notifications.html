@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:860px;margin:0 auto;padding:28px 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h1 style="margin:0;">Notifications</h1>
+      <button type="button" id="markReadBtn" class="btn-secondary" style="padding:8px 14px;border-radius:8px;cursor:pointer;">Mark All Read</button>
+    </div>
+    <div id="notifList">Loading...</div>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      const bootstrap = await window.KavsShell.initStorefrontShell('notifications');
+      if (!bootstrap.user.authenticated) {
+        window.location.href = 'login.html?next=notifications.html';
+        return;
+      }
+      const { escapeHtml, showToast } = window.KavsAPI;
+      async function load() {
+        const res = await window.KavsAPI.get('/api/notifications/');
+        const list = res.notifications || [];
+        document.getElementById('notifList').innerHTML = list.length ? list.map((n) => `
+          <div style="background:${n.is_read ? '#fff' : '#FFFDF8'};border:1px solid ${n.is_read ? 'var(--kavs-border)' : 'var(--kavs-gold)'};border-radius:12px;padding:14px;margin-bottom:10px;">
+            <strong>${escapeHtml(n.title)}</strong>
+            <p style="margin:6px 0 0;font-size:0.9rem;color:var(--kavs-muted);">${escapeHtml(n.message)}</p>
+          </div>
+        `).join('') : `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:12px;padding:30px;text-align:center;">No notifications yet.</div>`;
+      }
+      document.getElementById('markReadBtn').addEventListener('click', async () => {
+        await window.KavsAPI.post('/api/notifications/read-all/', {});
+        showToast('Marked all read.', 'success');
+        load();
+      });
+      await load();
+    })();
+  </script>
+</body>
+</html>

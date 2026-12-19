@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:440px;margin:48px auto;padding:0 20px;">
+    <form id="loginForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:14px;">
+      <h1 style="margin:0 0 6px;font-size:1.6rem;">Sign In</h1>
+      <div id="loginErr" style="display:none;padding:10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.88rem;"></div>
+      <label style="font-size:0.88rem;font-weight:600;">Username or Email
+        <input type="text" id="username" required style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      </label>
+      <label style="font-size:0.88rem;font-weight:600;">Password
+        <input type="password" id="password" required style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      </label>
+      <button type="submit" class="btn-primary" style="padding:12px;border-radius:999px;font-weight:700;cursor:pointer;">Sign In</button>
+      <div style="font-size:0.88rem;text-align:center;color:var(--kavs-muted);">New to Kavs Gift Studio? <a href="register.html">Create an account</a></div>
+    </form>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('login');
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const err = document.getElementById('loginErr');
+        err.style.display = 'none';
+        try {
+          const res = await window.KavsAPI.post('/api/auth/login/', {
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+          });
+          window.KavsAPI.setToken('customer', res.token);
+          const next = window.KavsAPI.queryParam('next') || 'index.html';
+          window.location.href = next;
+        } catch (ex) {
+          err.textContent = ex.message;
+          err.style.display = 'block';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

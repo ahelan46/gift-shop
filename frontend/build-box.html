@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build Your Own Box — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+
+  <main style="max-width:1320px;margin:0 auto;padding:28px 20px;">
+    <div style="margin-bottom:26px;">
+      <h1 style="margin:0 0 6px;">Build Your Own Box</h1>
+      <p style="margin:0;color:var(--kavs-muted);">Select a category, pick a product, customize its items up to the manager limit, and add to your cart.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.8fr 1fr;gap:28px;align-items:start;">
+      <div style="display:flex;flex-direction:column;gap:24px;">
+        <!-- Step 1: Categories -->
+        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;">
+          <h2 style="margin:0 0 14px;font-size:1.15rem;">1. Choose Category</h2>
+          <div id="catTabs" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
+        </section>
+
+        <!-- Step 2: Products -->
+        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;">
+          <h2 style="margin:0 0 14px;font-size:1.15rem;">2. Select Product</h2>
+          <div id="productsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;"></div>
+        </section>
+
+        <!-- Step 3: Items inside chosen product -->
+        <section id="itemsSection" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h2 id="itemsSectionTitle" style="margin:0;font-size:1.15rem;">3. Choose Items for This Product</h2>
+              <div id="limitInfo" style="font-size:0.84rem;color:var(--kavs-muted);margin-top:4px;"></div>
+            </div>
+            <div style="min-width:180px;">
+              <div style="height:8px;border-radius:999px;background:#EFEAE0;overflow:hidden;">
+                <div id="limitBarFill" style="height:100%;width:0%;background:var(--kavs-gold);transition:width 0.2s ease;"></div>
+              </div>
+            </div>
+          </div>
+          <div id="productItemsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;"></div>
+        </section>
+
+        <!-- All Available Items -->
+        <section style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;">
+          <h2 style="margin:0 0 14px;font-size:1.15rem;">All Available Items</h2>
+          <div id="allItemsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;"></div>
+        </section>
+      </div>
+
+      <!-- Summary Sidebar -->
+      <aside style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:22px;position:sticky;top:90px;">
+        <h2 style="margin:0 0 14px;font-size:1.2rem;">Your Custom Box</h2>
+        <input type="text" id="boxTitleInput" placeholder="Box Title (optional)" style="width:100%;padding:9px 12px;border:1px solid var(--kavs-border);border-radius:8px;margin-bottom:10px;">
+        <textarea id="boxNoteInput" rows="2" placeholder="Gift note (optional)" style="width:100%;padding:9px 12px;border:1px solid var(--kavs-border);border-radius:8px;margin-bottom:14px;"></textarea>
+        <div id="summaryList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;min-height:48px;color:var(--kavs-muted);font-size:0.9rem;">No items selected yet.</div>
+        <div style="border-top:1px solid var(--kavs-border);padding-top:14px;display:flex;justify-content:space-between;font-size:1.15rem;font-weight:700;margin-bottom:14px;">
+          <span>Total</span>
+          <span id="summaryTotal">₹0.00</span>
+        </div>
+        <button type="button" id="addBoxCartBtn" class="btn-primary" style="width:100%;padding:12px;border-radius:999px;font-weight:700;cursor:pointer;margin-bottom:8px;">ADD BOX TO CART</button>
+        <button type="button" id="buyBoxNowBtn" style="width:100%;padding:12px;border-radius:999px;font-weight:700;background:#F59E0B;border:none;color:#1D1B18;cursor:pointer;">BUY BOX NOW</button>
+      </aside>
+    </div>
+  </main>
+
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('build-box');
+      const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+      const data = await window.KavsAPI.get('/api/box-builder/');
+
+      const categories = data.categories || [];
+      const allProducts = data.products || [];
+      const allItems = data.all_items || [];
+
+      let selectedCatSlug = categories[0] ? categories[0].slug : '';
+      let selectedProduct = null;
+      const selections = new Map(); // key -> {key, type, id, name, price, stock, qty}
+
+      function currentTotalQty() {
+        let sum = 0;
+        selections.forEach((s) => { sum += s.qty; });
+        return sum;
+      }
+
+      function renderCategories() {
+        document.getElementById('catTabs').innerHTML = categories.map((c) => `
+          <button type="button" class="js-cat-btn" data-slug="${escapeHtml(c.slug)}" style="padding:8px 16px;border-radius:999px;border:1px solid ${c.slug === selectedCatSlug ? '#1D1B18' : 'var(--kavs-border)'};background:${c.slug === selectedCatSlug ? '#1D1B18' : '#FAF8F4'};color:${c.slug === selectedCatSlug ? '#fff' : '#1D1B18'};font-weight:600;cursor:pointer;">
+            ${escapeHtml(c.name)}
+          </button>
+        `).join('');
+      }
+
+      function renderProducts() {
+        const list = selectedCatSlug ? allProducts.filter((p) => p.category_slug === selectedCatSlug) : allProducts;
+        document.getElementById('productsGrid').innerHTML = list.map((p) => {
+          const active = selectedProduct && selectedProduct.id === p.id;
+          const limitLabel = p.item_limit > 0 ? `Max ${p.item_limit} item(s)` : 'Unlimited items';
+          return `
+            <div style="border:2px solid ${active ? 'var(--kavs-gold)' : 'var(--kavs-border)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:${active ? '#FFFDF8' : '#fff'};">
+              <div style="height:120px;background:#FAF8F4;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                ${p.image ? `<img src="${escapeHtml(mediaUrl(p.image))}" style="max-width:100%;max-height:100%;object-fit:contain;">` : '🎁'}
+              </div>
+              <div style="font-weight:700;">${escapeHtml(p.name)}</div>
+              <div style="font-size:0.78rem;color:var(--kavs-muted);">${limitLabel} • ${p.sub_product_count} option(s)</div>
+              <button type="button" class="js-select-product btn-primary" data-pid="${p.id}" style="padding:7px 10px;border-radius:8px;font-size:0.82rem;cursor:pointer;">Choose Items for This Product</button>
+            </div>
+          `;
+        }).join('') || `<div style="color:var(--kavs-muted);">No products in this category yet.</div>`;
+      }
+
+      function itemCardHtml(entry, type) {
+        const key = `${type}-${entry.id}`;
+        const price = Number(entry.final_price || entry.cost_price || entry.price || 0);
+        const sel = selections.get(key);
+        const qty = sel ? sel.qty : 0;
+        return `
+          <div style="border:1px solid ${qty > 0 ? 'var(--kavs-gold)' : 'var(--kavs-border)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:${qty > 0 ? '#FFFDF8' : '#fff'};">
+            <div style="height:90px;background:#FAF8F4;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              ${entry.image ? `<img src="${escapeHtml(mediaUrl(entry.image))}" style="max-width:100%;max-height:100%;object-fit:contain;">` : '📦'}
+            </div>
+            <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(entry.name)}</div>
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+              <strong>₹${price.toFixed(2)}</strong>
+              <span style="color:var(--kavs-muted);">Stock: ${entry.stock}</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <button type="button" class="js-qty-btn" data-key="${key}" data-delta="-1" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--kavs-border);background:#fff;cursor:pointer;">-</button>
+              <strong style="min-width:20px;text-align:center;">${qty}</strong>
+              <button type="button" class="js-qty-btn" data-key="${key}" data-delta="1" data-type="${type}" data-id="${entry.id}" data-name="${escapeHtml(entry.name)}" data-price="${price}" data-stock="${entry.stock}" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--kavs-border);background:#1D1B18;color:#fff;cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderItemsSection() {
+        const sec = document.getElementById('itemsSection');
+        if (!selectedProduct) {
+          sec.style.display = 'none';
+        } else {
+          sec.style.display = 'block';
+          document.getElementById('itemsSectionTitle').textContent = `3. Choose Items for ${selectedProduct.name}`;
+          const limit = selectedProduct.item_limit || 0;
+          const totalQty = currentTotalQty();
+          document.getElementById('limitInfo').textContent = limit > 0 ? `Selected ${totalQty} / ${limit} item(s) allowed` : `Selected ${totalQty} item(s) (No limit)`;
+          document.getElementById('limitBarFill').style.width = limit > 0 ? `${Math.min(100, (totalQty / limit) * 100)}%` : '100%';
+
+          const allowedIds = new Set(selectedProduct.allowed_item_ids || []);
+          const scopedItems = allowedIds.size > 0 ? allItems.filter((i) => allowedIds.has(i.id)) : allItems;
+          const spHtml = (selectedProduct.sub_products || []).map((sp) => itemCardHtml(sp, 'subproduct')).join('');
+          const itHtml = scopedItems.map((it) => itemCardHtml(it, 'item')).join('');
+          document.getElementById('productItemsGrid').innerHTML = (spHtml + itHtml) || `<div style="color:var(--kavs-muted);">No items configured for this product.</div>`;
+        }
+        document.getElementById('allItemsGrid').innerHTML = allItems.map((it) => itemCardHtml(it, 'item')).join('') || `<div style="color:var(--kavs-muted);">No items available.</div>`;
+      }
+
+      function renderSummary() {
+        const listEl = document.getElementById('summaryList');
+        if (selections.size === 0) {
+          listEl.innerHTML = 'No items selected yet.';
+          document.getElementById('summaryTotal').textContent = '₹0.00';
+          return;
+        }
+        let total = 0;
+        const html = [];
+        selections.forEach((s) => {
+          const line = s.price * s.qty;
+          total += line;
+          html.push(`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--kavs-border);color:#1D1B18;">
+              <span>${s.qty} × ${escapeHtml(s.name)}</span>
+              <strong>₹${line.toFixed(2)}</strong>
+            </div>
+          `);
+        });
+        listEl.innerHTML = html.join('');
+        document.getElementById('summaryTotal').textContent = '₹' + total.toFixed(2);
+      }
+
+      document.getElementById('catTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.js-cat-btn');
+        if (!btn) return;
+        selectedCatSlug = btn.dataset.slug;
+        selectedProduct = null;
+        selections.clear();
+        renderCategories();
+        renderProducts();
+        renderItemsSection();
+        renderSummary();
+      });
+
+      document.getElementById('productsGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.js-select-product');
+        if (!btn) return;
+        selectedProduct = allProducts.find((p) => String(p.id) === btn.dataset.pid) || null;
+        selections.clear();
+        renderProducts();
+        renderItemsSection();
+        renderSummary();
+      });
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.js-qty-btn');
+        if (!btn) return;
+        const key = btn.dataset.key;
+        const delta = Number(btn.dataset.delta);
+        const cur = selections.get(key);
+        if (delta > 0) {
+          const limit = selectedProduct ? (selectedProduct.item_limit || 0) : 0;
+          if (limit > 0 && currentTotalQty() + 1 > limit) {
+            showToast(`"${selectedProduct.name}" allows at most ${limit} item(s).`, 'error');
+            return;
+          }
+          const stock = Number(btn.dataset.stock || (cur ? cur.stock : 0));
+          const nextQty = (cur ? cur.qty : 0) + 1;
+          if (nextQty > stock) {
+            showToast(`Only ${stock} unit(s) in stock.`, 'error');
+            return;
+          }
+          selections.set(key, cur ? { ...cur, qty: nextQty } : {
+            key,
+            type: btn.dataset.type,
+            id: Number(btn.dataset.id),
+            name: btn.dataset.name,
+            price: Number(btn.dataset.price),
+            stock,
+            qty: 1,
+          });
+        } else if (cur) {
+          if (cur.qty <= 1) selections.delete(key);
+          else cur.qty -= 1;
+        }
+        renderItemsSection();
+        renderSummary();
+      });
+
+      async function saveBox(redirectToCheckout) {
+        if (selections.size === 0) {
+          showToast('Please select at least one item.', 'error');
+          return;
+        }
+        const items = [];
+        selections.forEach((s) => {
+          items.push(s.type === 'subproduct' ? { subproduct_id: s.id, quantity: s.qty } : { item_id: s.id, quantity: s.qty });
+        });
+        try {
+          const res = await window.KavsAPI.post('/api/box-builder/add/', {
+            category_slug: selectedCatSlug,
+            parent_product_id: selectedProduct ? selectedProduct.id : null,
+            box_title: document.getElementById('boxTitleInput').value.trim(),
+            gift_message: document.getElementById('boxNoteInput').value.trim(),
+            items,
+          });
+          window.KavsShell.updateCartBadge(res.cart_count);
+          window.location.href = redirectToCheckout ? 'checkout.html' : 'cart.html';
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('addBoxCartBtn').addEventListener('click', () => saveBox(false));
+      document.getElementById('buyBoxNowBtn').addEventListener('click', () => saveBox(true));
+
+      renderCategories();
+      renderProducts();
+      renderItemsSection();
+      renderSummary();
+    })();
+  </script>
+</body>
+</html>

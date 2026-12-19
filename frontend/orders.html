@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:1100px;margin:0 auto;padding:28px 20px;">
+    <h1 style="margin-bottom:22px;">My Orders</h1>
+    <div id="ordersList">Loading orders...</div>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      const bootstrap = await window.KavsShell.initStorefrontShell('orders');
+      if (!bootstrap.user.authenticated) {
+        window.location.href = 'login.html?next=orders.html';
+        return;
+      }
+      const { escapeHtml, showToast } = window.KavsAPI;
+
+      async function load() {
+        const data = await window.KavsAPI.get('/api/orders/');
+        const el = document.getElementById('ordersList');
+        const orders = data.orders || [];
+        if (!orders.length) {
+          el.innerHTML = `<div style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:40px;text-align:center;">No orders yet. <a href="shop.html">Shop gifts</a></div>`;
+          return;
+        }
+        el.innerHTML = orders.map((o) => `
+          <div style="background:#fff;border:1px solid var(--kavs-border);border-radius:14px;padding:18px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--kavs-border);padding-bottom:10px;margin-bottom:12px;">
+              <div><strong>Order #${o.id}</strong> • <span style="color:var(--kavs-muted);font-size:0.86rem;">${new Date(o.created_at).toLocaleDateString()}</span></div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <span style="padding:4px 10px;border-radius:999px;background:#FAF8F4;border:1px solid var(--kavs-border);font-size:0.8rem;font-weight:600;">${escapeHtml(o.status)}</span>
+                <strong>₹${o.total_price.toFixed(2)}</strong>
+              </div>
+            </div>
+            <div style="font-size:0.88rem;color:var(--kavs-muted);margin-bottom:12px;">
+              Payment: <strong>${escapeHtml(o.payment_method)}</strong> (${escapeHtml(o.payment_status)}) ${o.razorpay_payment_id ? `• Txn: ${escapeHtml(o.razorpay_payment_id)}` : ''}
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a href="order-tracking.html?order_id=${o.id}" class="btn-primary" style="padding:8px 16px;border-radius:8px;text-decoration:none;font-size:0.84rem;">Track Order</a>
+              ${o.status === 'Order Confirmed' ? `<button type="button" class="js-cancel-order" data-id="${o.id}" style="padding:8px 16px;border-radius:8px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;cursor:pointer;font-size:0.84rem;">Cancel Order</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('ordersList').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.js-cancel-order');
+        if (!btn || !confirm('Cancel this order?')) return;
+        try {
+          await window.KavsAPI.post(`/api/orders/${btn.dataset.id}/cancel/`, {});
+          showToast('Order cancelled.', 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

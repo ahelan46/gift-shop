@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop Gifts — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+
+  <main style="max-width:1320px;margin:0 auto;padding:28px 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:24px;">
+      <div>
+        <h1 id="shopTitle" style="margin:0;font-size:2rem;">Shop All Gifts</h1>
+        <p id="shopSubtitle" style="margin:4px 0 0;color:var(--kavs-muted);font-size:0.92rem;">Explore curated hampers, bouquets, and personalized keepsakes.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <select id="catFilter" style="padding:9px 12px;border-radius:8px;border:1px solid var(--kavs-border);background:#fff;"></select>
+        <select id="customFilter" style="padding:9px 12px;border-radius:8px;border:1px solid var(--kavs-border);background:#fff;">
+          <option value="">All Types</option>
+          <option value="yes">Customizable Only</option>
+        </select>
+        <select id="sortSelect" style="padding:9px 12px;border-radius:8px;border:1px solid var(--kavs-border);background:#fff;">
+          <option value="newest">Newest First</option>
+          <option value="price_low">Price: Low to High</option>
+          <option value="price_high">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="shopGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;"></div>
+  </main>
+
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('shop');
+      const { escapeHtml, queryParam } = window.KavsAPI;
+
+      const catSelect = document.getElementById('catFilter');
+      const customSelect = document.getElementById('customFilter');
+      const sortSelect = document.getElementById('sortSelect');
+
+      const initialCat = queryParam('category');
+      const initialQ = queryParam('q');
+      const initialCustom = queryParam('customizable');
+      if (initialCustom === 'yes') customSelect.value = 'yes';
+
+      async function loadShop(cat, q, custom, sort) {
+        const params = new URLSearchParams();
+        if (cat) params.set('category', cat);
+        if (q) params.set('q', q);
+        if (custom) params.set('customizable', custom);
+        if (sort) params.set('sort', sort);
+
+        const data = await window.KavsAPI.get('/api/shop/?' + params.toString());
+        if (!catSelect.options.length) {
+          catSelect.innerHTML = `<option value="">All Categories</option>` + (data.categories || []).map(
+            (c) => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`
+          ).join('');
+          catSelect.value = cat;
+        }
+        document.getElementById('shopTitle').textContent = data.selected_category ? data.selected_category.name : (q ? `Search: "${q}"` : 'Shop All Gifts');
+        const grid = document.getElementById('shopGrid');
+        if (!data.products || data.products.length === 0) {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;background:#fff;border:1px solid var(--kavs-border);border-radius:14px;color:var(--kavs-muted);">No matching products found.</div>`;
+        } else {
+          grid.innerHTML = data.products.map(window.KavsShell.renderProductCard).join('');
+        }
+      }
+
+      await loadShop(initialCat, initialQ, initialCustom, 'newest');
+      [catSelect, customSelect, sortSelect].forEach((el) => {
+        el.addEventListener('change', () => loadShop(catSelect.value, initialQ, customSelect.value, sortSelect.value));
+      });
+    })();
+  </script>
+</body>
+</html>

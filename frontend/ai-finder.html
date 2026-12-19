@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Gift Finder — Kavs Gift Studio</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/decoupled.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div id="kavsHeader"></div>
+  <main style="max-width:1100px;margin:0 auto;padding:28px 20px;">
+    <h1 style="margin-bottom:10px;"><i class="fa fa-wand-magic-sparkles" style="color:var(--kavs-gold);margin-right:10px;"></i>Smart Gift Finder</h1>
+    <p style="color:var(--kavs-muted);margin-bottom:22px;">Tell us the occasion and budget — we'll curate matching gifts from the catalog.</p>
+
+    <form id="finderForm" style="background:#fff;border:1px solid var(--kavs-border);border-radius:16px;padding:20px;display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;">
+      <input type="text" id="recipient" placeholder="For whom? (e.g. Best Friend)" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <input type="text" id="occasion" placeholder="Occasion (e.g. Birthday, Wedding)" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+      <select id="budget" style="padding:10px;border:1px solid var(--kavs-border);border-radius:8px;">
+        <option value="">Any Budget</option>
+        <option value="under_500">Under ₹500</option>
+        <option value="500_1000">₹500 – ₹1000</option>
+        <option value="above_1000">Above ₹1000</option>
+      </select>
+      <button type="submit" class="btn-primary" style="padding:10px 22px;border-radius:8px;font-weight:700;cursor:pointer;">Find Gifts</button>
+    </form>
+
+    <div id="finderResults" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;"></div>
+  </main>
+  <div id="kavsFooter"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/storefront-shell.js"></script>
+  <script>
+    (async function () {
+      await window.KavsShell.initStorefrontShell('ai-finder');
+      document.getElementById('finderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await window.KavsAPI.post('/api/ai-gift-finder/', {
+          recipient: document.getElementById('recipient').value.trim(),
+          occasion: document.getElementById('occasion').value.trim(),
+          budget: document.getElementById('budget').value,
+        });
+        const grid = document.getElementById('finderResults');
+        const list = res.recommendations || [];
+        grid.innerHTML = list.length ? list.map(window.KavsShell.renderProductCard).join('') : `<div style="grid-column:1/-1;text-align:center;padding:30px;">No gifts matched. Try broader filters.</div>`;
+      });
+    })();
+  </script>
+</body>
+</html>
