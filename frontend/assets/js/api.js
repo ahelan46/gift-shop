@@ -4,10 +4,11 @@
   const DEFAULT_HOST = window.location.hostname || '127.0.0.1';
   const DEFAULT_PROTO = window.location.protocol === 'https:' ? 'https:' : 'http:';
   const IS_LOCAL = DEFAULT_HOST === 'localhost' || DEFAULT_HOST === '127.0.0.1';
+  const PRODUCTION_API_BASE = 'https://gift-shop-sqy7.onrender.com';
   const API_BASE = (
     window.KAVS_API_BASE ||
     localStorage.getItem('kavs_api_base') ||
-    (IS_LOCAL ? `${DEFAULT_PROTO}//${DEFAULT_HOST}:8000` : '')
+    (IS_LOCAL ? `${DEFAULT_PROTO}//${DEFAULT_HOST}:8000` : PRODUCTION_API_BASE)
   ).replace(/\/+$/, '');
 
   const CUSTOMER_TOKEN_KEY = 'kavs_customer_token';
