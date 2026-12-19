@@ -3,49 +3,202 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sub Products — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Sub Products – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Sub Products Management</h1>
-        <div style="display:flex;gap:10px;align-items:center;">
-          <input type="text" id="spSearch" placeholder="Search sub-products..." class="form-control" style="width:220px;">
-          <button type="button" id="openAddSpBtn" class="btn btn-gold">+ Add Sub Product</button>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <!-- Top Action & Search Bar -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <form id="spSearchForm" style="display:flex;gap:8px;flex:1;max-width:460px;flex-wrap:wrap;">
+          <input type="text" id="spSearch" class="mgr-search-input" placeholder="🔍 Search sub product or parent...">
+          <button type="submit" class="btn btn-primary btn-sm">Search</button>
+          <button type="button" id="clearSearchBtn" class="btn btn-sm" style="background:var(--light);color:var(--dark);display:none;">Clear</button>
+        </form>
+
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div class="view-toggle-group">
+            <button type="button" class="view-toggle-btn active" id="viewBtnTable" title="Table View">
+              <i class="fa fa-list"></i> Table
+            </button>
+            <button type="button" class="view-toggle-btn" id="viewBtnGrid" title="Grid View">
+              <i class="fa fa-th-large"></i> Grid
+            </button>
+          </div>
+          <button type="button" class="btn btn-gold" id="openAddSpBtn">+ Add Sub Product</button>
         </div>
-      </header>
-      <div class="panel" style="padding:18px;overflow-x:auto;">
-        <table class="mgr-table">
-          <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Parent Product</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
-          <tbody id="spTableBody"></tbody>
-        </table>
+      </div>
+
+      <!-- Main Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title" id="spPanelTitle">All Sub Products (0)</span>
+          <div id="perPageMount"></div>
+        </div>
+
+        <!-- Bulk Action Bar -->
+        <div class="bulk-action-bar" id="bulkActionBar">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="bulk-count" id="bulkSelectedCount">0 selected</span>
+            <button type="button" class="btn btn-sm" id="bulkClearBtn" style="background:var(--light);color:var(--dark);">Clear Selection</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-sm btn-danger" id="bulkDeleteBtn">🗑 Delete Selected</button>
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div id="tableView" class="view-container active" style="overflow-x:auto;">
+          <table class="mgr-table">
+            <thead>
+              <tr>
+                <th class="bulk-checkbox-cell">
+                  <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all sub products">
+                </th>
+                <th>ID</th>
+                <th>Sub Product</th>
+                <th>Parent Product</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="spTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Grid View -->
+        <div id="gridView" class="view-container">
+          <div style="padding:12px 20px 0;display:flex;align-items:center;gap:10px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
+              <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all sub products in grid">
+              Select all on this page
+            </label>
+          </div>
+          <div class="products-grid-view" id="spGridBody"></div>
+        </div>
+
+        <div id="paginationMount"></div>
+        <div id="alphaMount"></div>
       </div>
     </div>
   </div>
 
-  <dialog id="spModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:520px;">
-    <form id="spForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 id="spModalTitle" style="margin:0;">Add Sub Product</h3>
-        <button type="button" onclick="document.getElementById('spModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+  <!-- Right-side full-height Slide-over Drawer (Add Sub Product) -->
+  <div class="drawer-overlay" id="spAddOverlay"></div>
+  <div class="drawer-panel" id="spAddPanel">
+    <div class="drawer-header">
+      <h3>Add New Sub Product</h3>
+      <button type="button" class="drawer-close" id="closeAddSpBtn">&times;</button>
+    </div>
+    <form id="spAddForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Parent Product *</label>
+          <select id="addSpParent" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sub Product Name *</label>
+          <input type="text" id="addSpName" class="form-control" placeholder="e.g. Personalized mug, Lindt chocolate..." required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Price (₹) *</label>
+            <input type="number" id="addSpPrice" step="0.01" min="0" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Discount Price (₹)</label>
+            <input type="number" id="addSpDiscount" step="0.01" min="0" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stock *</label>
+          <input type="number" id="addSpStock" min="0" value="10" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="addSpDesc" class="form-control" rows="2" placeholder="Optional item details..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Extra Features</label>
+          <input type="text" id="addSpExtra" class="form-control" placeholder="e.g. Gift wrap, Engraving">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sub Product Image</label>
+          <div class="drop-zone" id="addSpDropZone">
+            <i class="fa fa-cloud-upload-alt" style="font-size:1.8rem;color:var(--purple);margin-bottom:6px;display:block;"></i>
+            <p style="font-size:.82rem;color:var(--text-muted);margin:0;">Click or drag &amp; drop image here</p>
+            <img id="addSpPreview" class="drop-zone-preview" alt="">
+            <input type="file" id="addSpImage" accept="image/*" style="display:none;">
+          </div>
+        </div>
       </div>
-      <input type="hidden" id="editSpId">
-      <label>Parent Product *<select id="spProduct" required class="form-control"></select></label>
-      <label>Name *<input type="text" id="spName" required class="form-control"></label>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-        <label>Price *<input type="number" step="0.01" id="spPrice" required class="form-control"></label>
-        <label>Discount Price<input type="number" step="0.01" id="spDiscount" class="form-control"></label>
-        <label>Stock *<input type="number" id="spStock" value="10" required class="form-control"></label>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="cancelAddSpBtn">Cancel</button>
+        <button type="submit" class="btn btn-gold">Add Sub Product</button>
       </div>
-      <label>Description<textarea id="spDesc" rows="2" class="form-control"></textarea></label>
-      <label>Image<input type="file" id="spImg" accept="image/*" class="form-control"></label>
-      <button type="submit" class="btn btn-primary">Save Sub Product</button>
     </form>
-  </dialog>
+  </div>
+
+  <!-- Right-side full-height Slide-over Drawer (Edit Sub Product) -->
+  <div class="drawer-overlay" id="spEditOverlay"></div>
+  <div class="drawer-panel" id="spEditPanel">
+    <div class="drawer-header">
+      <h3 id="spEditTitle">Edit Sub Product</h3>
+      <button type="button" class="drawer-close" id="closeEditSpBtn">&times;</button>
+    </div>
+    <form id="spEditForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <input type="hidden" id="editSpId">
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Parent Product *</label>
+          <select id="editSpParent" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sub Product Name *</label>
+          <input type="text" id="editSpName" class="form-control" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Price (₹) *</label>
+            <input type="number" id="editSpPrice" step="0.01" min="0" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Discount Price (₹)</label>
+            <input type="number" id="editSpDiscount" step="0.01" min="0" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stock *</label>
+          <input type="number" id="editSpStock" min="0" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="editSpDesc" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Extra Features</label>
+          <input type="text" id="editSpExtra" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Replace Image</label>
+          <div class="drop-zone" id="editSpDropZone">
+            <i class="fa fa-cloud-upload-alt" style="font-size:1.8rem;color:var(--purple);margin-bottom:6px;display:block;"></i>
+            <p style="font-size:.82rem;color:var(--text-muted);margin:0;">Click or drag &amp; drop to change image</p>
+            <img id="editSpPreview" class="drop-zone-preview" alt="">
+            <input type="file" id="editSpImage" accept="image/*" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="cancelEditSpBtn">Cancel</button>
+        <button type="submit" class="btn btn-gold">Save Changes</button>
+      </div>
+    </form>
+  </div>
 
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/manager-shell.js"></script>
@@ -54,77 +207,276 @@
       const user = await window.MgrShell.initManagerShell('sub-products', 'Sub Products Management');
       if (!user) return;
       const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+
+      let state = { q: '', alpha: '', page: 1, per_page: 10 };
       let cacheData = null;
 
-      async function load(q = '') {
-        const res = await window.MgrShell.get('/api/manager/sub-products/?per_page=100&q=' + encodeURIComponent(q));
-        cacheData = res;
-        document.getElementById('spProduct').innerHTML = (res.all_products || []).map(
-          (p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`
-        ).join('');
-        document.getElementById('spTableBody').innerHTML = (res.sub_products || []).map((sp) => `
-          <tr>
-            <td>${sp.id}</td>
-            <td>${sp.image ? `<img src="${escapeHtml(mediaUrl(sp.image))}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;">` : '🧩'}</td>
-            <td><strong>${escapeHtml(sp.name)}</strong></td>
-            <td><span class="badge badge-purple">${escapeHtml(sp.product_name)}</span></td>
-            <td>₹${sp.final_price.toFixed(2)}</td>
-            <td>${sp.stock}</td>
-            <td>
-              <button type="button" class="btn btn-sm btn-outline js-edit-sp" data-id="${sp.id}">Edit</button>
-              <button type="button" class="btn btn-sm btn-danger js-del-sp" data-id="${sp.id}">Delete</button>
-            </td>
-          </tr>
-        `).join('') || '<tr><td colspan="7">No sub-products found.</td></tr>';
+      // View Toggle
+      const viewBtnTable = document.getElementById('viewBtnTable');
+      const viewBtnGrid = document.getElementById('viewBtnGrid');
+      const tableView = document.getElementById('tableView');
+      const gridView = document.getElementById('gridView');
+      function switchView(mode) {
+        const isGrid = mode === 'grid';
+        viewBtnTable.classList.toggle('active', !isGrid);
+        viewBtnGrid.classList.toggle('active', isGrid);
+        tableView.classList.toggle('active', !isGrid);
+        gridView.classList.toggle('active', isGrid);
+        localStorage.setItem('mgrSubProductsView', mode);
       }
+      switchView(localStorage.getItem('mgrSubProductsView') === 'grid' ? 'grid' : 'table');
+      viewBtnTable.addEventListener('click', () => switchView('table'));
+      viewBtnGrid.addEventListener('click', () => switchView('grid'));
 
-      document.getElementById('spSearch').addEventListener('input', (e) => load(e.target.value.trim()));
-      document.getElementById('openAddSpBtn').addEventListener('click', () => {
-        document.getElementById('spModalTitle').textContent = 'Add Sub Product';
-        document.getElementById('editSpId').value = '';
-        document.getElementById('spForm').reset();
-        document.getElementById('spModal').showModal();
+      // Bulk selection
+      const bulkMgr = window.MgrShell.bindBulkSelection({
+        rootEl: document.querySelector('.panel'),
+        actionBarEl: document.getElementById('bulkActionBar'),
+        countEl: document.getElementById('bulkSelectedCount'),
+        clearBtnEl: document.getElementById('bulkClearBtn'),
       });
 
-      document.getElementById('spTableBody').addEventListener('click', async (e) => {
+      // Drop zones
+      window.MgrShell.initDropZone(document.getElementById('addSpDropZone'), document.getElementById('addSpImage'), document.getElementById('addSpPreview'));
+      window.MgrShell.initDropZone(document.getElementById('editSpDropZone'), document.getElementById('editSpImage'), document.getElementById('editSpPreview'));
+
+      // Drawers
+      const addOverlay = document.getElementById('spAddOverlay');
+      const addPanel = document.getElementById('spAddPanel');
+      const editOverlay = document.getElementById('spEditOverlay');
+      const editPanel = document.getElementById('spEditPanel');
+
+      function openAddDrawer() { addOverlay.classList.add('active'); addPanel.classList.add('active'); document.body.style.overflow = 'hidden'; }
+      function closeAddDrawer() { addOverlay.classList.remove('active'); addPanel.classList.remove('active'); document.body.style.overflow = ''; }
+      function openEditDrawer() { editOverlay.classList.add('active'); editPanel.classList.add('active'); document.body.style.overflow = 'hidden'; }
+      function closeEditDrawer() { editOverlay.classList.remove('active'); editPanel.classList.remove('active'); document.body.style.overflow = ''; }
+
+      addOverlay.addEventListener('click', closeAddDrawer);
+      document.getElementById('closeAddSpBtn').addEventListener('click', closeAddDrawer);
+      document.getElementById('cancelAddSpBtn').addEventListener('click', closeAddDrawer);
+      editOverlay.addEventListener('click', closeEditDrawer);
+      document.getElementById('closeEditSpBtn').addEventListener('click', closeEditDrawer);
+      document.getElementById('cancelEditSpBtn').addEventListener('click', closeEditDrawer);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAddDrawer(); closeEditDrawer(); }
+      });
+
+      async function load() {
+        const qs = new URLSearchParams({
+          q: state.q,
+          alpha: state.alpha,
+          page: String(state.page),
+          per_page: String(state.per_page),
+        });
+        const data = await window.MgrShell.get('/api/manager/sub-products/?' + qs.toString());
+        cacheData = data;
+        state.per_page = data.per_page || state.per_page;
+        state.page = data.page || 1;
+
+        document.getElementById('spPanelTitle').textContent = `All Sub Products (${data.total_count ?? (data.sub_products || []).length})`;
+        document.getElementById('clearSearchBtn').style.display = state.q ? 'inline-flex' : 'none';
+
+        const perMount = document.getElementById('perPageMount');
+        perMount.innerHTML = window.MgrShell.renderPerPageHtml(state.per_page);
+        window.MgrShell.bindPerPage(perMount, (newPerPage) => {
+          state.per_page = newPerPage;
+          state.page = 1;
+          load();
+        });
+
+        const prodOpts = (data.all_products || []).map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+        document.getElementById('addSpParent').innerHTML = prodOpts;
+        document.getElementById('editSpParent').innerHTML = prodOpts;
+
+        const list = data.sub_products || [];
+        document.getElementById('spTableBody').innerHTML = list.map((sp) => {
+          const thumb = sp.image ? `<img src="${mediaUrl(sp.image)}" class="prod-thumb" alt="">` : '<div class="prod-thumb" style="display:flex;align-items:center;justify-content:center;">🧩</div>';
+          return `
+            <tr data-item-id="${sp.id}">
+              <td class="bulk-checkbox-cell">
+                <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${sp.id}" aria-label="Select ${escapeHtml(sp.name)}">
+              </td>
+              <td><strong>#${sp.id}</strong></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${thumb}
+                  <div>
+                    <div style="font-weight:700;color:var(--dark);">${escapeHtml(sp.name)}</div>
+                    ${sp.extra_features ? `<small style="color:var(--text-muted);">${escapeHtml(sp.extra_features)}</small>` : ''}
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge badge-info">${escapeHtml(sp.product_name)}</span></td>
+              <td>
+                <div style="font-weight:700;">₹${Number(sp.final_price).toFixed(0)}</div>
+                ${sp.discount_price !== null ? `<small style="text-decoration:line-through;color:var(--text-muted);">₹${Number(sp.price).toFixed(0)}</small>` : ''}
+              </td>
+              <td>
+                <span class="badge ${sp.stock > 5 ? 'badge-success' : (sp.stock > 0 ? 'badge-warning' : 'badge-danger')}">${sp.stock} left</span>
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-sm btn-outline js-edit-sp" data-id="${sp.id}">✏ Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger js-del-sp" data-id="${sp.id}">🗑 Remove</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">No sub-products found.</td></tr>';
+
+        document.getElementById('spGridBody').innerHTML = list.map((sp) => `
+          <div class="prod-card bulk-card" data-item-id="${sp.id}">
+            <div class="prod-card-img-wrap">
+              <div style="position:absolute;top:10px;left:10px;z-index:2;background:rgba(255,255,255,0.92);border-radius:6px;padding:3px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15);">
+                <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${sp.id}" aria-label="Select ${escapeHtml(sp.name)}">
+              </div>
+              ${sp.image ? `<img src="${mediaUrl(sp.image)}" class="prod-card-img" alt="">` : '<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:#cbd5e1;">🧩</div>'}
+            </div>
+            <div class="prod-card-body">
+              <div style="font-size:0.72rem;font-weight:700;color:var(--purple);text-transform:uppercase;">${escapeHtml(sp.product_name)}</div>
+              <h4 class="prod-card-title">${escapeHtml(sp.name)}</h4>
+              <div class="prod-card-meta">
+                <strong style="font-size:1rem;">₹${Number(sp.final_price).toFixed(0)}</strong>
+                <span class="badge ${sp.stock > 5 ? 'badge-success' : (sp.stock > 0 ? 'badge-warning' : 'badge-danger')}">${sp.stock} left</span>
+              </div>
+              <div class="prod-card-actions">
+                <button type="button" class="btn btn-sm btn-outline js-edit-sp" data-id="${sp.id}" style="flex:1;">✏ Edit</button>
+                <button type="button" class="btn btn-sm btn-danger js-del-sp" data-id="${sp.id}">🗑</button>
+              </div>
+            </div>
+          </div>
+        `).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px;">No sub-products found.</div>';
+
+        const pagMount = document.getElementById('paginationMount');
+        pagMount.innerHTML = window.MgrShell.renderPaginationHtml(data);
+        window.MgrShell.bindPagination(pagMount, (pg) => {
+          state.page = pg;
+          load();
+        });
+
+        const alphaMount = document.getElementById('alphaMount');
+        alphaMount.innerHTML = window.MgrShell.renderAlphaBarHtml(data);
+        window.MgrShell.bindAlphaBar(alphaMount, (a) => {
+          state.alpha = a;
+          state.page = 1;
+          load();
+        });
+
+        bulkMgr.clearSelection();
+      }
+
+      document.getElementById('spSearchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.q = document.getElementById('spSearch').value.trim();
+        state.page = 1;
+        load();
+      });
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        document.getElementById('spSearch').value = '';
+        state.q = '';
+        state.page = 1;
+        load();
+      });
+
+      document.getElementById('openAddSpBtn').addEventListener('click', () => {
+        document.getElementById('spAddForm').reset();
+        document.getElementById('addSpStock').value = '10';
+        const prev = document.getElementById('addSpPreview');
+        prev.src = '';
+        prev.style.display = 'none';
+        openAddDrawer();
+      });
+
+      document.querySelector('.panel').addEventListener('click', async (e) => {
         const delBtn = e.target.closest('.js-del-sp');
-        if (delBtn && confirm('Delete sub-product?')) {
+        if (delBtn && confirm('Delete this sub-product?')) {
           await window.MgrShell.post(`/api/manager/sub-products/${delBtn.dataset.id}/delete/`, {});
-          load(document.getElementById('spSearch').value.trim());
+          showToast('Sub-product removed.', 'success');
+          load();
           return;
         }
         const editBtn = e.target.closest('.js-edit-sp');
         if (editBtn) {
-          const sp = (cacheData.sub_products || []).find((x) => String(x.id) === editBtn.dataset.id);
+          const sp = (cacheData && cacheData.sub_products || []).find((x) => String(x.id) === editBtn.dataset.id);
           if (!sp) return;
-          document.getElementById('spModalTitle').textContent = 'Edit Sub Product';
+          document.getElementById('spEditTitle').textContent = `Edit — ${sp.name}`;
           document.getElementById('editSpId').value = sp.id;
-          document.getElementById('spProduct').value = sp.product_id;
-          document.getElementById('spName').value = sp.name;
-          document.getElementById('spPrice').value = sp.price;
-          document.getElementById('spDiscount').value = sp.discount_price !== null ? sp.discount_price : '';
-          document.getElementById('spStock').value = sp.stock;
-          document.getElementById('spDesc').value = sp.description;
-          document.getElementById('spModal').showModal();
+          document.getElementById('editSpParent').value = sp.product_id;
+          document.getElementById('editSpName').value = sp.name;
+          document.getElementById('editSpPrice').value = sp.price;
+          document.getElementById('editSpDiscount').value = sp.discount_price !== null ? sp.discount_price : '';
+          document.getElementById('editSpStock').value = sp.stock;
+          document.getElementById('editSpDesc').value = sp.description || '';
+          document.getElementById('editSpExtra').value = sp.extra_features || '';
+          document.getElementById('editSpImage').value = '';
+          const prev = document.getElementById('editSpPreview');
+          if (sp.image) {
+            prev.src = mediaUrl(sp.image);
+            prev.style.display = 'block';
+          } else {
+            prev.src = '';
+            prev.style.display = 'none';
+          }
+          openEditDrawer();
         }
       });
 
-      document.getElementById('spForm').addEventListener('submit', async (e) => {
+      document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
+        const ids = bulkMgr.getSelectedIds();
+        if (!ids.length) return;
+        if (!confirm(`Delete ${ids.length} selected sub-product(s)?`)) return;
+        try {
+          await window.MgrShell.post('/api/manager/sub-products/bulk-delete/', { ids });
+          showToast(`Deleted ${ids.length} sub-product(s).`, 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('spAddForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('product', document.getElementById('addSpParent').value);
+        fd.append('name', document.getElementById('addSpName').value.trim());
+        fd.append('price', document.getElementById('addSpPrice').value);
+        fd.append('discount_price', document.getElementById('addSpDiscount').value);
+        fd.append('stock', document.getElementById('addSpStock').value);
+        fd.append('description', document.getElementById('addSpDesc').value);
+        fd.append('extra_features', document.getElementById('addSpExtra').value);
+        const img = document.getElementById('addSpImage').files[0];
+        if (img) fd.append('image', img);
+        try {
+          await window.MgrShell.post('/api/manager/sub-products/add/', fd);
+          closeAddDrawer();
+          showToast('Sub-product added! (Also visible in Items)', 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('spEditForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('editSpId').value;
         const fd = new FormData();
-        fd.append('product', document.getElementById('spProduct').value);
-        fd.append('name', document.getElementById('spName').value.trim());
-        fd.append('price', document.getElementById('spPrice').value);
-        fd.append('discount_price', document.getElementById('spDiscount').value);
-        fd.append('stock', document.getElementById('spStock').value);
-        fd.append('description', document.getElementById('spDesc').value);
-        const img = document.getElementById('spImg').files[0];
+        fd.append('product', document.getElementById('editSpParent').value);
+        fd.append('name', document.getElementById('editSpName').value.trim());
+        fd.append('price', document.getElementById('editSpPrice').value);
+        fd.append('discount_price', document.getElementById('editSpDiscount').value);
+        fd.append('stock', document.getElementById('editSpStock').value);
+        fd.append('description', document.getElementById('editSpDesc').value);
+        fd.append('extra_features', document.getElementById('editSpExtra').value);
+        const img = document.getElementById('editSpImage').files[0];
         if (img) fd.append('image', img);
-        await window.MgrShell.post(id ? `/api/manager/sub-products/${id}/edit/` : '/api/manager/sub-products/add/', fd);
-        document.getElementById('spModal').close();
-        showToast('Sub-product saved!', 'success');
-        load(document.getElementById('spSearch').value.trim());
+        try {
+          await window.MgrShell.post(`/api/manager/sub-products/${id}/edit/`, fd);
+          closeEditDrawer();
+          showToast('Sub-product updated!', 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
       });
 
       await load();

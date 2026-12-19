@@ -18,6 +18,7 @@
       <div class="panel">
         <div class="panel-header">
           <span class="panel-title" id="ordersPanelTitle">Orders — All</span>
+          <div id="perPageMount"></div>
         </div>
         <div style="overflow-x:auto;">
           <table class="mgr-table">
@@ -30,6 +31,8 @@
             <tbody id="ordersBody"></tbody>
           </table>
         </div>
+        <div id="paginationMount"></div>
+        <div id="alphaMount"></div>
       </div>
     </div>
   </div>
@@ -50,6 +53,7 @@
       if (!user) return;
       const { escapeHtml, showToast, mediaUrl } = window.KavsAPI;
       let activeStatus = new URLSearchParams(window.location.search).get('status') || '';
+      let state = { page: 1, per_page: 10, alpha: '' };
       let cache = null;
 
       function statusBadge(st) {
@@ -59,16 +63,33 @@
         return `<span class="badge badge-purple">${escapeHtml(st)}</span>`;
       }
 
-      async function load(status = '') {
+      async function load(status = activeStatus) {
         activeStatus = status;
-        const res = await window.MgrShell.get('/api/manager/orders/?per_page=100&status=' + encodeURIComponent(status));
+        const qs = new URLSearchParams({
+          status: activeStatus,
+          alpha: state.alpha,
+          page: String(state.page),
+          per_page: String(state.per_page),
+        });
+        const res = await window.MgrShell.get('/api/manager/orders/?' + qs.toString());
         cache = res;
+        state.per_page = res.per_page || state.per_page;
+        state.page = res.page || 1;
         const choices = res.status_choices || [];
-        document.getElementById('ordersPanelTitle').textContent = `Orders — ${status || 'All'} (${(res.orders || []).length})`;
+        document.getElementById('ordersPanelTitle').textContent = `Orders — ${activeStatus || 'All'} (${res.total_count ?? (res.orders || []).length})`;
+
+        const perMount = document.getElementById('perPageMount');
+        perMount.innerHTML = window.MgrShell.renderPerPageHtml(state.per_page);
+        window.MgrShell.bindPerPage(perMount, (newPerPage) => {
+          state.per_page = newPerPage;
+          state.page = 1;
+          load(activeStatus);
+        });
+
         document.getElementById('statusTabs').innerHTML = `
-          <button type="button" class="btn ${!status ? 'btn-primary' : 'btn-outline btn-outline-purple'} js-tab" data-status="">All</button>
+          <button type="button" class="btn ${!activeStatus ? 'btn-primary' : 'btn-outline btn-outline-purple'} js-tab" data-status="">All</button>
           ${choices.map((sc) => `
-            <button type="button" class="btn btn-sm ${status === sc ? 'btn-primary' : 'btn-outline btn-outline-purple'} js-tab" data-status="${escapeHtml(sc)}">${escapeHtml(sc)}</button>
+            <button type="button" class="btn btn-sm ${activeStatus === sc ? 'btn-primary' : 'btn-outline btn-outline-purple'} js-tab" data-status="${escapeHtml(sc)}">${escapeHtml(sc)}</button>
           `).join('')}
         `;
 
@@ -103,11 +124,29 @@
             </td>
           </tr>
         `).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:40px;">No orders found.</td></tr>`;
+
+        const pagMount = document.getElementById('paginationMount');
+        pagMount.innerHTML = window.MgrShell.renderPaginationHtml(res);
+        window.MgrShell.bindPagination(pagMount, (pg) => {
+          state.page = pg;
+          load(activeStatus);
+        });
+
+        const alphaMount = document.getElementById('alphaMount');
+        alphaMount.innerHTML = window.MgrShell.renderAlphaBarHtml(res);
+        window.MgrShell.bindAlphaBar(alphaMount, (a) => {
+          state.alpha = a;
+          state.page = 1;
+          load(activeStatus);
+        });
       }
 
       document.getElementById('statusTabs').addEventListener('click', (e) => {
         const btn = e.target.closest('.js-tab');
-        if (btn) load(btn.dataset.status);
+        if (btn) {
+          state.page = 1;
+          load(btn.dataset.status);
+        }
       });
 
       document.getElementById('ordersBody').addEventListener('click', async (e) => {

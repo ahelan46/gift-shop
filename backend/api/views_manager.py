@@ -424,6 +424,18 @@ def manager_sub_product_delete_api(request, pk):
     return JsonResponse({'success': True})
 
 
+@csrf_exempt
+@api_staff_required
+def manager_sub_products_bulk_delete_api(request):
+    if request.method != 'POST':
+        return api_error('Method not allowed.', status=405)
+    data = parse_json_body(request)
+    raw_ids = data.get('ids') if isinstance(data.get('ids'), list) else request.POST.getlist('ids')
+    valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+    deleted = SubProduct.objects.filter(pk__in=valid_ids).delete()[0] if valid_ids else 0
+    return JsonResponse({'success': True, 'deleted': deleted})
+
+
 # ── Manager Items (displays BOTH standalone Items AND SubProducts) ─────────────
 @api_staff_required
 def manager_items_api(request):
@@ -545,10 +557,37 @@ def manager_item_delete_api(request, pk):
     return JsonResponse({'success': True})
 
 
+@csrf_exempt
+@api_staff_required
+def manager_items_bulk_delete_api(request):
+    if request.method != 'POST':
+        return api_error('Method not allowed.', status=405)
+    data = parse_json_body(request)
+    raw_ids = data.get('ids') if isinstance(data.get('ids'), list) else request.POST.getlist('ids')
+    item_ids, sp_ids = [], []
+    for raw in raw_ids:
+        val = str(raw).strip()
+        if val.startswith('item:') and val[5:].isdigit():
+            item_ids.append(int(val[5:]))
+        elif val.startswith('sp:') and val[3:].isdigit():
+            sp_ids.append(int(val[3:]))
+        elif val.isdigit():
+            item_ids.append(int(val))
+    deleted = 0
+    if item_ids:
+        deleted += Item.objects.filter(pk__in=item_ids).delete()[0]
+    if sp_ids:
+        deleted += SubProduct.objects.filter(pk__in=sp_ids).delete()[0]
+    return JsonResponse({'success': True, 'deleted': deleted})
+
+
 # ── Manager Categories ────────────────────────────────────────────────────────
 @api_staff_required
 def manager_categories_api(request):
+    query = request.GET.get('q', '').strip()
     qs = Category.objects.annotate(product_count=Count('products')).order_by('-id')
+    if query:
+        qs = qs.filter(name__icontains=query)
     paged = _paginate_qs(
         request, qs, lambda c: serialize_category(c, include_count=True), field_name='name', default_per_page=10
     )
@@ -558,6 +597,7 @@ def manager_categories_api(request):
         'page': paged['page'],
         'num_pages': paged['num_pages'],
         'total_count': paged['total_count'],
+        'per_page': paged['per_page'],
         'selected_alpha': paged['selected_alpha'],
         'alpha_letters': paged['alpha_letters'],
     })
@@ -607,6 +647,18 @@ def manager_category_delete_api(request, pk):
 
 @csrf_exempt
 @api_staff_required
+def manager_categories_bulk_delete_api(request):
+    if request.method != 'POST':
+        return api_error('Method not allowed.', status=405)
+    data = parse_json_body(request)
+    raw_ids = data.get('ids') if isinstance(data.get('ids'), list) else request.POST.getlist('ids')
+    valid_ids = [int(i) for i in raw_ids if str(i).isdigit()]
+    deleted = Category.objects.filter(pk__in=valid_ids).delete()[0] if valid_ids else 0
+    return JsonResponse({'success': True, 'deleted': deleted})
+
+
+@csrf_exempt
+@api_staff_required
 def manager_category_assign_products_api(request, pk):
     cat = get_object_or_404(Category, pk=pk)
     if request.method == 'GET':
@@ -650,6 +702,7 @@ def manager_orders_api(request):
         'page': paged['page'],
         'num_pages': paged['num_pages'],
         'total_count': paged['total_count'],
+        'per_page': paged['per_page'],
         'status_choices': [c[0] for c in Order.STATUS_CHOICES],
         'selected_alpha': paged['selected_alpha'],
         'alpha_letters': paged['alpha_letters'],
@@ -734,6 +787,9 @@ def manager_customers_api(request):
         'page': paged['page'],
         'num_pages': paged['num_pages'],
         'total_count': paged['total_count'],
+        'per_page': paged['per_page'],
+        'selected_alpha': paged['selected_alpha'],
+        'alpha_letters': paged['alpha_letters'],
     })
 
 

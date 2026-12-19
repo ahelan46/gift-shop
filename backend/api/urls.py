@@ -70,16 +70,19 @@ urlpatterns = [
     path('manager/sub-products/add/', views_manager.manager_sub_product_save_api, name='manager_sub_product_add'),
     path('manager/sub-products/<int:pk>/edit/', views_manager.manager_sub_product_save_api, name='manager_sub_product_edit'),
     path('manager/sub-products/<int:pk>/delete/', views_manager.manager_sub_product_delete_api, name='manager_sub_product_delete'),
+    path('manager/sub-products/bulk-delete/', views_manager.manager_sub_products_bulk_delete_api, name='manager_sub_products_bulk_delete'),
 
     path('manager/items/', views_manager.manager_items_api, name='manager_items'),
     path('manager/items/add/', views_manager.manager_item_save_api, name='manager_item_add'),
     path('manager/items/<int:pk>/edit/', views_manager.manager_item_save_api, name='manager_item_edit'),
     path('manager/items/<int:pk>/delete/', views_manager.manager_item_delete_api, name='manager_item_delete'),
+    path('manager/items/bulk-delete/', views_manager.manager_items_bulk_delete_api, name='manager_items_bulk_delete'),
 
     path('manager/categories/', views_manager.manager_categories_api, name='manager_categories'),
     path('manager/categories/add/', views_manager.manager_category_save_api, name='manager_category_add'),
     path('manager/categories/<int:pk>/edit/', views_manager.manager_category_save_api, name='manager_category_edit'),
     path('manager/categories/<int:pk>/delete/', views_manager.manager_category_delete_api, name='manager_category_delete'),
+    path('manager/categories/bulk-delete/', views_manager.manager_categories_bulk_delete_api, name='manager_categories_bulk_delete'),
     path('manager/categories/<int:pk>/assign-products/', views_manager.manager_category_assign_products_api, name='manager_category_assign'),
 
     path('manager/orders/', views_manager.manager_orders_api, name='manager_orders'),

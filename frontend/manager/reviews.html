@@ -3,20 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reviews — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Reviews – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Reviews Moderation</h1>
-      <div class="panel" style="padding:18px;overflow-x:auto;">
-        <table class="mgr-table">
-          <thead><tr><th>Product</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="revBody"></tbody>
-        </table>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Reviews Moderation</span></div>
+        <div style="overflow-x:auto;">
+          <table class="mgr-table">
+            <thead><tr><th>Product</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="revBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

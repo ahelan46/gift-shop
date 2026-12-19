@@ -14,6 +14,136 @@
       gf.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap';
       document.head.appendChild(gf);
     }
+    if (!document.getElementById('mgrDrawerSharedStyles')) {
+      const style = document.createElement('style');
+      style.id = 'mgrDrawerSharedStyles';
+      style.textContent = `
+        /* Right-side full-height slide-over drawers */
+        .drawer-overlay {
+          position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+          background: rgba(15, 23, 42, 0.45); z-index: 9998;
+          opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .drawer-overlay.active, .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+        .drawer-panel, .category-drawer {
+          position: fixed; top: 0; right: -520px; width: 100%; max-width: 500px; height: 100vh;
+          background: #ffffff; z-index: 9999; box-shadow: -8px 0 30px rgba(0, 0, 0, 0.14);
+          display: flex; flex-direction: column;
+          transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .category-drawer { max-width: 440px; }
+        .drawer-panel.active, .category-drawer.open { right: 0; }
+        .drawer-header {
+          padding: 18px 24px; border-bottom: 1px solid #f0e8ff;
+          display: flex; align-items: center; justify-content: space-between;
+          background: #fbf9ff; flex-shrink: 0;
+        }
+        .drawer-header h3 { font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--dark); }
+        .drawer-close {
+          background: none; border: none; font-size: 1.4rem; cursor: pointer;
+          color: var(--text-muted); padding: 4px 8px; border-radius: 6px; transition: all 0.2s;
+        }
+        .drawer-close:hover { background: #f3f4f6; color: #111; }
+        .drawer-body { padding: 22px 24px; overflow-y: auto; flex: 1; }
+        .drawer-footer {
+          padding: 14px 24px; border-top: 1px solid #f0e8ff;
+          display: flex; gap: 10px; justify-content: flex-end;
+          background: #fbf9ff; flex-shrink: 0;
+        }
+
+        /* Drag-and-drop upload zone */
+        .drop-zone {
+          border: 2px dashed #e2e8f0; border-radius: 12px; padding: 20px; text-align: center;
+          cursor: pointer; transition: all 0.2s ease; background: #f8fafc;
+          position: relative; margin-bottom: 14px;
+        }
+        .drop-zone:hover, .drop-zone.dragover { border-color: var(--purple); background: #f5f3ff; }
+        .drop-zone-preview {
+          max-width: 100%; max-height: 160px; border-radius: 8px;
+          margin: 10px auto 0; display: none; object-fit: contain;
+        }
+
+        /* Multi-image boxes inside product drawers */
+        .img-box {
+          width: 72px; height: 72px; border: 1.5px solid #e2e8f0; border-radius: 8px;
+          overflow: hidden; position: relative; cursor: pointer; background: #f8fafc;
+          display: flex; align-items: center; justify-content: center; transition: border-color .2s;
+        }
+        .img-box:hover { border-color: var(--purple); }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .img-box .add-btn {
+          width: 30px; height: 30px; border-radius: 50%; background: var(--purple);
+          color: #fff; font-weight: 700; display: flex; align-items: center;
+          justify-content: center; font-size: 1rem;
+        }
+
+        /* View Toggles & Grid Cards */
+        .view-toggle-group {
+          display: flex; align-items: center; background: #f1f5f9;
+          padding: 4px; border-radius: 8px; gap: 4px;
+        }
+        .view-toggle-btn {
+          background: transparent; border: none; color: #64748b; padding: 6px 12px;
+          border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+          transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .view-toggle-btn.active {
+          background: #ffffff; color: var(--purple); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .btn-icon-toggle {
+          background: transparent; border: none; padding: 6px 10px; border-radius: 6px;
+          cursor: pointer; color: #64748b; transition: all 0.2s; font-size: 0.85rem;
+          display: inline-flex; align-items: center; justify-content: center;
+        }
+        .btn-icon-toggle.active {
+          background: #fff; color: var(--purple); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .view-container { display: none; }
+        .view-container.active { display: block; }
+        .products-grid-view {
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+          gap: 16px; padding: 20px;
+        }
+        .items-grid-view, .categories-grid-view {
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          gap: 16px; padding: 20px;
+        }
+        .prod-card, .item-card, .category-card {
+          background: #fff; border: 1px solid #f0e8ff; border-radius: 12px;
+          overflow: hidden; transition: all 0.2s; display: flex; flex-direction: column;
+        }
+        .item-card, .category-card { padding: 14px; text-align: center; }
+        .prod-card:hover, .item-card:hover, .category-card:hover {
+          transform: translateY(-3px); box-shadow: 0 8px 20px rgba(74, 29, 107, 0.08);
+          border-color: var(--purple);
+        }
+        .prod-card-img-wrap { position: relative; height: 155px; background: #f8fafc; overflow: hidden; }
+        .prod-card-img { width: 100%; height: 100%; object-fit: cover; }
+        .prod-card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .prod-card-title { font-weight: 700; font-size: 0.9rem; color: var(--dark); margin: 0; }
+        .prod-card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+        .prod-card-actions {
+          display: flex; gap: 6px; margin-top: auto; padding-top: 10px;
+          border-top: 1px dashed #f0e8ff; flex-wrap: wrap;
+        }
+        .item-card-img, .cat-card-img {
+          width: 72px; height: 72px; object-fit: cover; border-radius: 12px;
+          margin: 0 auto 10px; border: 1px solid #f0e8ff; display: block;
+        }
+        .item-card-placeholder, .cat-card-placeholder {
+          width: 72px; height: 72px; border-radius: 12px; margin: 0 auto 10px;
+          background: #f5f3ff; color: var(--purple); display: flex;
+          align-items: center; justify-content: center; font-size: 1.8rem;
+          border: 1px solid #e9d5ff;
+        }
+        .item-card-actions, .cat-card-actions {
+          display: flex; gap: 6px; justify-content: center; margin-top: auto;
+          padding-top: 10px; border-top: 1px dashed #f0e8ff; flex-wrap: wrap;
+        }
+        .prod-flag { font-size: 0.82rem; padding: 3px 6px; border-radius: 6px; background: #f8fafc; }
+      `;
+      document.head.appendChild(style);
+    }
   }
 
   async function initManagerShell(activeKey, pageTitle) {
@@ -216,8 +346,228 @@
     }
   }
 
+  function renderPerPageHtml(perPage) {
+    const val = Math.max(1, Math.min(100, Number(perPage) || 10));
+    return `
+      <form class="per-page-form" onsubmit="return false;">
+        <label class="per-page-label">Show</label>
+        <input type="number" name="per_page" min="1" max="100" value="${val}"
+               class="per-page-input js-per-page-input" title="Items per page (1–100)">
+      </form>
+    `;
+  }
+
+  function bindPerPage(containerEl, onChange) {
+    if (!containerEl) return;
+    const input = containerEl.querySelector('.js-per-page-input');
+    if (!input) return;
+    let timer = null;
+    const commit = () => {
+      let val = parseInt(input.value, 10);
+      if (isNaN(val) || val < 1) val = 10;
+      if (val > 100) val = 100;
+      input.value = val;
+      onChange(val);
+    };
+    input.addEventListener('change', commit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(timer);
+        commit();
+      }
+    });
+  }
+
+  function renderPaginationHtml({ page, num_pages, total_count }) {
+    const cur = Number(page) || 1;
+    const totalPages = Number(num_pages) || 1;
+    const count = Number(total_count) || 0;
+    if (totalPages <= 1) {
+      return count > 0
+        ? `<div class="mgr-pagination-bar"><span class="mgr-pagination-info">Showing all ${count} items</span></div>`
+        : '';
+    }
+    let pagesHtml = '';
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === cur) {
+        pagesHtml += `<span class="mgr-page-link active">${i}</span>`;
+      } else if (i === 1 || i === totalPages || (i >= cur - 2 && i <= cur + 2)) {
+        pagesHtml += `<button type="button" class="mgr-page-link" data-page="${i}">${i}</button>`;
+      } else if (i === cur - 3 || i === cur + 3) {
+        pagesHtml += `<span class="mgr-page-ellipsis">&hellip;</span>`;
+      }
+    }
+    return `
+      <div class="mgr-pagination-bar">
+        <span class="mgr-pagination-info">Page ${cur} of ${totalPages} &middot; ${count} items</span>
+        <nav class="mgr-pagination" aria-label="Pagination">
+          ${cur > 1
+            ? `<button type="button" class="mgr-page-link" data-page="${cur - 1}">&lsaquo; Prev</button>`
+            : `<span class="mgr-page-link disabled">&lsaquo; Prev</span>`}
+          ${pagesHtml}
+          ${cur < totalPages
+            ? `<button type="button" class="mgr-page-link" data-page="${cur + 1}">Next &rsaquo;</button>`
+            : `<span class="mgr-page-link disabled">Next &rsaquo;</span>`}
+        </nav>
+      </div>
+    `;
+  }
+
+  function bindPagination(containerEl, onPage) {
+    if (!containerEl) return;
+    containerEl.onclick = (e) => {
+      const btn = e.target.closest('[data-page]');
+      if (!btn) return;
+      const p = parseInt(btn.dataset.page, 10);
+      if (!isNaN(p)) onPage(p);
+    };
+  }
+
+  function renderAlphaBarHtml({ selected_alpha, alpha_letters }) {
+    const letters = alpha_letters || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const sel = selected_alpha || '';
+    const buttons = letters.map((ch) => `
+      <button type="button" class="alpha-btn ${sel === ch ? 'active' : ''}" data-alpha="${ch}">${ch}</button>
+    `).join('');
+    return `
+      <div class="alpha-filter-bar" role="navigation" aria-label="Alphabetical filter">
+        <span class="alpha-filter-label">Filter by Name</span>
+        <div class="alpha-filter-buttons">
+          <button type="button" class="alpha-btn alpha-btn-all ${!sel ? 'active' : ''}" data-alpha="">All</button>
+          <button type="button" class="alpha-btn ${sel === '0-9' ? 'active' : ''}" data-alpha="0-9">0&ndash;9</button>
+          ${buttons}
+        </div>
+      </div>
+    `;
+  }
+
+  function bindAlphaBar(containerEl, onAlpha) {
+    if (!containerEl) return;
+    containerEl.onclick = (e) => {
+      const btn = e.target.closest('[data-alpha]');
+      if (!btn) return;
+      onAlpha(btn.dataset.alpha || '');
+    };
+  }
+
+  function initDropZone(zoneEl, inputEl, previewImgEl) {
+    if (!zoneEl || !inputEl) return;
+    zoneEl.addEventListener('click', (e) => {
+      if (e.target !== inputEl) inputEl.click();
+    });
+    zoneEl.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zoneEl.classList.add('dragover');
+    });
+    zoneEl.addEventListener('dragleave', () => zoneEl.classList.remove('dragover'));
+    zoneEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zoneEl.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        inputEl.files = e.dataTransfer.files;
+        showDropPreview(e.dataTransfer.files[0], previewImgEl);
+      }
+    });
+    inputEl.addEventListener('change', () => {
+      if (inputEl.files && inputEl.files[0]) {
+        showDropPreview(inputEl.files[0], previewImgEl);
+      }
+    });
+  }
+
+  function showDropPreview(file, previewImgEl) {
+    if (!previewImgEl || !file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      previewImgEl.src = ev.target.result;
+      previewImgEl.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function bindBulkSelection(options) {
+    const {
+      rootEl = document,
+      actionBarEl,
+      countEl,
+      clearBtnEl,
+      selectAllSelector = '.bulk-select-all',
+      itemSelector = '.bulk-item-checkbox',
+    } = options;
+
+    function sync() {
+      const allCbs = Array.from(rootEl.querySelectorAll(itemSelector));
+      const checked = allCbs.filter((cb) => cb.checked);
+      const uniqueAll = new Set(allCbs.map((cb) => cb.value));
+      const uniqueChecked = new Set(checked.map((cb) => cb.value));
+      const count = uniqueChecked.size;
+
+      allCbs.forEach((cb) => {
+        const row = cb.closest('tr');
+        if (row) row.classList.toggle('bulk-selected', cb.checked);
+        const card = cb.closest('.bulk-card');
+        if (card) card.classList.toggle('bulk-selected', cb.checked);
+      });
+
+      rootEl.querySelectorAll(selectAllSelector).forEach((sa) => {
+        sa.checked = uniqueAll.size > 0 && count === uniqueAll.size;
+        sa.indeterminate = count > 0 && count < uniqueAll.size;
+      });
+
+      if (actionBarEl) actionBarEl.classList.toggle('visible', count > 0);
+      if (countEl) countEl.textContent = `${count} selected`;
+    }
+
+    function clearSelection() {
+      rootEl.querySelectorAll(itemSelector).forEach((cb) => { cb.checked = false; });
+      rootEl.querySelectorAll(selectAllSelector).forEach((sa) => {
+        sa.checked = false;
+        sa.indeterminate = false;
+      });
+      sync();
+    }
+
+    function getSelectedIds() {
+      return Array.from(new Set(
+        Array.from(rootEl.querySelectorAll(itemSelector))
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value)
+      ));
+    }
+
+    rootEl.addEventListener('change', (e) => {
+      if (e.target.matches(selectAllSelector)) {
+        const checked = e.target.checked;
+        rootEl.querySelectorAll(itemSelector).forEach((cb) => { cb.checked = checked; });
+        sync();
+      } else if (e.target.matches(itemSelector)) {
+        // Keep matching checkboxes across table & grid views in sync
+        const val = e.target.value;
+        rootEl.querySelectorAll(`${itemSelector}[value="${CSS.escape(val)}"]`).forEach((cb) => {
+          cb.checked = e.target.checked;
+        });
+        sync();
+      }
+    });
+
+    if (clearBtnEl) {
+      clearBtnEl.addEventListener('click', clearSelection);
+    }
+
+    return { sync, clearSelection, getSelectedIds };
+  }
+
   window.MgrShell = {
     initManagerShell,
+    renderPerPageHtml,
+    bindPerPage,
+    renderPaginationHtml,
+    bindPagination,
+    renderAlphaBarHtml,
+    bindAlphaBar,
+    initDropZone,
+    bindBulkSelection,
     api: (path, options = {}) => window.KavsAPI.request(path, Object.assign({ scope: 'manager' }, options)),
     get: (path) => window.KavsAPI.get(path, 'manager'),
     post: (path, body) => window.KavsAPI.post(path, body, 'manager'),

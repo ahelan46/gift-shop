@@ -3,40 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hero Banners — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Hero Banners – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Hero Banners</h1>
-        <button type="button" id="addSlideBtn" class="btn btn-gold">+ Add Banner</button>
-      </header>
-      <div class="panel" style="padding:18px;overflow-x:auto;">
-        <table class="mgr-table">
-          <thead><tr><th>Image</th><th>Title</th><th>Order</th><th>Active</th><th>Actions</th></tr></thead>
-          <tbody id="heroBody"></tbody>
-        </table>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Hero Banners</span>
+          <button type="button" id="addSlideBtn" class="btn btn-gold btn-sm">+ Add Banner</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mgr-table">
+            <thead><tr><th>Image</th><th>Title</th><th>Order</th><th>Active</th><th>Actions</th></tr></thead>
+            <tbody id="heroBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <dialog id="heroModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:500px;">
-    <form id="heroForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="margin:0;">Hero Banner</h3>
-        <button type="button" onclick="document.getElementById('heroModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+  <!-- Right-side full-height Slide-over Drawer (Add Banner) -->
+  <div class="drawer-overlay" id="heroOverlay"></div>
+  <div class="drawer-panel" id="heroDrawer">
+    <div class="drawer-header">
+      <h3>Add Hero Banner</h3>
+      <button type="button" class="drawer-close" id="closeHeroBtn">&times;</button>
+    </div>
+    <form id="heroForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Title *</label>
+          <input type="text" id="hTitle" required class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="hDesc" rows="2" class="form-control"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Display Order</label>
+          <input type="number" id="hOrder" value="0" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Banner Image</label>
+          <div class="drop-zone" id="heroDropZone">
+            <i class="fa fa-cloud-upload-alt" style="font-size:1.8rem;color:var(--purple);margin-bottom:6px;display:block;"></i>
+            <p style="font-size:.82rem;color:var(--text-muted);margin:0;">Click or drag &amp; drop banner image here</p>
+            <img id="heroPreview" class="drop-zone-preview" alt="">
+            <input type="file" id="hImg" accept="image/*" style="display:none;">
+          </div>
+        </div>
       </div>
-      <label>Title *<input type="text" id="hTitle" required class="form-control"></label>
-      <label>Description<textarea id="hDesc" rows="2" class="form-control"></textarea></label>
-      <label>Display Order<input type="number" id="hOrder" value="0" class="form-control"></label>
-      <label>Banner Image<input type="file" id="hImg" accept="image/*" class="form-control"></label>
-      <button type="submit" class="btn btn-primary">Save Banner</button>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="cancelHeroBtn">Cancel</button>
+        <button type="submit" class="btn btn-gold">Save Banner</button>
+      </div>
     </form>
-  </dialog>
+  </div>
 
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/manager-shell.js"></script>
@@ -45,6 +71,16 @@
       const user = await window.MgrShell.initManagerShell('hero-banners', 'Hero Banners');
       if (!user) return;
       const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+
+      const overlay = document.getElementById('heroOverlay');
+      const drawer = document.getElementById('heroDrawer');
+      function openDrawer() { overlay.classList.add('active'); drawer.classList.add('active'); document.body.style.overflow = 'hidden'; }
+      function closeDrawer() { overlay.classList.remove('active'); drawer.classList.remove('active'); document.body.style.overflow = ''; }
+      overlay.addEventListener('click', closeDrawer);
+      document.getElementById('closeHeroBtn').addEventListener('click', closeDrawer);
+      document.getElementById('cancelHeroBtn').addEventListener('click', closeDrawer);
+      window.MgrShell.initDropZone(document.getElementById('heroDropZone'), document.getElementById('hImg'), document.getElementById('heroPreview'));
+
       async function load() {
         const res = await window.MgrShell.get('/api/manager/hero-banners/');
         document.getElementById('heroBody').innerHTML = (res.slides || []).map((s) => `
@@ -52,12 +88,19 @@
             <td>${s.image ? `<img src="${escapeHtml(mediaUrl(s.image))}" style="width:90px;height:48px;object-fit:cover;border-radius:6px;">` : '🖼️'}</td>
             <td><strong>${escapeHtml(s.title)}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(s.description)}</div></td>
             <td>${s.display_order}</td>
-            <td><button class="btn btn-sm js-hero-act" data-act="toggle" data-id="${s.id}">${s.is_active ? 'Active' : 'Hidden'}</button></td>
-            <td><button class="btn btn-sm btn-danger js-hero-act" data-act="delete" data-id="${s.id}">Delete</button></td>
+            <td><button type="button" class="btn btn-sm js-hero-act" data-act="toggle" data-id="${s.id}" style="background:${s.is_active ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.1)'};color:${s.is_active ? '#16a34a' : '#dc2626'};">${s.is_active ? '✓ Active' : '✕ Hidden'}</button></td>
+            <td><button type="button" class="btn btn-sm btn-danger js-hero-act" data-act="delete" data-id="${s.id}">🗑 Remove</button></td>
           </tr>
-        `).join('') || '<tr><td colspan="5">No banners added.</td></tr>';
+        `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:32px;">No banners added.</td></tr>';
       }
-      document.getElementById('addSlideBtn').addEventListener('click', () => document.getElementById('heroModal').showModal());
+
+      document.getElementById('addSlideBtn').addEventListener('click', () => {
+        document.getElementById('heroForm').reset();
+        const prev = document.getElementById('heroPreview');
+        prev.src = ''; prev.style.display = 'none';
+        openDrawer();
+      });
+
       document.getElementById('heroForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData();
@@ -67,16 +110,18 @@
         const img = document.getElementById('hImg').files[0];
         if (img) fd.append('image', img);
         await window.MgrShell.post('/api/manager/hero-banners/add/', fd);
-        document.getElementById('heroModal').close();
+        closeDrawer();
         showToast('Banner added!', 'success');
         load();
       });
+
       document.getElementById('heroBody').addEventListener('click', async (e) => {
         const btn = e.target.closest('.js-hero-act');
         if (!btn) return;
         await window.MgrShell.post(`/api/manager/hero-banners/${btn.dataset.id}/${btn.dataset.act}/`, {});
         load();
       });
+
       await load();
     })();
   </script>

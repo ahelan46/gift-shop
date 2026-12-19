@@ -3,62 +3,200 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Products — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Products – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Products Management</h1>
-        <div style="display:flex;gap:10px;align-items:center;">
-          <input type="text" id="prodSearch" placeholder="Search products..." class="form-control" style="width:220px;">
-          <button type="button" id="openAddProdBtn" class="btn btn-gold">+ Add Product</button>
-        </div>
-      </header>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <!-- Top Action & Search Bar -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <form id="prodSearchForm" style="display:flex;gap:8px;flex:1;max-width:460px;flex-wrap:wrap;">
+          <input type="text" id="prodSearch" class="mgr-search-input" placeholder="🔍 Search product or category...">
+          <button type="submit" class="btn btn-primary btn-sm">Search</button>
+          <button type="button" id="clearSearchBtn" class="btn btn-sm" style="background:var(--light);color:var(--dark);display:none;">Clear</button>
+        </form>
 
-      <div class="panel" style="padding:18px;overflow-x:auto;">
-        <table class="mgr-table">
-          <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Item Limit</th><th>Available</th><th>Actions</th></tr></thead>
-          <tbody id="prodTableBody"></tbody>
-        </table>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div class="view-toggle-group">
+            <button type="button" class="view-toggle-btn active" id="viewBtnTable" title="Table View">
+              <i class="fa fa-list"></i> Table
+            </button>
+            <button type="button" class="view-toggle-btn" id="viewBtnGrid" title="Grid View">
+              <i class="fa fa-th-large"></i> Grid
+            </button>
+          </div>
+          <button type="button" class="btn btn-gold" id="openAddProdBtn">+ Add New Product</button>
+        </div>
+      </div>
+
+      <!-- Main Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title" id="prodPanelTitle">All Products (0)</span>
+          <div id="perPageMount"></div>
+        </div>
+
+        <!-- Bulk Action Bar -->
+        <div class="bulk-action-bar" id="bulkActionBar">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="bulk-count" id="bulkSelectedCount">0 selected</span>
+            <button type="button" class="btn btn-sm" id="bulkClearBtn" style="background:var(--light);color:var(--dark);">Clear Selection</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="bulkTargetCategory" class="form-control" style="width:auto;min-width:170px;padding:6px 10px;height:32px;font-size:.82rem;">
+              <option value="">Move to Category...</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" id="bulkAssignBtn">Assign Category</button>
+            <button type="button" class="btn btn-sm btn-danger" id="bulkDeleteBtn">🗑 Delete Selected</button>
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div id="tableView" class="view-container active" style="overflow-x:auto;">
+          <table class="mgr-table">
+            <thead>
+              <tr>
+                <th class="bulk-checkbox-cell">
+                  <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products">
+                </th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Items Limit</th>
+                <th>Flags</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="prodTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Grid View -->
+        <div id="gridView" class="view-container">
+          <div style="padding:12px 20px 0;display:flex;align-items:center;gap:10px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
+              <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all products in grid">
+              Select all on this page
+            </label>
+          </div>
+          <div class="products-grid-view" id="prodGridBody"></div>
+        </div>
+
+        <div id="paginationMount"></div>
+        <div id="alphaMount"></div>
       </div>
     </div>
   </div>
 
-  <!-- Add/Edit Product Modal -->
-  <dialog id="prodModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:560px;box-shadow:0 20px 50px rgba(0,0,0,0.2);">
-    <form id="prodForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 id="prodModalTitle" style="margin:0;">Add Product</h3>
-        <button type="button" onclick="document.getElementById('prodModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
-      </div>
+  <!-- Right-side full-height Slide-over Drawer (Add & Edit Product) -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <div class="drawer-panel" id="drawerPanel">
+    <div class="drawer-header">
+      <h3 id="drawerTitle">Add New Product</h3>
+      <button type="button" class="drawer-close" id="closeDrawerBtn">&times;</button>
+    </div>
+    <form id="prodForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
       <input type="hidden" id="editProdId">
-      <label>Category *<select id="prodCat" required class="form-control"></select></label>
-      <label>Name *<input type="text" id="prodName" required class="form-control"></label>
-      <label>Description<textarea id="prodDesc" rows="2" class="form-control"></textarea></label>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-        <label>Price *<input type="number" step="0.01" id="prodPrice" required class="form-control"></label>
-        <label>Discount Price<input type="number" step="0.01" id="prodDiscount" class="form-control"></label>
-        <label>Stock *<input type="number" id="prodStock" value="10" required class="form-control"></label>
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select id="prodCat" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Product Name *</label>
+          <input type="text" id="prodName" class="form-control" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Price (₹) *</label>
+            <input type="number" id="prodPrice" step="0.01" min="0" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Discount Price (₹)</label>
+            <input type="number" id="prodDiscount" step="0.01" min="0" class="form-control">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock *</label>
+            <input type="number" id="prodStock" min="0" value="10" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Customization Limit</label>
+            <input type="number" id="prodItemLimit" min="0" value="0" class="form-control" title="0 = Unlimited items">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="prodDesc" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Occasion</label>
+            <input type="text" id="prodOccasion" class="form-control" placeholder="Birthday, Anniversary...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Color</label>
+            <input type="text" id="prodColor" class="form-control" placeholder="Gold, Rose, Mixed">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Allowed Items for Customization (Build Your Own Product)</label>
+          <div id="allowedItemsCheckboxes" style="max-height:140px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#faf8fc;"></div>
+          <small style="color:var(--text-muted);font-size:0.75rem;">Leave all unchecked to show all studio items by default.</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" style="display:block;margin-bottom:8px;">Product Images (Primary + Gallery)</label>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;" id="prodImagesRow">
+            <div class="img-box" data-slot="1" title="Upload Primary Image">
+              <img id="previewImg1" src="" alt="" style="display:none;">
+              <span class="add-btn" id="plusImg1">+</span>
+              <input type="file" id="prodImg1" accept="image/*" style="display:none;">
+            </div>
+            <div class="img-box" data-slot="2" title="Upload Image 2">
+              <img id="previewImg2" src="" alt="" style="display:none;">
+              <span class="add-btn" id="plusImg2">+</span>
+              <input type="file" id="prodImg2" accept="image/*" style="display:none;">
+            </div>
+            <div class="img-box" data-slot="3" title="Upload Image 3">
+              <img id="previewImg3" src="" alt="" style="display:none;">
+              <span class="add-btn" id="plusImg3">+</span>
+              <input type="file" id="prodImg3" accept="image/*" style="display:none;">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;">
+          <label style="font-size:0.84rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="prodAvailable" checked> Available
+          </label>
+          <label style="font-size:0.84rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="prodCustom"> Customizable
+          </label>
+          <label style="font-size:0.84rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="prodTrending"> Trending
+          </label>
+          <label style="font-size:0.84rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="prodBest"> Best Seller
+          </label>
+          <label style="font-size:0.84rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="prodPersonalized"> Personalized
+          </label>
+        </div>
       </div>
-      <label>Box Item Limit (0 = Unlimited)<input type="number" min="0" id="prodItemLimit" value="0" class="form-control"></label>
-      <div>
-        <strong style="font-size:0.84rem;">Allowed Items (leave unchecked for all)</strong>
-        <div id="allowedItemsCheckboxes" style="max-height:110px;overflow-y:auto;border:1px solid var(--border);padding:8px;border-radius:8px;margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;"></div>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="cancelDrawerBtn">Cancel</button>
+        <button type="submit" class="btn btn-gold" id="saveProdBtn">Save Product</button>
       </div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.85rem;">
-        <label><input type="checkbox" id="prodAvailable" checked> Available</label>
-        <label><input type="checkbox" id="prodCustom"> Customizable</label>
-        <label><input type="checkbox" id="prodTrending"> Trending</label>
-        <label><input type="checkbox" id="prodBest"> Best Seller</label>
-      </div>
-      <label>Image 1<input type="file" id="prodImg1" accept="image/*" class="form-control"></label>
-      <button type="submit" class="btn btn-primary">Save Product</button>
     </form>
-  </dialog>
+  </div>
 
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/manager-shell.js"></script>
@@ -67,52 +205,263 @@
       const user = await window.MgrShell.initManagerShell('products', 'Products Management');
       if (!user) return;
       const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
+
+      let state = { q: '', alpha: '', page: 1, per_page: 10 };
       let cacheData = null;
 
-      async function load(q = '') {
-        const res = await window.MgrShell.get('/api/manager/products/?per_page=100&q=' + encodeURIComponent(q));
-        cacheData = res;
-        document.getElementById('prodCat').innerHTML = (res.categories || []).map(
-          (c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`
-        ).join('');
-        document.getElementById('allowedItemsCheckboxes').innerHTML = (res.all_items || []).map(
-          (it) => `<label style="font-size:0.8rem;"><input type="checkbox" name="allowed_items" value="${it.id}"> ${escapeHtml(it.name)}</label>`
-        ).join('') || '<span style="color:var(--text-muted);font-size:0.8rem;">No standalone items yet.</span>';
-
-        document.getElementById('prodTableBody').innerHTML = (res.products || []).map((p) => `
-          <tr>
-            <td>${p.id}</td>
-            <td>${p.image_1 ? `<img src="${escapeHtml(mediaUrl(p.image_1))}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;">` : '🎁'}</td>
-            <td><strong>${escapeHtml(p.name)}</strong></td>
-            <td><span class="badge badge-purple">${escapeHtml(p.category_name)}</span></td>
-            <td>₹${p.price.toFixed(2)}</td>
-            <td>${p.stock}</td>
-            <td>
-              <div style="display:flex;gap:4px;align-items:center;">
-                <input type="number" min="0" value="${p.item_limit}" class="js-limit-input" data-id="${p.id}" style="width:64px;padding:4px;border:1px solid var(--border);border-radius:6px;">
-                <button type="button" class="btn btn-sm btn-outline js-save-limit" data-id="${p.id}">Save</button>
-              </div>
-            </td>
-            <td><button type="button" class="btn btn-sm js-toggle-avail" data-id="${p.id}">${p.is_available ? 'Visible' : 'Hidden'}</button></td>
-            <td>
-              <button type="button" class="btn btn-sm btn-outline js-edit-prod" data-id="${p.id}">Edit</button>
-              <button type="button" class="btn btn-sm btn-danger js-del-prod" data-id="${p.id}">Delete</button>
-            </td>
-          </tr>
-        `).join('') || '<tr><td colspan="9">No products found.</td></tr>';
+      // View Toggle persistence
+      const viewBtnTable = document.getElementById('viewBtnTable');
+      const viewBtnGrid = document.getElementById('viewBtnGrid');
+      const tableView = document.getElementById('tableView');
+      const gridView = document.getElementById('gridView');
+      function switchView(mode) {
+        const isGrid = mode === 'grid';
+        viewBtnTable.classList.toggle('active', !isGrid);
+        viewBtnGrid.classList.toggle('active', isGrid);
+        tableView.classList.toggle('active', !isGrid);
+        gridView.classList.toggle('active', isGrid);
+        localStorage.setItem('mgrProductsView', mode);
       }
+      switchView(localStorage.getItem('mgrProductsView') === 'grid' ? 'grid' : 'table');
+      viewBtnTable.addEventListener('click', () => switchView('table'));
+      viewBtnGrid.addEventListener('click', () => switchView('grid'));
 
-      document.getElementById('prodSearch').addEventListener('input', (e) => load(e.target.value.trim()));
-
-      document.getElementById('openAddProdBtn').addEventListener('click', () => {
-        document.getElementById('prodModalTitle').textContent = 'Add Product';
-        document.getElementById('editProdId').value = '';
-        document.getElementById('prodForm').reset();
-        document.getElementById('prodAvailable').checked = true;
-        document.getElementById('prodModal').showModal();
+      // Bulk selection
+      const bulkMgr = window.MgrShell.bindBulkSelection({
+        rootEl: document.querySelector('.panel'),
+        actionBarEl: document.getElementById('bulkActionBar'),
+        countEl: document.getElementById('bulkSelectedCount'),
+        clearBtnEl: document.getElementById('bulkClearBtn'),
       });
 
-      document.getElementById('prodTableBody').addEventListener('click', async (e) => {
+      // Right-side Slide-over Drawer
+      const overlay = document.getElementById('drawerOverlay');
+      const panel = document.getElementById('drawerPanel');
+      function openDrawer() {
+        overlay.classList.add('active');
+        panel.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeDrawer() {
+        overlay.classList.remove('active');
+        panel.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+      overlay.addEventListener('click', closeDrawer);
+      document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+      document.getElementById('cancelDrawerBtn').addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+      // Multi-image boxes setup
+      [1, 2, 3].forEach((slot) => {
+        const box = document.querySelector(`.img-box[data-slot="${slot}"]`);
+        const input = document.getElementById(`prodImg${slot}`);
+        const img = document.getElementById(`previewImg${slot}`);
+        const plus = document.getElementById(`plusImg${slot}`);
+        box.addEventListener('click', (e) => { if (e.target !== input) input.click(); });
+        input.addEventListener('change', () => {
+          if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              img.src = ev.target.result;
+              img.style.display = 'block';
+              plus.style.display = 'none';
+            };
+            reader.readAsDataURL(input.files[0]);
+          }
+        });
+      });
+
+      function setImgSlot(slot, url) {
+        const img = document.getElementById(`previewImg${slot}`);
+        const plus = document.getElementById(`plusImg${slot}`);
+        const input = document.getElementById(`prodImg${slot}`);
+        input.value = '';
+        if (url) {
+          img.src = mediaUrl(url);
+          img.style.display = 'block';
+          plus.style.display = 'none';
+        } else {
+          img.src = '';
+          img.style.display = 'none';
+          plus.style.display = 'flex';
+        }
+      }
+
+      async function load() {
+        const qs = new URLSearchParams({
+          q: state.q,
+          alpha: state.alpha,
+          page: String(state.page),
+          per_page: String(state.per_page),
+        });
+        const data = await window.MgrShell.get('/api/manager/products/?' + qs.toString());
+        cacheData = data;
+        state.per_page = data.per_page || state.per_page;
+        state.page = data.page || 1;
+
+        document.getElementById('prodPanelTitle').textContent = `All Products (${data.total_count ?? (data.products || []).length})`;
+        document.getElementById('clearSearchBtn').style.display = state.q ? 'inline-flex' : 'none';
+
+        // Per-page
+        const perMount = document.getElementById('perPageMount');
+        perMount.innerHTML = window.MgrShell.renderPerPageHtml(state.per_page);
+        window.MgrShell.bindPerPage(perMount, (newPerPage) => {
+          state.per_page = newPerPage;
+          state.page = 1;
+          load();
+        });
+
+        // Categories dropdowns
+        const catOpts = (data.categories || []).map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        document.getElementById('prodCat').innerHTML = catOpts;
+        document.getElementById('bulkTargetCategory').innerHTML = '<option value="">Move to Category...</option>' + catOpts;
+
+        // Allowed items checkboxes
+        document.getElementById('allowedItemsCheckboxes').innerHTML = (data.all_items || []).map((it) => `
+          <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;">
+            <input type="checkbox" value="${it.id}"> ${escapeHtml(it.name)} (₹${Number(it.cost_price).toFixed(0)})
+          </label>
+        `).join('');
+
+        const products = data.products || [];
+
+        // Render Table View
+        document.getElementById('prodTableBody').innerHTML = products.map((p) => {
+          const thumb = p.image_1 ? `<img src="${mediaUrl(p.image_1)}" class="prod-thumb" alt="">` : '<div class="prod-thumb" style="display:flex;align-items:center;justify-content:center;">🎁</div>';
+          return `
+            <tr data-item-id="${p.id}">
+              <td class="bulk-checkbox-cell">
+                <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${p.id}" aria-label="Select ${escapeHtml(p.name)}">
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${thumb}
+                  <div>
+                    <div style="font-weight:700;color:var(--dark);">${escapeHtml(p.name)}</div>
+                    ${p.sub_product_count ? `<small style="color:var(--purple);font-weight:600;">${p.sub_product_count} sub-product(s)</small>` : ''}
+                  </div>
+                </div>
+              </td>
+              <td>${escapeHtml(p.category_name)}</td>
+              <td>
+                <div style="font-weight:700;">₹${Number(p.final_price).toFixed(0)}</div>
+                ${p.discount_price !== null ? `<small style="text-decoration:line-through;color:var(--text-muted);">₹${Number(p.price).toFixed(0)}</small>` : ''}
+              </td>
+              <td>
+                <span class="badge ${p.stock > 5 ? 'badge-success' : (p.stock > 0 ? 'badge-warning' : 'badge-danger')}">
+                  ${p.stock} left
+                </span>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input type="number" class="form-control js-limit-input" data-id="${p.id}" value="${p.item_limit || 0}" min="0" style="width:65px;padding:4px 8px;height:30px;font-size:.82rem;" title="0 = Unlimited">
+                  <button type="button" class="btn btn-sm btn-primary js-save-limit" data-id="${p.id}" style="padding:4px 8px;height:30px;" title="Save Limit">✓</button>
+                </div>
+              </td>
+              <td>
+                ${p.is_trending ? '<span title="Trending">🔥</span> ' : ''}
+                ${p.is_best_seller ? '<span title="Best Seller">🏆</span> ' : ''}
+                ${p.is_customizable ? '<span title="Customizable">🎨</span>' : ''}
+              </td>
+              <td>
+                <button type="button" class="btn btn-sm js-toggle-avail" data-id="${p.id}" style="background:${p.is_available ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.1)'};color:${p.is_available ? '#16a34a' : '#dc2626'};">
+                  ${p.is_available ? '✓ Active' : '✕ Hidden'}
+                </button>
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-sm btn-outline js-edit-prod" data-id="${p.id}">✏ Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger js-del-prod" data-id="${p.id}">🗑 Remove</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:32px;">No products found.</td></tr>';
+
+        // Render Grid View
+        document.getElementById('prodGridBody').innerHTML = products.map((p) => `
+          <div class="prod-card bulk-card" data-item-id="${p.id}">
+            <div class="prod-card-img-wrap">
+              <div style="position:absolute;top:10px;left:10px;z-index:2;background:rgba(255,255,255,0.92);border-radius:6px;padding:3px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15);">
+                <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${p.id}" aria-label="Select ${escapeHtml(p.name)}">
+              </div>
+              ${p.image_1 ? `<img src="${mediaUrl(p.image_1)}" class="prod-card-img" alt="">` : '<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:#cbd5e1;">🎁</div>'}
+              <button type="button" class="js-toggle-avail" data-id="${p.id}" style="position:absolute;top:10px;right:10px;padding:4px 8px;border-radius:6px;font-size:0.7rem;font-weight:700;border:none;cursor:pointer;background:${p.is_available ? 'rgba(34,197,94,0.92)' : 'rgba(239,68,68,0.92)'};color:#fff;">
+                ${p.is_available ? 'Active' : 'Hidden'}
+              </button>
+            </div>
+            <div class="prod-card-body">
+              <div style="font-size:0.72rem;font-weight:700;color:var(--purple);text-transform:uppercase;">${escapeHtml(p.category_name)}</div>
+              <h4 class="prod-card-title">${escapeHtml(p.name)}</h4>
+              <div class="prod-card-meta">
+                <strong style="font-size:1rem;">₹${Number(p.final_price).toFixed(0)}</strong>
+                <span class="badge ${p.stock > 5 ? 'badge-success' : (p.stock > 0 ? 'badge-warning' : 'badge-danger')}">${p.stock} left</span>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                ${p.is_trending ? '<span class="prod-flag">🔥</span>' : ''}
+                ${p.is_best_seller ? '<span class="prod-flag">🏆</span>' : ''}
+                ${p.is_customizable ? '<span class="prod-flag">🎨</span>' : ''}
+              </div>
+              <div class="prod-card-actions">
+                <button type="button" class="btn btn-sm btn-outline js-edit-prod" data-id="${p.id}" style="flex:1;">✏ Edit</button>
+                <button type="button" class="btn btn-sm btn-danger js-del-prod" data-id="${p.id}">🗑</button>
+              </div>
+            </div>
+          </div>
+        `).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px;">No products found.</div>';
+
+        // Pagination & Alpha
+        const pagMount = document.getElementById('paginationMount');
+        pagMount.innerHTML = window.MgrShell.renderPaginationHtml(data);
+        window.MgrShell.bindPagination(pagMount, (pg) => {
+          state.page = pg;
+          load();
+        });
+
+        const alphaMount = document.getElementById('alphaMount');
+        alphaMount.innerHTML = window.MgrShell.renderAlphaBarHtml(data);
+        window.MgrShell.bindAlphaBar(alphaMount, (a) => {
+          state.alpha = a;
+          state.page = 1;
+          load();
+        });
+
+        bulkMgr.clearSelection();
+      }
+
+      // Search form
+      document.getElementById('prodSearchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.q = document.getElementById('prodSearch').value.trim();
+        state.page = 1;
+        load();
+      });
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        document.getElementById('prodSearch').value = '';
+        state.q = '';
+        state.page = 1;
+        load();
+      });
+
+      // Open Add Product Drawer
+      document.getElementById('openAddProdBtn').addEventListener('click', () => {
+        document.getElementById('drawerTitle').textContent = 'Add New Product';
+        document.getElementById('saveProdBtn').textContent = 'Add Product';
+        document.getElementById('editProdId').value = '';
+        document.getElementById('prodForm').reset();
+        document.getElementById('prodStock').value = '10';
+        document.getElementById('prodItemLimit').value = '0';
+        document.getElementById('prodAvailable').checked = true;
+        document.querySelectorAll('#allowedItemsCheckboxes input').forEach((cb) => { cb.checked = false; });
+        setImgSlot(1, '');
+        setImgSlot(2, '');
+        setImgSlot(3, '');
+        openDrawer();
+      });
+
+      // Delegated row/card actions (works for both Table & Grid)
+      document.querySelector('.panel').addEventListener('click', async (e) => {
         const limitBtn = e.target.closest('.js-save-limit');
         if (limitBtn) {
           const id = limitBtn.dataset.id;
@@ -124,40 +473,78 @@
         const togBtn = e.target.closest('.js-toggle-avail');
         if (togBtn) {
           await window.MgrShell.post(`/api/manager/products/${togBtn.dataset.id}/toggle/`, {});
-          load(document.getElementById('prodSearch').value.trim());
+          load();
           return;
         }
         const delBtn = e.target.closest('.js-del-prod');
         if (delBtn && confirm('Delete this product?')) {
           await window.MgrShell.post(`/api/manager/products/${delBtn.dataset.id}/delete/`, {});
-          load(document.getElementById('prodSearch').value.trim());
+          showToast('Product removed.', 'success');
+          load();
           return;
         }
         const editBtn = e.target.closest('.js-edit-prod');
         if (editBtn) {
-          const p = (cacheData.products || []).find((x) => String(x.id) === editBtn.dataset.id);
+          const p = (cacheData && cacheData.products || []).find((x) => String(x.id) === editBtn.dataset.id);
           if (!p) return;
-          document.getElementById('prodModalTitle').textContent = 'Edit Product';
+          document.getElementById('drawerTitle').textContent = `Edit Product — ${p.name}`;
+          document.getElementById('saveProdBtn').textContent = 'Save Changes';
           document.getElementById('editProdId').value = p.id;
           document.getElementById('prodCat').value = p.category_id;
           document.getElementById('prodName').value = p.name;
-          document.getElementById('prodDesc').value = p.description;
+          document.getElementById('prodDesc').value = p.description || '';
+          document.getElementById('prodOccasion').value = p.occasion || '';
+          document.getElementById('prodColor').value = p.color || '';
           document.getElementById('prodPrice').value = p.price;
           document.getElementById('prodDiscount').value = p.discount_price !== null ? p.discount_price : '';
           document.getElementById('prodStock').value = p.stock;
           document.getElementById('prodItemLimit').value = p.item_limit || 0;
-          document.getElementById('prodAvailable').checked = p.is_available;
-          document.getElementById('prodCustom').checked = p.is_customizable;
-          document.getElementById('prodTrending').checked = p.is_trending;
-          document.getElementById('prodBest').checked = p.is_best_seller;
+          document.getElementById('prodAvailable').checked = !!p.is_available;
+          document.getElementById('prodCustom').checked = !!p.is_customizable;
+          document.getElementById('prodTrending').checked = !!p.is_trending;
+          document.getElementById('prodBest').checked = !!p.is_best_seller;
+          document.getElementById('prodPersonalized').checked = !!p.is_personalized;
           const allowedSet = new Set(p.allowed_item_ids || []);
           document.querySelectorAll('#allowedItemsCheckboxes input').forEach((cb) => {
             cb.checked = allowedSet.has(Number(cb.value));
           });
-          document.getElementById('prodModal').showModal();
+          setImgSlot(1, p.image_1);
+          setImgSlot(2, p.image_2);
+          setImgSlot(3, p.image_3);
+          openDrawer();
         }
       });
 
+      // Bulk Assign Category
+      document.getElementById('bulkAssignBtn').addEventListener('click', async () => {
+        const ids = bulkMgr.getSelectedIds();
+        const targetCategory = document.getElementById('bulkTargetCategory').value;
+        if (!ids.length) return showToast('Select at least one product.', 'error');
+        if (!targetCategory) return showToast('Choose a target category first.', 'error');
+        try {
+          await window.MgrShell.post('/api/manager/products/bulk-assign/', { ids, target_category: targetCategory });
+          showToast(`Moved ${ids.length} product(s).`, 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      // Bulk Delete
+      document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
+        const ids = bulkMgr.getSelectedIds();
+        if (!ids.length) return;
+        if (!confirm(`Delete ${ids.length} selected product(s)?`)) return;
+        try {
+          await window.MgrShell.post('/api/manager/products/bulk-delete/', { ids });
+          showToast(`Deleted ${ids.length} product(s).`, 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      // Save Add/Edit Form
       document.getElementById('prodForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('editProdId').value;
@@ -165,25 +552,30 @@
         fd.append('category', document.getElementById('prodCat').value);
         fd.append('name', document.getElementById('prodName').value.trim());
         fd.append('description', document.getElementById('prodDesc').value);
+        fd.append('occasion', document.getElementById('prodOccasion').value.trim());
+        fd.append('color', document.getElementById('prodColor').value.trim());
         fd.append('price', document.getElementById('prodPrice').value);
         fd.append('discount_price', document.getElementById('prodDiscount').value);
         fd.append('stock', document.getElementById('prodStock').value);
         fd.append('item_limit', document.getElementById('prodItemLimit').value || '0');
-        fd.append('is_available', document.getElementById('prodAvailable').checked);
-        fd.append('is_customizable', document.getElementById('prodCustom').checked);
-        fd.append('is_trending', document.getElementById('prodTrending').checked);
-        fd.append('is_best_seller', document.getElementById('prodBest').checked);
+        fd.append('is_available', document.getElementById('prodAvailable').checked ? 'true' : 'false');
+        fd.append('is_customizable', document.getElementById('prodCustom').checked ? 'true' : 'false');
+        fd.append('is_trending', document.getElementById('prodTrending').checked ? 'true' : 'false');
+        fd.append('is_best_seller', document.getElementById('prodBest').checked ? 'true' : 'false');
+        fd.append('is_personalized', document.getElementById('prodPersonalized').checked ? 'true' : 'false');
         fd.append('allowed_items_submitted', '1');
         document.querySelectorAll('#allowedItemsCheckboxes input:checked').forEach((cb) => fd.append('allowed_items', cb.value));
-        const img1 = document.getElementById('prodImg1').files[0];
-        if (img1) fd.append('image_1', img1);
+        [1, 2, 3].forEach((slot) => {
+          const file = document.getElementById(`prodImg${slot}`).files[0];
+          if (file) fd.append(`image_${slot}`, file);
+        });
 
         const endpoint = id ? `/api/manager/products/${id}/edit/` : '/api/manager/products/add/';
         try {
           await window.MgrShell.post(endpoint, fd);
-          document.getElementById('prodModal').close();
+          closeDrawer();
           showToast('Product saved!', 'success');
-          load(document.getElementById('prodSearch').value.trim());
+          load();
         } catch (err) {
           showToast(err.message, 'error');
         }

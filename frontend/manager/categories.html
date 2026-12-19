@@ -3,52 +3,174 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Categories — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Categories – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-        <h1 id="mgrHeaderTitle" style="margin:0;font-size:1.5rem;">Categories Management</h1>
-        <button type="button" id="openAddCatBtn" class="btn btn-gold">+ Add Category</button>
-      </header>
-      <div class="panel" style="padding:18px;overflow-x:auto;">
-        <table class="mgr-table">
-          <thead><tr><th>ID</th><th>Image</th><th>Name</th><th>Slug</th><th>Products</th><th>Actions</th></tr></thead>
-          <tbody id="catTableBody"></tbody>
-        </table>
+    <aside id="mgrSidebar"></aside>
+    <div>
+      <!-- Main Panel -->
+      <div class="panel">
+        <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span class="panel-title" id="catPanelTitle">All Categories (0)</span>
+            <div id="perPageMount"></div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <form id="catSearchForm" style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="catSearch" class="mgr-search-input" style="max-width:210px;" placeholder="🔍 Search category...">
+              <button type="submit" class="btn btn-primary btn-sm">Go</button>
+              <button type="button" id="clearSearchBtn" class="btn btn-sm" style="background:var(--light);color:var(--dark);display:none;">Clear</button>
+            </form>
+            <div class="view-toggle-group">
+              <button type="button" id="viewBtnTable" class="btn-icon-toggle active" title="Table View">
+                <i class="fa fa-list"></i>
+              </button>
+              <button type="button" id="viewBtnGrid" class="btn-icon-toggle" title="Grid View">
+                <i class="fa fa-th-large"></i>
+              </button>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" id="openAddCatBtn">+ Add Category</button>
+          </div>
+        </div>
+
+        <!-- Bulk Action Bar -->
+        <div class="bulk-action-bar" id="bulkActionBar">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="bulk-count" id="bulkSelectedCount">0 selected</span>
+            <button type="button" class="btn btn-sm" id="bulkClearBtn" style="background:var(--light);color:var(--dark);">Clear Selection</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-sm btn-danger" id="bulkDeleteBtn">🗑 Delete Selected</button>
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div id="tableView" class="view-container active" style="overflow-x:auto;">
+          <table class="mgr-table">
+            <thead>
+              <tr>
+                <th class="bulk-checkbox-cell">
+                  <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all categories">
+                </th>
+                <th>Icon / Image</th>
+                <th>Name</th>
+                <th>Slug</th>
+                <th>Products</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="catTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Grid View -->
+        <div id="gridView" class="view-container">
+          <div style="padding:12px 20px 0;display:flex;align-items:center;gap:10px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
+              <input type="checkbox" class="bulk-checkbox bulk-select-all" aria-label="Select all categories in grid">
+              Select all on this page
+            </label>
+          </div>
+          <div class="categories-grid-view" id="catGridBody"></div>
+        </div>
+
+        <div id="paginationMount"></div>
+        <div id="alphaMount"></div>
       </div>
     </div>
   </div>
 
-  <dialog id="catModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:440px;">
-    <form id="catForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 id="catModalTitle" style="margin:0;">Add Category</h3>
-        <button type="button" onclick="document.getElementById('catModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
-      </div>
-      <input type="hidden" id="editCatId">
-      <label>Category Name *<input type="text" id="catName" required class="form-control"></label>
-      <label>Emoji Icon<input type="text" id="catIcon" placeholder="🎁" class="form-control"></label>
-      <label>Image<input type="file" id="catImg" accept="image/*" class="form-control"></label>
-      <button type="submit" class="btn btn-primary">Save Category</button>
-    </form>
-  </dialog>
+  <!-- Right-side top-to-bottom Slide-over Drawer (Add Category) -->
+  <div class="drawer-overlay" id="catDrawerOverlay"></div>
 
-  <dialog id="assignModal" style="border:none;border-radius:14px;padding:24px;width:95%;max-width:500px;">
-    <form id="assignForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 id="assignTitle" style="margin:0;">Assign Products</h3>
-        <button type="button" onclick="document.getElementById('assignModal').close()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+  <div class="category-drawer" id="addCatDrawer">
+    <div class="drawer-header">
+      <h3>Add New Category</h3>
+      <button type="button" class="drawer-close" id="closeAddCatBtn">&times;</button>
+    </div>
+    <form id="addCatForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Category Name *</label>
+          <input type="text" id="addCatName" class="form-control" required placeholder="e.g. Personalized Hampers">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Icon Emoji</label>
+          <input type="text" id="addCatIcon" class="form-control" placeholder="e.g. 🎁 or leave blank">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category Thumbnail</label>
+          <div class="drop-zone" id="addCatDropZone">
+            <i class="fa fa-cloud-upload-alt" style="font-size:1.8rem;color:var(--purple);margin-bottom:6px;display:block;"></i>
+            <p style="font-size:.82rem;color:var(--text-muted);margin:0;">Click or drag &amp; drop image here</p>
+            <img id="addCatPreview" class="drop-zone-preview" alt="">
+            <input type="file" id="addCatImg" accept="image/*" style="display:none;">
+          </div>
+        </div>
       </div>
-      <input type="hidden" id="assignCatId">
-      <div id="assignList" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
-      <button type="submit" class="btn btn-primary">Assign Selected</button>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="cancelAddCatBtn">Cancel</button>
+        <button type="submit" class="btn btn-gold">Add Category</button>
+      </div>
     </form>
-  </dialog>
+  </div>
+
+  <!-- Right-side top-to-bottom Slide-over Drawer (Edit Category) -->
+  <div class="category-drawer" id="editCatDrawer">
+    <div class="drawer-header">
+      <h3 id="editCatTitle">Edit Category</h3>
+      <button type="button" class="drawer-close" id="closeEditCatBtn">&times;</button>
+    </div>
+    <form id="editCatForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <input type="hidden" id="editCatId">
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Category Name *</label>
+          <input type="text" id="editCatName" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Icon Emoji</label>
+          <input type="text" id="editCatIcon" class="form-control" placeholder="e.g. 🎁">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Replace Image</label>
+          <div class="drop-zone" id="editCatDropZone">
+            <i class="fa fa-cloud-upload-alt" style="font-size:1.8rem;color:var(--purple);margin-bottom:6px;display:block;"></i>
+            <p style="font-size:.82rem;color:var(--text-muted);margin:0;">Click or drag &amp; drop new image</p>
+            <img id="editCatPreview" class="drop-zone-preview" alt="">
+            <input type="file" id="editCatImg" accept="image/*" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="cancelEditCatBtn">Cancel</button>
+        <button type="submit" class="btn btn-gold">Save Category</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right-side top-to-bottom Slide-over Drawer (Assign Products) -->
+  <div class="category-drawer" id="assignProdDrawer">
+    <div class="drawer-header">
+      <h3 id="assignProdTitle">Assign Products</h3>
+      <button type="button" class="drawer-close" id="closeAssignBtn">&times;</button>
+    </div>
+    <div class="drawer-body" style="display:flex;flex-direction:column;gap:12px;">
+      <p style="font-size:.82rem;color:var(--text-muted);margin:0;">
+        Select products to move into this category. Any unchecked products that were previously here will stay unchanged unless reassigned elsewhere.
+      </p>
+      <input type="text" id="assignProdFilter" class="form-control" placeholder="🔍 Filter products...">
+      <div id="assignProdList" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:60vh;"></div>
+    </div>
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-outline" id="cancelAssignBtn">Cancel</button>
+      <button type="button" class="btn btn-gold" id="saveAssignBtn">Save Assignments</button>
+    </div>
+  </div>
 
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/manager-shell.js"></script>
@@ -57,85 +179,272 @@
       const user = await window.MgrShell.initManagerShell('categories', 'Categories Management');
       if (!user) return;
       const { escapeHtml, mediaUrl, showToast } = window.KavsAPI;
-      let cacheCats = [];
 
-      async function load() {
-        const res = await window.MgrShell.get('/api/manager/categories/?per_page=100');
-        cacheCats = res.categories || [];
-        document.getElementById('catTableBody').innerHTML = cacheCats.map((c) => `
-          <tr>
-            <td>${c.id}</td>
-            <td>${c.image ? `<img src="${escapeHtml(mediaUrl(c.image))}" style="width:44px;height:44px;object-fit:cover;border-radius:50%;">` : escapeHtml(c.icon || '🎁')}</td>
-            <td><strong>${escapeHtml(c.name)}</strong></td>
-            <td>${escapeHtml(c.slug)}</td>
-            <td>${c.product_count || 0}</td>
-            <td>
-              <button type="button" class="btn btn-sm btn-outline js-assign-cat" data-id="${c.id}">Assign Products</button>
-              <button type="button" class="btn btn-sm btn-outline js-edit-cat" data-id="${c.id}">Edit</button>
-              <button type="button" class="btn btn-sm btn-danger js-del-cat" data-id="${c.id}">Delete</button>
-            </td>
-          </tr>
-        `).join('');
+      let state = { q: '', alpha: '', page: 1, per_page: 10 };
+      let cacheData = null;
+      let assignCatId = null;
+
+      // View Toggle
+      const viewBtnTable = document.getElementById('viewBtnTable');
+      const viewBtnGrid = document.getElementById('viewBtnGrid');
+      const tableView = document.getElementById('tableView');
+      const gridView = document.getElementById('gridView');
+      function switchView(mode) {
+        const isGrid = mode === 'grid';
+        viewBtnTable.classList.toggle('active', !isGrid);
+        viewBtnGrid.classList.toggle('active', isGrid);
+        tableView.classList.toggle('active', !isGrid);
+        gridView.classList.toggle('active', isGrid);
+        localStorage.setItem('mgrCategoriesView', mode);
       }
+      switchView(localStorage.getItem('mgrCategoriesView') === 'grid' ? 'grid' : 'table');
+      viewBtnTable.addEventListener('click', () => switchView('table'));
+      viewBtnGrid.addEventListener('click', () => switchView('grid'));
 
-      document.getElementById('openAddCatBtn').addEventListener('click', () => {
-        document.getElementById('catModalTitle').textContent = 'Add Category';
-        document.getElementById('editCatId').value = '';
-        document.getElementById('catForm').reset();
-        document.getElementById('catModal').showModal();
+      // Bulk selection
+      const bulkMgr = window.MgrShell.bindBulkSelection({
+        rootEl: document.querySelector('.panel'),
+        actionBarEl: document.getElementById('bulkActionBar'),
+        countEl: document.getElementById('bulkSelectedCount'),
+        clearBtnEl: document.getElementById('bulkClearBtn'),
       });
 
-      document.getElementById('catTableBody').addEventListener('click', async (e) => {
+      // Drop zones
+      window.MgrShell.initDropZone(document.getElementById('addCatDropZone'), document.getElementById('addCatImg'), document.getElementById('addCatPreview'));
+      window.MgrShell.initDropZone(document.getElementById('editCatDropZone'), document.getElementById('editCatImg'), document.getElementById('editCatPreview'));
+
+      // Drawers
+      const overlay = document.getElementById('catDrawerOverlay');
+      const addDrawer = document.getElementById('addCatDrawer');
+      const editDrawer = document.getElementById('editCatDrawer');
+      const assignDrawer = document.getElementById('assignProdDrawer');
+
+      function openCatDrawer(el) {
+        closeCatDrawers();
+        overlay.classList.add('open');
+        el.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeCatDrawers() {
+        overlay.classList.remove('open');
+        [addDrawer, editDrawer, assignDrawer].forEach((d) => d.classList.remove('open'));
+        document.body.style.overflow = '';
+      }
+      overlay.addEventListener('click', closeCatDrawers);
+      ['closeAddCatBtn', 'cancelAddCatBtn', 'closeEditCatBtn', 'cancelEditCatBtn', 'closeAssignBtn', 'cancelAssignBtn']
+        .forEach((id) => document.getElementById(id).addEventListener('click', closeCatDrawers));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCatDrawers(); });
+
+      async function load() {
+        const qs = new URLSearchParams({
+          q: state.q,
+          alpha: state.alpha,
+          page: String(state.page),
+          per_page: String(state.per_page),
+        });
+        const data = await window.MgrShell.get('/api/manager/categories/?' + qs.toString());
+        cacheData = data;
+        state.per_page = data.per_page || state.per_page;
+        state.page = data.page || 1;
+
+        document.getElementById('catPanelTitle').textContent = `All Categories (${data.total_count ?? (data.categories || []).length})`;
+        document.getElementById('clearSearchBtn').style.display = state.q ? 'inline-flex' : 'none';
+
+        const perMount = document.getElementById('perPageMount');
+        perMount.innerHTML = window.MgrShell.renderPerPageHtml(state.per_page);
+        window.MgrShell.bindPerPage(perMount, (newPerPage) => {
+          state.per_page = newPerPage;
+          state.page = 1;
+          load();
+        });
+
+        const list = data.categories || [];
+        document.getElementById('catTableBody').innerHTML = list.map((c) => `
+          <tr data-item-id="${c.id}">
+            <td class="bulk-checkbox-cell">
+              <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${c.id}" aria-label="Select ${escapeHtml(c.name)}">
+            </td>
+            <td>
+              ${c.image
+                ? `<img src="${mediaUrl(c.image)}" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid #f0e8ff;" alt="">`
+                : `<span style="font-size:1.5rem;">${escapeHtml(c.icon || '🏷️')}</span>`}
+            </td>
+            <td style="font-weight:700;color:var(--dark);">${escapeHtml(c.name)}</td>
+            <td style="color:var(--text-muted);font-size:.82rem;">${escapeHtml(c.slug)}</td>
+            <td><span class="badge badge-info">${c.product_count ?? 0} products</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary js-assign-cat" data-id="${c.id}">📦 Assign Products</button>
+                <button type="button" class="btn btn-sm btn-outline js-edit-cat" data-id="${c.id}">✏ Edit</button>
+                <button type="button" class="btn btn-sm btn-danger js-del-cat" data-id="${c.id}">🗑 Remove</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:32px;">No categories found.</td></tr>';
+
+        document.getElementById('catGridBody').innerHTML = list.map((c) => `
+          <div class="category-card bulk-card" data-item-id="${c.id}" style="position:relative;">
+            <div style="position:absolute;top:10px;left:10px;z-index:2;background:rgba(255,255,255,0.92);border-radius:6px;padding:3px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.12);">
+              <input type="checkbox" class="bulk-checkbox bulk-item-checkbox" value="${c.id}" aria-label="Select ${escapeHtml(c.name)}">
+            </div>
+            ${c.image
+              ? `<img src="${mediaUrl(c.image)}" class="cat-card-img" alt="">`
+              : `<div class="cat-card-placeholder">${escapeHtml(c.icon || '🏷️')}</div>`}
+            <div style="font-weight:700;font-size:0.95rem;color:var(--dark);margin-bottom:4px;">${escapeHtml(c.name)}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:10px;">
+              <span class="badge badge-info">${c.product_count ?? 0} products</span>
+            </div>
+            <div class="cat-card-actions">
+              <button type="button" class="btn btn-sm btn-primary js-assign-cat" data-id="${c.id}" style="width:100%;">📦 Assign</button>
+              <button type="button" class="btn btn-sm btn-outline js-edit-cat" data-id="${c.id}" style="flex:1;">✏ Edit</button>
+              <button type="button" class="btn btn-sm btn-danger js-del-cat" data-id="${c.id}">🗑</button>
+            </div>
+          </div>
+        `).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px;">No categories found.</div>';
+
+        const pagMount = document.getElementById('paginationMount');
+        pagMount.innerHTML = window.MgrShell.renderPaginationHtml(data);
+        window.MgrShell.bindPagination(pagMount, (pg) => {
+          state.page = pg;
+          load();
+        });
+
+        const alphaMount = document.getElementById('alphaMount');
+        alphaMount.innerHTML = window.MgrShell.renderAlphaBarHtml(data);
+        window.MgrShell.bindAlphaBar(alphaMount, (a) => {
+          state.alpha = a;
+          state.page = 1;
+          load();
+        });
+
+        bulkMgr.clearSelection();
+      }
+
+      document.getElementById('catSearchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.q = document.getElementById('catSearch').value.trim();
+        state.page = 1;
+        load();
+      });
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        document.getElementById('catSearch').value = '';
+        state.q = '';
+        state.page = 1;
+        load();
+      });
+
+      document.getElementById('openAddCatBtn').addEventListener('click', () => {
+        document.getElementById('addCatForm').reset();
+        const prev = document.getElementById('addCatPreview');
+        prev.src = '';
+        prev.style.display = 'none';
+        openCatDrawer(addDrawer);
+      });
+
+      document.querySelector('.panel').addEventListener('click', async (e) => {
         const delBtn = e.target.closest('.js-del-cat');
-        if (delBtn && confirm('Delete category?')) {
+        if (delBtn && confirm('Delete this category?')) {
           await window.MgrShell.post(`/api/manager/categories/${delBtn.dataset.id}/delete/`, {});
+          showToast('Category removed.', 'success');
           load();
           return;
         }
         const editBtn = e.target.closest('.js-edit-cat');
         if (editBtn) {
-          const c = cacheCats.find((x) => String(x.id) === editBtn.dataset.id);
-          document.getElementById('catModalTitle').textContent = 'Edit Category';
-          document.getElementById('editCatId').value = c.id;
-          document.getElementById('catName').value = c.name;
-          document.getElementById('catIcon').value = c.icon;
-          document.getElementById('catModal').showModal();
+          const cat = (cacheData && cacheData.categories || []).find((x) => String(x.id) === editBtn.dataset.id);
+          if (!cat) return;
+          document.getElementById('editCatTitle').textContent = `Edit — ${cat.name}`;
+          document.getElementById('editCatId').value = cat.id;
+          document.getElementById('editCatName').value = cat.name;
+          document.getElementById('editCatIcon').value = cat.icon || '';
+          document.getElementById('editCatImg').value = '';
+          const prev = document.getElementById('editCatPreview');
+          if (cat.image) { prev.src = mediaUrl(cat.image); prev.style.display = 'block'; }
+          else { prev.src = ''; prev.style.display = 'none'; }
+          openCatDrawer(editDrawer);
           return;
         }
         const assignBtn = e.target.closest('.js-assign-cat');
         if (assignBtn) {
-          const res = await window.MgrShell.get(`/api/manager/categories/${assignBtn.dataset.id}/assign-products/`);
-          document.getElementById('assignCatId').value = assignBtn.dataset.id;
-          document.getElementById('assignTitle').textContent = `Assign Products to ${res.category.name}`;
-          document.getElementById('assignList').innerHTML = (res.products || []).map(
-            (p) => `<label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" value="${p.id}" ${p.assigned ? 'checked' : ''}> ${escapeHtml(p.name)} <small style="color:var(--text-muted);">(${escapeHtml(p.category_name)})</small></label>`
-          ).join('');
-          document.getElementById('assignModal').showModal();
+          assignCatId = assignBtn.dataset.id;
+          const res = await window.MgrShell.get(`/api/manager/categories/${assignCatId}/assign-products/`);
+          document.getElementById('assignProdTitle').textContent = `Assign Products → ${res.category.name}`;
+          document.getElementById('assignProdFilter').value = '';
+          document.getElementById('assignProdList').innerHTML = (res.products || []).map((p) => `
+            <label class="assign-prod-row" data-name="${escapeHtml(p.name.toLowerCase())}" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #f0e8ff;border-radius:8px;cursor:pointer;">
+              <span style="display:flex;align-items:center;gap:8px;font-size:.86rem;">
+                <input type="checkbox" value="${p.id}" ${String(p.category_id) === String(assignCatId) ? 'checked' : ''}>
+                <strong>${escapeHtml(p.name)}</strong>
+              </span>
+              <span style="font-size:.75rem;color:var(--text-muted);">${escapeHtml(p.category_name)}</span>
+            </label>
+          `).join('');
+          openCatDrawer(assignDrawer);
         }
       });
 
-      document.getElementById('catForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const id = document.getElementById('editCatId').value;
-        const fd = new FormData();
-        fd.append('name', document.getElementById('catName').value.trim());
-        fd.append('icon', document.getElementById('catIcon').value.trim());
-        const img = document.getElementById('catImg').files[0];
-        if (img) fd.append('image', img);
-        await window.MgrShell.post(id ? `/api/manager/categories/${id}/edit/` : '/api/manager/categories/add/', fd);
-        document.getElementById('catModal').close();
-        showToast('Category saved!', 'success');
+      document.getElementById('assignProdFilter').addEventListener('input', (e) => {
+        const term = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#assignProdList .assign-prod-row').forEach((row) => {
+          row.style.display = !term || row.dataset.name.includes(term) ? 'flex' : 'none';
+        });
+      });
+
+      document.getElementById('saveAssignBtn').addEventListener('click', async () => {
+        if (!assignCatId) return;
+        const productIds = Array.from(document.querySelectorAll('#assignProdList input:checked')).map((cb) => cb.value);
+        await window.MgrShell.post(`/api/manager/categories/${assignCatId}/assign-products/`, { product_ids: productIds });
+        closeCatDrawers();
+        showToast('Products assigned to category!', 'success');
         load();
       });
 
-      document.getElementById('assignForm').addEventListener('submit', async (e) => {
+      document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
+        const ids = bulkMgr.getSelectedIds();
+        if (!ids.length) return;
+        if (!confirm(`Delete ${ids.length} selected category/categories?`)) return;
+        try {
+          await window.MgrShell.post('/api/manager/categories/bulk-delete/', { ids });
+          showToast(`Deleted ${ids.length} category/categories.`, 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('addCatForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const catId = document.getElementById('assignCatId').value;
-        const ids = Array.from(document.querySelectorAll('#assignList input:checked')).map((el) => el.value);
-        await window.MgrShell.post(`/api/manager/categories/${catId}/assign-products/`, { product_ids: ids });
-        document.getElementById('assignModal').close();
-        showToast('Products assigned!', 'success');
-        load();
+        const fd = new FormData();
+        fd.append('name', document.getElementById('addCatName').value.trim());
+        fd.append('icon', document.getElementById('addCatIcon').value.trim());
+        const img = document.getElementById('addCatImg').files[0];
+        if (img) fd.append('image', img);
+        try {
+          await window.MgrShell.post('/api/manager/categories/add/', fd);
+          closeCatDrawers();
+          showToast('Category added!', 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('editCatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editCatId').value;
+        const fd = new FormData();
+        fd.append('name', document.getElementById('editCatName').value.trim());
+        fd.append('icon', document.getElementById('editCatIcon').value.trim());
+        const img = document.getElementById('editCatImg').files[0];
+        if (img) fd.append('image', img);
+        try {
+          await window.MgrShell.post(`/api/manager/categories/${id}/edit/`, fd);
+          closeCatDrawers();
+          showToast('Category saved!', 'success');
+          load();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
       });
 
       await load();

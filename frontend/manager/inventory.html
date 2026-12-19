@@ -3,23 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inventory — Kavs Manager</title>
-  <link rel="stylesheet" href="../assets/css/manager.css">
+  <title>Inventory – Manager – Kavs Gift Studio</title>
+  <link rel="stylesheet" href="../assets/css/manager.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/decoupled.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:240px 1fr;min-height:100vh;">
-    <aside id="mgrSidebar" style="background:#fff;border-right:1px solid var(--border);"></aside>
-    <div style="padding:24px;">
-      <h1 id="mgrHeaderTitle" style="margin:0 0 20px;font-size:1.5rem;">Inventory Stock Control</h1>
+    <aside id="mgrSidebar"></aside>
+    <div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-        <div class="panel" style="padding:18px;">
-          <h3 style="margin:0 0 12px;">Products</h3>
-          <table class="mgr-table"><thead><tr><th>Product</th><th>Stock</th><th>Update</th></tr></thead><tbody id="invProd"></tbody></table>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Products Stock</span></div>
+          <div style="overflow-x:auto;">
+            <table class="mgr-table"><thead><tr><th>Product</th><th>Stock</th><th>Update</th></tr></thead><tbody id="invProd"></tbody></table>
+          </div>
         </div>
-        <div class="panel" style="padding:18px;">
-          <h3 style="margin:0 0 12px;">Items & Sub Products</h3>
-          <table class="mgr-table"><thead><tr><th>Name</th><th>Type</th><th>Stock</th><th>Update</th></tr></thead><tbody id="invItems"></tbody></table>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Items &amp; Sub Products Stock</span></div>
+          <div style="overflow-x:auto;">
+            <table class="mgr-table"><thead><tr><th>Name</th><th>Type</th><th>Stock</th><th>Update</th></tr></thead><tbody id="invItems"></tbody></table>
+          </div>
         </div>
       </div>
     </div>
