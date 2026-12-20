@@ -7,7 +7,7 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     phone = models.CharField(max_length=15, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
-    profile_pic = models.ImageField(upload_to='profiles/', blank=True, null=True)
+    profile_pic = models.ImageField(upload_to='profiles/', max_length=500, blank=True, null=True)
     reward_points = models.IntegerField(default=0)
 
     def __str__(self):
@@ -29,7 +29,7 @@ class Category(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)
     icon = models.CharField(max_length=50, blank=True, null=True) # e.g. Emoji "🎂", "💍"
-    image = models.ImageField(upload_to='categories/', blank=True, null=True)
+    image = models.ImageField(upload_to='categories/', max_length=500, blank=True, null=True)
 
     class Meta:
         verbose_name_plural = "Categories"
@@ -46,9 +46,9 @@ class Product(models.Model):
     discount_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     stock = models.IntegerField(default=10)
     video_url = models.URLField(blank=True, null=True)
-    image_1 = models.ImageField(upload_to='products/', blank=True, null=True)
-    image_2 = models.ImageField(upload_to='products/', blank=True, null=True)
-    image_3 = models.ImageField(upload_to='products/', blank=True, null=True)
+    image_1 = models.ImageField(upload_to='products/', max_length=500, blank=True, null=True)
+    image_2 = models.ImageField(upload_to='products/', max_length=500, blank=True, null=True)
+    image_3 = models.ImageField(upload_to='products/', max_length=500, blank=True, null=True)
     is_available = models.BooleanField(default=True)
     item_limit = models.PositiveIntegerField(
         default=0,
@@ -85,7 +85,7 @@ class SubProduct(models.Model):
     discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     description = models.TextField(blank=True, null=True)
     extra_features = models.TextField(blank=True, null=True, help_text="Enter features separated by commas or newlines")
-    image = models.ImageField(upload_to='sub_products/', blank=True, null=True)
+    image = models.ImageField(upload_to='sub_products/', max_length=500, blank=True, null=True)
     stock = models.IntegerField(default=10)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -109,7 +109,7 @@ class Item(models.Model):
     description = models.TextField(blank=True, null=True)
     cost_price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     stock = models.IntegerField(default=0)
-    image = models.ImageField(upload_to='items/', blank=True, null=True)
+    image = models.ImageField(upload_to='items/', max_length=500, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -154,7 +154,7 @@ class CartItem(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     
     # Customization parameters
-    custom_image = models.ImageField(upload_to='customizations/', blank=True, null=True)
+    custom_image = models.ImageField(upload_to='customizations/', max_length=500, blank=True, null=True)
     custom_name = models.CharField(max_length=100, blank=True, null=True)
     custom_message = models.TextField(blank=True, null=True)
     custom_font = models.CharField(max_length=50, blank=True, null=True)
@@ -289,7 +289,7 @@ class OrderItem(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     
     # Customization copy
-    custom_image = models.ImageField(upload_to='customizations/', blank=True, null=True)
+    custom_image = models.ImageField(upload_to='customizations/', max_length=500, blank=True, null=True)
     custom_name = models.CharField(max_length=100, blank=True, null=True)
     custom_message = models.TextField(blank=True, null=True)
     custom_font = models.CharField(max_length=50, blank=True, null=True)
@@ -416,7 +416,7 @@ class HeroSlide(models.Model):
         blank=True,
         default='Discover curated trays, and build your own unique happiness box.'
     )
-    image = models.ImageField(upload_to='hero_slides/')
+    image = models.ImageField(upload_to='hero_slides/', max_length=500)
     primary_btn_text = models.CharField(max_length=60, blank=True, default='SHOP CURATED TRAYS')
     primary_btn_url = models.CharField(max_length=255, blank=True, default='/shop/?q=hamper')
     secondary_btn_text = models.CharField(max_length=60, blank=True, default='BUILD YOUR OWN BOX')

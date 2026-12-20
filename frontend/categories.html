@@ -36,7 +36,7 @@
         <div class="glass-card" style="padding: 0; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative;">
           <div style="height: 180px; position: relative; overflow: hidden;">
             ${c.image
-              ? `<img src="${escapeHtml(mediaUrl(c.image))}" alt="${escapeHtml(c.name)}" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85); transition: var(--transition-smooth);" class="cat-card-img">`
+              ? `<img src="${escapeHtml(mediaUrl(c.image, { w: 400, h: 400, fo: 'auto', f: 'webp' }))}" loading="lazy" alt="${escapeHtml(c.name)}" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85); transition: var(--transition-smooth);" class="cat-card-img">`
               : `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #23232c;"><i class="fa fa-image" style="font-size: 3rem; color: var(--text-muted);"></i></div>`}
             <span style="position: absolute; bottom: 15px; right: 15px; font-size: 2rem; background: rgba(11,12,16,0.85); border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); color: #fff;">
               ${escapeHtml(c.icon || '🎁')}

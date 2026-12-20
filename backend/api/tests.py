@@ -245,3 +245,71 @@ class DecoupledApiTests(TestCase):
         finally:
             importlib.reload(gf_urls)
             clear_url_caches()
+
+    def test_imagekit_upload_and_storage_url_persistence(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from customer.imagekit_service import ImageKitMediaStorage, upload_product_image
+        from api.models import ApiAuthToken
+
+        # Create valid 1x1 PNG in memory so Pillow ImageField validation passes
+        buf = io.BytesIO()
+        Image.new('RGB', (1, 1), color=(255, 0, 0)).save(buf, format='PNG')
+        png_bytes = buf.getvalue()
+
+        fake_client = MagicMock()
+        fake_client.files.upload.return_value = MagicMock(
+            url='https://ik.imagekit.io/demo_store/gift-shop/products/teddy_bear_test_long_filename_12345.png'
+        )
+
+        with patch.dict('os.environ', {'IMAGEKIT_PRIVATE_KEY': 'private_test_key'}), patch(
+            'customer.imagekit_service.ImageKit', return_value=fake_client
+        ):
+            # Direct helper test matching user snippet interface
+            hosted = upload_product_image(png_bytes, 'teddy.png')
+            self.assertEqual(
+                hosted,
+                'https://ik.imagekit.io/demo_store/gift-shop/products/teddy_bear_test_long_filename_12345.png',
+            )
+            fake_client.files.upload.assert_called_once()
+            call_kwargs = fake_client.files.upload.call_args.kwargs
+            self.assertEqual(call_kwargs['file_name'], 'teddy.png')
+            self.assertEqual(call_kwargs['folder'], '/gift-shop/products')
+
+            # Storage integration through Product ImageField + Manager API upload
+            login_res = self.client.post(
+                reverse('api:manager_login'),
+                data=json.dumps({'username': 'api_mgr', 'password': 'secret'}),
+                content_type='application/json',
+            )
+            self.assertEqual(login_res.status_code, 200)
+            mgr_token = login_res.json()['token']
+            self.client.logout()
+
+            img_upload = SimpleUploadedFile('teddy.png', png_bytes, content_type='image/png')
+            ik_storage = ImageKitMediaStorage()
+            with patch.object(self.prod.image_1.field, 'storage', ik_storage):
+                res = self.client.post(
+                    reverse('api:manager_product_add'),
+                    data={
+                        'category': self.cat.id,
+                        'name': 'ImageKit Plush Bear',
+                        'price': '599.00',
+                        'stock': '12',
+                        'image_1': img_upload,
+                    },
+                    HTTP_AUTHORIZATION=f'Bearer {mgr_token}',
+                )
+            self.assertEqual(res.status_code, 201)
+            body = res.json()['product']
+            self.assertEqual(
+                body['image_url'],
+                'https://ik.imagekit.io/demo_store/gift-shop/products/teddy_bear_test_long_filename_12345.png',
+            )
+            self.assertEqual(body['image_1'], body['image_url'])
+            created = Product.objects.get(pk=body['id'])
+            self.assertEqual(
+                created.image_1.name,
+                'https://ik.imagekit.io/demo_store/gift-shop/products/teddy_bear_test_long_filename_12345.png',
+            )

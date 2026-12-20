@@ -190,7 +190,7 @@
       document.getElementById('homeCategoriesTrack').innerHTML = (data.categories || []).map((c) => `
         <a href="shop.html?category=${encodeURIComponent(c.slug)}" class="category-circle-item">
           ${c.image
-            ? `<img src="${escapeHtml(mediaUrl(c.image))}" class="category-circle-img" alt="${escapeHtml(c.name)}">`
+            ? `<img src="${escapeHtml(mediaUrl(c.image, { w: 400, h: 400, fo: 'auto', f: 'webp' }))}" loading="lazy" class="category-circle-img" alt="${escapeHtml(c.name)}">`
             : `<div class="category-circle-img" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--amz-orange);">🎁</div>`}
           <span class="category-circle-name">${escapeHtml(c.name)}</span>
         </a>
@@ -200,8 +200,9 @@
       const trending = data.trending_products || [];
 
       function renderAmzCard(prod, mode) {
-        const img = prod.image_1
-          ? `<img src="${escapeHtml(mediaUrl(prod.image_1))}" class="amz-item-img" alt="${escapeHtml(prod.name)}">`
+        const cardImgUrl = prod.image_1 ? mediaUrl(prod.image_1, { w: 400, h: 400, fo: 'auto', f: 'webp' }) : '';
+        const img = cardImgUrl
+          ? `<img src="${escapeHtml(cardImgUrl)}" loading="lazy" class="amz-item-img" alt="${escapeHtml(prod.name)}">`
           : `<div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>`;
         const truncName = (prod.name || '').length > 35 ? prod.name.slice(0, 32) + '...' : (prod.name || '');
 

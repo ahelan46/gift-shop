@@ -83,9 +83,25 @@
     return data;
   }
 
-  function mediaUrl(path) {
+  function mediaUrl(path, opts) {
     if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    if (path.startsWith('data:')) {
+      return path;
+    }
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      if (path.includes('ik.imagekit.io') && !(opts && opts.raw) && !path.includes('?tr=') && !path.includes('&tr=')) {
+        const parts = [];
+        if (opts && opts.w) parts.push(`w-${opts.w}`);
+        if (opts && opts.h) parts.push(`h-${opts.h}`);
+        if (opts && opts.fo) parts.push(`fo-${opts.fo}`);
+        if (!opts || (!opts.w && !opts.h)) {
+          parts.push('w-800', 'c-at_max');
+        }
+        parts.push(`f-${(opts && opts.f) || 'webp'}`);
+        parts.push(`q-${(opts && opts.q) || '85'}`);
+        const sep = path.includes('?') ? '&' : '?';
+        return `${path}${sep}tr=${parts.join(',')}`;
+      }
       return path;
     }
     return `${API_BASE}${path.startsWith('/') ? '' : '/'}${path}`;

@@ -421,8 +421,9 @@
     const { escapeHtml, mediaUrl } = window.KavsAPI;
     const isAuth = Boolean(window.KAVS_BOOTSTRAP && window.KAVS_BOOTSTRAP.user && window.KAVS_BOOTSTRAP.user.authenticated);
     const inWish = Boolean(p.in_wishlist);
-    const imgHtml = p.image_1
-      ? `<img src="${escapeHtml(mediaUrl(p.image_1))}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">`
+    const cardUrl = p.image_1 ? mediaUrl(p.image_1, { w: 400, h: 400, fo: 'auto', f: 'webp' }) : '';
+    const imgHtml = cardUrl
+      ? `<img src="${escapeHtml(cardUrl)}" loading="lazy" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">`
       : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background-color:#F5F5F5;"><i class="fa fa-image" style="font-size:3rem;color:#CCC;"></i></div>`;
 
     const wishBtn = isAuth

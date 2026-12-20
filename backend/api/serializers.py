@@ -1,6 +1,9 @@
 def _media_path(field):
     if not field:
         return ''
+    name = getattr(field, 'name', '') or ''
+    if isinstance(name, str) and name.startswith(('http://', 'https://', 'data:')):
+        return name
     try:
         return field.url
     except Exception:
@@ -59,11 +62,13 @@ def serialize_footer(footer):
 
 
 def serialize_hero_slide(slide):
+    img = _media_path(slide.image)
     return {
         'id': slide.id,
         'title': slide.title,
         'description': slide.description or '',
-        'image': _media_path(slide.image),
+        'image': img,
+        'image_url': img,
         'primary_btn_text': slide.primary_btn_text or '',
         'primary_btn_url': slide.primary_btn_url or '',
         'secondary_btn_text': slide.secondary_btn_text or '',
@@ -74,12 +79,14 @@ def serialize_hero_slide(slide):
 
 
 def serialize_category(cat, include_count=False):
+    img = _media_path(cat.image)
     data = {
         'id': cat.id,
         'name': cat.name,
         'slug': cat.slug,
         'icon': cat.icon or '',
-        'image': _media_path(cat.image),
+        'image': img,
+        'image_url': img,
     }
     if include_count:
         data['product_count'] = getattr(cat, 'product_count', cat.products.count())
@@ -87,6 +94,7 @@ def serialize_category(cat, include_count=False):
 
 
 def serialize_subproduct(sp):
+    img = _media_path(sp.image)
     return {
         'id': sp.id,
         'product_id': sp.product_id,
@@ -98,11 +106,13 @@ def serialize_subproduct(sp):
         'description': sp.description or '',
         'extra_features': sp.extra_features or '',
         'stock': sp.stock,
-        'image': _media_path(sp.image),
+        'image': img,
+        'image_url': img,
     }
 
 
 def serialize_item(item):
+    img = _media_path(item.image)
     return {
         'id': item.id,
         'name': item.name,
@@ -113,7 +123,8 @@ def serialize_item(item):
         'cost_price': float(item.cost_price),
         'final_price': float(item.cost_price),
         'stock': item.stock,
-        'image': _media_path(item.image),
+        'image': img,
+        'image_url': img,
     }
 
 
@@ -123,6 +134,7 @@ def serialize_product(prod, include_subproducts=False, include_allowed_items=Fal
     discount_percent = 0
     if discount_price is not None and price > 0 and discount_price < price:
         discount_percent = round(((price - discount_price) / price) * 100)
+    img1 = _media_path(prod.image_1)
 
     data = {
         'id': prod.id,
@@ -149,7 +161,8 @@ def serialize_product(prod, include_subproducts=False, include_allowed_items=Fal
         'color': prod.color or '',
         'rating': float(prod.rating or 5.0),
         'video_url': prod.video_url or '',
-        'image_1': _media_path(prod.image_1),
+        'image_1': img1,
+        'image_url': img1,
         'image_2': _media_path(prod.image_2),
         'image_3': _media_path(prod.image_3),
     }
