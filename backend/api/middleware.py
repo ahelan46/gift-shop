@@ -1,5 +1,8 @@
+import logging
 import re
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+
+logger = logging.getLogger(__name__)
 
 
 _LOCAL_ORIGIN_RE = re.compile(
@@ -54,6 +57,18 @@ class ApiCorsMiddleware:
             response['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
             response['Vary'] = 'Origin'
         return response
+
+    def process_exception(self, request, exception):
+        if request.path.startswith('/api/'):
+            logger.exception("Unhandled API exception on %s %s", request.method, request.path)
+            return JsonResponse(
+                {
+                    'success': False,
+                    'message': f'{type(exception).__name__}: {exception}',
+                },
+                status=500,
+            )
+        return None
 
 
 class BearerTokenAuthMiddleware:

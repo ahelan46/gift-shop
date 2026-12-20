@@ -170,7 +170,9 @@ STATICFILES_DIRS = [
 ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-IMAGEKIT_PRIVATE_KEY = os.environ.get("IMAGEKIT_PRIVATE_KEY", "").strip()
+IMAGEKIT_PRIVATE_KEY = (
+    os.environ.get("IMAGEKIT_PRIVATE_KEY", "").strip().strip('"').strip("'")
+)
 
 STORAGES = {
     "default": {

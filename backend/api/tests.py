@@ -313,3 +313,26 @@ class DecoupledApiTests(TestCase):
                 created.image_1.name,
                 'https://ik.imagekit.io/demo_store/gift-shop/products/teddy_bear_test_long_filename_12345.png',
             )
+
+        # Public key guard returns clean error instead of silent failure
+        with patch.dict('os.environ', {'IMAGEKIT_PRIVATE_KEY': 'public_wrong_key'}):
+            with self.assertRaises(RuntimeError) as ctx:
+                upload_product_image(png_bytes, 'teddy.png')
+            self.assertIn('Public Key', str(ctx.exception))
+
+        # Unhandled /api/ exceptions return JSON + CORS headers rather than HTML 500
+        with patch(
+            'api.views_manager.Category.objects.create',
+            side_effect=RuntimeError('Simulated DB sequence or storage failure'),
+        ):
+            err_res = self.client.post(
+                reverse('api:manager_category_add'),
+                data=json.dumps({'name': 'Exploding Cat'}),
+                content_type='application/json',
+                HTTP_AUTHORIZATION=f'Bearer {mgr_token}',
+                HTTP_ORIGIN='https://kavs-gift-studio.vercel.app',
+            )
+        self.assertEqual(err_res.status_code, 500)
+        self.assertEqual(err_res['Access-Control-Allow-Origin'], 'https://kavs-gift-studio.vercel.app')
+        self.assertFalse(err_res.json()['success'])
+        self.assertIn('Simulated DB sequence or storage failure', err_res.json()['message'])

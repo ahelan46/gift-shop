@@ -10,11 +10,25 @@ from django.utils.deconstruct import deconstructible
 from imagekitio import ImageKit
 
 
+def _clean_private_key():
+    return (
+        os.environ.get("IMAGEKIT_PRIVATE_KEY", "")
+        .strip()
+        .strip('"')
+        .strip("'")
+    )
+
+
 def get_imagekit_client():
     """Return an initialized ImageKit client when IMAGEKIT_PRIVATE_KEY is configured."""
-    private_key = os.environ.get("IMAGEKIT_PRIVATE_KEY", "").strip()
+    private_key = _clean_private_key()
     if not private_key:
         return None
+    if private_key.startswith("public_"):
+        raise RuntimeError(
+            "IMAGEKIT_PRIVATE_KEY is set to a Public Key (public_...). "
+            "Set your ImageKit Private Key (private_...) in Render Environment Variables."
+        )
     return ImageKit(private_key=private_key)
 
 
@@ -42,12 +56,17 @@ def upload_product_image(image_file, file_name, folder="/gift-shop/products"):
         )
     file_bytes = _read_file_bytes(image_file)
     clean_name = posixpath.basename(str(file_name or "upload.jpg")) or "upload.jpg"
-    response = client.files.upload(
-        file=file_bytes,
-        file_name=clean_name,
-        folder=folder,
-        use_unique_file_name=True,
-    )
+    try:
+        response = client.files.upload(
+            file=file_bytes,
+            file_name=clean_name,
+            folder=folder,
+            use_unique_file_name=True,
+        )
+    except Exception as exc:
+        raise RuntimeError(f"ImageKit upload failed: {exc}") from exc
+    if not getattr(response, "url", None):
+        raise RuntimeError("ImageKit upload did not return a URL.")
     return response.url
 
 
@@ -102,6 +121,11 @@ class ImageKitMediaStorage(Storage):
         if not name or str(name).startswith(("http://", "https://")):
             return
         self._local.delete(name)
+
+    def size(self, name):
+        if not name or str(name).startswith(("http://", "https://")):
+            return 0
+        return self._local.size(name)
 
     def url(self, name):
         if not name:
