@@ -558,6 +558,27 @@
     return { sync, clearSelection, getSelectedIds };
   }
 
+  function attachLiveSync({ fetchFn, onUpdate, initialData, bulkMgr = null, intervalMs = 2000 }) {
+    if (!window.KavsAPI || typeof window.KavsAPI.startLiveSync !== 'function') return null;
+    return window.KavsAPI.startLiveSync(fetchFn, onUpdate, {
+      intervalMs,
+      initialData,
+      shouldSkip: () => {
+        if (document.querySelector('.drawer-overlay.active, .drawer-overlay.open, .category-drawer.open, .drawer-panel.active')) {
+          return true;
+        }
+        if (bulkMgr && typeof bulkMgr.getSelectedIds === 'function' && bulkMgr.getSelectedIds().length > 0) {
+          return true;
+        }
+        const active = document.activeElement;
+        if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+          return true;
+        }
+        return false;
+      },
+    });
+  }
+
   window.MgrShell = {
     initManagerShell,
     renderPerPageHtml,
@@ -568,6 +589,7 @@
     bindAlphaBar,
     initDropZone,
     bindBulkSelection,
+    attachLiveSync,
     api: (path, options = {}) => window.KavsAPI.request(path, Object.assign({ scope: 'manager' }, options)),
     get: (path) => window.KavsAPI.get(path, 'manager'),
     post: (path, body) => window.KavsAPI.post(path, body, 'manager'),

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Build Your Own Box - Kavs Gift Studio</title>
   <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
@@ -300,18 +300,27 @@
       const { escapeHtml, mediaUrl, queryParam, showToast } = window.KavsAPI;
 
       const data = await window.KavsAPI.get('/api/box-builder/');
-      const categories = data.categories || [];
-      const allProducts = data.products || [];
-      const allItems = data.all_items || [];
-
+      let categories = [];
+      let allProducts = [];
+      let allItems = [];
       const productsMap = new Map();
       const subproductsMap = new Map();
       const itemsMap = new Map();
-      allProducts.forEach((p) => {
-        productsMap.set(Number(p.id), p);
-        (p.sub_products || []).forEach((sp) => subproductsMap.set(Number(sp.id), sp));
-      });
-      allItems.forEach((it) => itemsMap.set(Number(it.id), it));
+
+      function syncCatalogData(nextData) {
+        categories = nextData.categories || [];
+        allProducts = nextData.products || [];
+        allItems = nextData.all_items || [];
+        productsMap.clear();
+        subproductsMap.clear();
+        itemsMap.clear();
+        allProducts.forEach((p) => {
+          productsMap.set(Number(p.id), p);
+          (p.sub_products || []).forEach((sp) => subproductsMap.set(Number(sp.id), sp));
+        });
+        allItems.forEach((it) => itemsMap.set(Number(it.id), it));
+      }
+      syncCatalogData(data);
 
       const catGrid = document.getElementById('byobCategoryGrid');
       const productsGrid = document.getElementById('byobProductsGrid');
@@ -359,20 +368,22 @@
       let activeCatSlug = initialCat ? initialCat.slug : '';
       if (activeHeading) activeHeading.textContent = initialCat ? initialCat.name : 'All Categories';
 
-      // Populate category cards with product counts
-      catGrid.innerHTML = categories.map((cat) => {
-        const cnt = allProducts.filter((p) => Number(p.category_id) === Number(cat.id)).length;
-        return `
-          <button type="button" class="byob-cat-btn ${cat.slug === activeCatSlug ? 'active' : ''}"
-                  data-cat-id="${cat.id}" data-cat-slug="${escapeHtml(cat.slug)}" data-cat-name="${escapeHtml(cat.name)}">
-            <div class="byob-cat-thumb">
-              ${cat.image ? `<img src="${escapeHtml(mediaUrl(cat.image))}" alt="${escapeHtml(cat.name)}" style="width:100%;height:100%;object-fit:cover;">` : `<span>${escapeHtml(cat.icon || '🎁')}</span>`}
-            </div>
-            <span class="byob-cat-name">${escapeHtml(cat.name)}</span>
-            <span class="byob-cat-count">${cnt} products</span>
-          </button>
-        `;
-      }).join('');
+      function renderCategoryCards() {
+        catGrid.innerHTML = categories.map((cat) => {
+          const cnt = allProducts.filter((p) => Number(p.category_id) === Number(cat.id)).length;
+          return `
+            <button type="button" class="byob-cat-btn ${cat.slug === activeCatSlug ? 'active' : ''}"
+                    data-cat-id="${cat.id}" data-cat-slug="${escapeHtml(cat.slug)}" data-cat-name="${escapeHtml(cat.name)}">
+              <div class="byob-cat-thumb">
+                ${cat.image ? `<img src="${escapeHtml(mediaUrl(cat.image, { w: 400, h: 400, fo: 'auto', f: 'webp' }))}" alt="${escapeHtml(cat.name)}" style="width:100%;height:100%;object-fit:cover;">` : `<span>${escapeHtml(cat.icon || '🎁')}</span>`}
+              </div>
+              <span class="byob-cat-name">${escapeHtml(cat.name)}</span>
+              <span class="byob-cat-count">${cnt} products</span>
+            </button>
+          `;
+        }).join('');
+      }
+      renderCategoryCards();
 
       let activeParentProductId = null;
       const selectedBox = new Map();
@@ -779,6 +790,23 @@
 
       autoPickParentForCategory(activeCatId);
       renderAll();
+
+      window.KavsAPI.startLiveSync(
+        () => window.KavsAPI.get('/api/box-builder/'),
+        (nextData) => {
+          syncCatalogData(nextData);
+          if (!activeParentProductId || !productsMap.has(Number(activeParentProductId))) {
+            autoPickParentForCategory(activeCatId);
+          }
+          renderCategoryCards();
+          renderAll();
+        },
+        {
+          intervalMs: 2000,
+          initialData: data,
+          shouldSkip: () => ['INPUT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName),
+        }
+      );
     })();
   </script>
 </body>

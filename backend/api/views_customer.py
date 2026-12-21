@@ -203,12 +203,12 @@ def auth_profile_api(request):
 
 # ── Storefront Catalog ────────────────────────────────────────────────────────
 def home_api(request):
-    categories = Category.objects.all()
-    trending = Product.objects.filter(is_trending=True, is_available=True).select_related('category')
-    new_arrivals = Product.objects.filter(is_new_arrival=True, is_available=True).select_related('category')
-    best_sellers = Product.objects.filter(is_best_seller=True, is_available=True).select_related('category')
-    personalized = Product.objects.filter(is_personalized=True, is_available=True).select_related('category')
-    offers = Product.objects.filter(discount_price__isnull=False, is_available=True).select_related('category')[:5]
+    categories = Category.objects.all().order_by('-id')
+    trending = Product.objects.filter(is_trending=True, is_available=True).select_related('category').order_by('-created_at', '-id')
+    new_arrivals = Product.objects.filter(is_new_arrival=True, is_available=True).select_related('category').order_by('-created_at', '-id')
+    best_sellers = Product.objects.filter(is_best_seller=True, is_available=True).select_related('category').order_by('-created_at', '-id')
+    personalized = Product.objects.filter(is_personalized=True, is_available=True).select_related('category').order_by('-created_at', '-id')
+    offers = Product.objects.filter(discount_price__isnull=False, is_available=True).select_related('category').order_by('-created_at', '-id')[:6]
     testimonials = ProductReview.objects.select_related('product', 'user', 'store_review').order_by('-created_at')[:4]
     hero_slides = HeroSlide.objects.filter(is_active=True)
 

@@ -308,15 +308,21 @@
         .forEach((id) => document.getElementById(id).addEventListener('click', closeAllDrawers));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllDrawers(); });
 
-      async function load() {
+      function fetchItemsData() {
         const qs = new URLSearchParams({
           q: state.q,
           alpha: state.alpha,
           page: String(state.page),
           per_page: String(state.per_page),
         });
-        const data = await window.MgrShell.get('/api/manager/items/?' + qs.toString());
+        return window.MgrShell.get('/api/manager/items/?' + qs.toString());
+      }
+
+      let liveSync = null;
+      async function load(preloaded = null) {
+        const data = preloaded || await fetchItemsData();
         cacheData = data;
+        if (liveSync) liveSync.updateSnapshot(data);
         state.per_page = data.per_page || state.per_page;
         state.page = data.page || 1;
 
@@ -563,6 +569,12 @@
       });
 
       await load();
+      liveSync = window.MgrShell.attachLiveSync({
+        fetchFn: fetchItemsData,
+        onUpdate: (nextData) => load(nextData),
+        initialData: cacheData,
+        bulkMgr,
+      });
     })();
   </script>
 </body>

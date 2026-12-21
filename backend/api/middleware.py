@@ -56,6 +56,9 @@ class ApiCorsMiddleware:
             )
             response['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
             response['Vary'] = 'Origin'
+            if request.path.startswith('/api/') and request.method == 'GET':
+                response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+                response['Pragma'] = 'no-cache'
         return response
 
     def process_exception(self, request, exception):

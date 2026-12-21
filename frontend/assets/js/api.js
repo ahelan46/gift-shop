@@ -69,6 +69,7 @@
       headers: finalHeaders,
       body: finalBody,
       credentials: 'include',
+      cache: 'no-store',
     });
 
     const contentType = resp.headers.get('content-type') || '';
@@ -178,6 +179,95 @@
     return new URLSearchParams(window.location.search).get(name) || '';
   }
 
+  const FALLBACK_GIFT_SVG =
+    'data:image/svg+xml;charset=UTF-8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">' +
+        '<rect width="320" height="320" rx="18" fill="#FBF8F3"/>' +
+        '<rect x="18" y="18" width="284" height="284" rx="14" fill="none" stroke="#E5D4B3" stroke-width="2" stroke-dasharray="6 6"/>' +
+        '<g transform="translate(110 92)" fill="none" stroke="#C2A26F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+          '<rect x="12" y="42" width="76" height="66" rx="8" fill="#FAF3E6"/>' +
+          '<rect x="6" y="28" width="88" height="18" rx="5" fill="#F5E9D3"/>' +
+          '<line x1="50" y1="28" x2="50" y2="108"/>' +
+          '<path d="M50 28 C38 8, 18 12, 24 28 Z" fill="#FAF3E6"/>' +
+          '<path d="M50 28 C62 8, 82 12, 76 28 Z" fill="#FAF3E6"/>' +
+        '</g>' +
+        '<text x="160" y="242" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#8A6529">Kavs Gift Studio</text>' +
+      '</svg>'
+    );
+
+  // Gracefully replace any broken remote/legacy images with a luxury studio placeholder
+  window.addEventListener(
+    'error',
+    function (event) {
+      const target = event && event.target;
+      if (!target || target.tagName !== 'IMG' || target.dataset.kavsFallbackApplied === '1') {
+        return;
+      }
+      target.dataset.kavsFallbackApplied = '1';
+      target.src = FALLBACK_GIFT_SVG;
+      target.style.objectFit = 'contain';
+    },
+    true
+  );
+
+  /**
+   * Poll an async loader every 2 seconds (only when tab is visible) and call onChange
+   * strictly when the JSON snapshot actually changed — avoiding flicker or scroll reset.
+   */
+  function startLiveSync(fetchFn, onChange, options = {}) {
+    const intervalMs = Math.max(1500, Number(options.intervalMs || 2000));
+    const shouldSkip = typeof options.shouldSkip === 'function' ? options.shouldSkip : () => false;
+    let lastSig = options.initialData !== undefined ? JSON.stringify(options.initialData) : null;
+    let inFlight = false;
+    let stopped = false;
+
+    async function tick() {
+      if (stopped || inFlight || document.visibilityState === 'hidden' || shouldSkip()) {
+        return;
+      }
+      inFlight = true;
+      try {
+        const nextData = await fetchFn();
+        if (stopped || shouldSkip()) return;
+        const nextSig = JSON.stringify(nextData);
+        if (lastSig === null || nextSig !== lastSig) {
+          const isInitial = lastSig === null;
+          lastSig = nextSig;
+          if (!isInitial) {
+            await onChange(nextData);
+          }
+        }
+      } catch (_) {
+        // Silent background retry on next 2s tick
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    const timerId = window.setInterval(tick, intervalMs);
+    function onVisChange() {
+      if (document.visibilityState === 'visible') {
+        tick();
+      }
+    }
+    document.addEventListener('visibilitychange', onVisChange);
+
+    return {
+      stop() {
+        stopped = true;
+        window.clearInterval(timerId);
+        document.removeEventListener('visibilitychange', onVisChange);
+      },
+      updateSnapshot(data) {
+        try {
+          lastSig = JSON.stringify(data);
+        } catch (_) {}
+      },
+      trigger: tick,
+    };
+  }
+
   window.KavsAPI = {
     API_BASE,
     request,
@@ -193,5 +283,7 @@
     showToast,
     mapStoreUrl,
     queryParam,
+    startLiveSync,
+    FALLBACK_GIFT_SVG,
   };
 })(window);

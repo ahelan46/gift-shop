@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Shop Collection - Kavs Gift Studio</title>
   <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
@@ -40,29 +40,38 @@
       if (customizable) params.set('customizable', customizable);
       if (bestseller) params.set('bestseller', bestseller);
 
-      const data = await window.KavsAPI.get('/api/shop/?' + params.toString());
-      if (data.selected_category) {
-        document.getElementById('shopTitle').textContent = data.selected_category.name;
-      }
-      if (q) {
-        const line = document.getElementById('shopSearchLine');
-        line.style.display = 'block';
-        line.innerHTML = `Search results for: "<span class="text-gold">${escapeHtml(q)}</span>" (${(data.products || []).length} matches)`;
+      function renderShop(data) {
+        if (data.selected_category) {
+          document.getElementById('shopTitle').textContent = data.selected_category.name;
+        }
+        if (q) {
+          const line = document.getElementById('shopSearchLine');
+          line.style.display = 'block';
+          line.innerHTML = `Search results for: "<span class="text-gold">${escapeHtml(q)}</span>" (${(data.products || []).length} matches)`;
+        }
+
+        const grid = document.getElementById('shopGrid');
+        if (!data.products || data.products.length === 0) {
+          grid.innerHTML = `
+            <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 60px;">
+              <i class="fa fa-magnifying-glass" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 20px;"></i>
+              <h3>No gifts found matching your criteria.</h3>
+              <p style="color: var(--text-muted); margin-top: 8px; margin-bottom: 20px;">Try searching for something else.</p>
+              <a href="shop.html" class="btn-primary">View All Products</a>
+            </div>
+          `;
+        } else {
+          grid.innerHTML = data.products.map(window.KavsShell.renderProductCard).join('');
+        }
       }
 
-      const grid = document.getElementById('shopGrid');
-      if (!data.products || data.products.length === 0) {
-        grid.innerHTML = `
-          <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 60px;">
-            <i class="fa fa-magnifying-glass" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 20px;"></i>
-            <h3>No gifts found matching your criteria.</h3>
-            <p style="color: var(--text-muted); margin-top: 8px; margin-bottom: 20px;">Try searching for something else.</p>
-            <a href="shop.html" class="btn-primary">View All Products</a>
-          </div>
-        `;
-      } else {
-        grid.innerHTML = data.products.map(window.KavsShell.renderProductCard).join('');
-      }
+      const endpoint = '/api/shop/?' + params.toString();
+      const data = await window.KavsAPI.get(endpoint);
+      renderShop(data);
+      window.KavsAPI.startLiveSync(() => window.KavsAPI.get(endpoint), renderShop, {
+        intervalMs: 2000,
+        initialData: data,
+      });
     })();
   </script>
 </body>

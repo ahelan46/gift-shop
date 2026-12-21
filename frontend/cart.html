@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>My Cart - Kavs Gift Studio</title>
   <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
@@ -47,7 +47,7 @@
 
         const freeRemain = Math.max(0, 500 - Number(data.subtotal || 0));
         wrap.innerHTML = `
-          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: start;">
+          <div class="kavs-two-col kavs-two-col--cart">
             <div class="glass-card" style="padding: 20px; overflow-x:auto;">
               <table class="custom-table">
                 <thead>

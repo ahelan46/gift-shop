@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Kavs Gift Studio - Create Memories with Personalized Gifts</title>
   <link rel="stylesheet" href="assets/css/styles.css?v=8">
   <link rel="stylesheet" href="assets/css/decoupled.css">
@@ -122,132 +122,172 @@
       const data = await window.KavsAPI.get('/api/home/');
       const { escapeHtml, mediaUrl, mapStoreUrl } = window.KavsAPI;
 
-      // Hero slides
-      const track = document.getElementById('kavsHeroTrack');
-      const prevBtn = document.getElementById('kavsHeroPrev');
-      const nextBtn = document.getElementById('kavsHeroNext');
-      const dotsWrap = document.getElementById('kavsHeroDots');
-      const slidesData = data.hero_slides || [];
-      if (slidesData.length > 0) {
-        track.innerHTML = slidesData.map((s) => `
-          <div class="kavs-hero-slide">
-            <img src="${s.image ? escapeHtml(mediaUrl(s.image)) : 'assets/img/hero_gift_boxes.jpg'}" alt="${escapeHtml(s.title)}" class="kavs-hero-bg">
-            <div class="kavs-hero-overlay"></div>
-            <div class="kavs-hero-content">
-              <h1 class="kavs-hero-title">${escapeHtml(s.title)}</h1>
-              ${s.description ? `<p class="kavs-hero-desc">${escapeHtml(s.description)}</p>` : ''}
-              ${(s.primary_btn_text || s.secondary_btn_text) ? `
-                <div class="kavs-hero-actions">
-                  ${s.primary_btn_text ? `<a href="${escapeHtml(mapStoreUrl(s.primary_btn_url || '/shop/?q=hamper'))}" class="kavs-hero-btn kavs-hero-btn-gold">${escapeHtml(s.primary_btn_text)}</a>` : ''}
-                  ${s.secondary_btn_text ? `<a href="${escapeHtml(mapStoreUrl(s.secondary_btn_url || '/shop/?customizable=yes'))}" class="kavs-hero-btn kavs-hero-btn-white">${escapeHtml(s.secondary_btn_text)}</a>` : ''}
-                </div>
-              ` : ''}
+      function renderHome(data) {
+        const scrollMap = new Map();
+        document.querySelectorAll('.kavs-scroll-track').forEach((el) => {
+          if (el.id) scrollMap.set(el.id, el.scrollLeft);
+        });
+
+        // Hero slides
+        const track = document.getElementById('kavsHeroTrack');
+        const prevBtn = document.getElementById('kavsHeroPrev');
+        const nextBtn = document.getElementById('kavsHeroNext');
+        const dotsWrap = document.getElementById('kavsHeroDots');
+        const slidesData = data.hero_slides || [];
+        const slideSig = JSON.stringify(slidesData);
+        if (slidesData.length > 0 && track.dataset.slideSig !== slideSig) {
+          track.dataset.slideSig = slideSig;
+          track.innerHTML = slidesData.map((s) => `
+            <div class="kavs-hero-slide">
+              <img src="${s.image ? escapeHtml(mediaUrl(s.image, { raw: true })) : 'assets/img/hero_gift_boxes.jpg'}" alt="${escapeHtml(s.title)}" class="kavs-hero-bg">
+              <div class="kavs-hero-overlay"></div>
+              <div class="kavs-hero-content">
+                <h1 class="kavs-hero-title">${escapeHtml(s.title)}</h1>
+                ${s.description ? `<p class="kavs-hero-desc">${escapeHtml(s.description)}</p>` : ''}
+                ${(s.primary_btn_text || s.secondary_btn_text) ? `
+                  <div class="kavs-hero-actions">
+                    ${s.primary_btn_text ? `<a href="${escapeHtml(mapStoreUrl(s.primary_btn_url || '/shop/?q=hamper'))}" class="kavs-hero-btn kavs-hero-btn-gold">${escapeHtml(s.primary_btn_text)}</a>` : ''}
+                    ${s.secondary_btn_text ? `<a href="${escapeHtml(mapStoreUrl(s.secondary_btn_url || '/shop/?customizable=yes'))}" class="kavs-hero-btn kavs-hero-btn-white">${escapeHtml(s.secondary_btn_text)}</a>` : ''}
+                  </div>
+                ` : ''}
+              </div>
             </div>
-          </div>
+          `).join('');
+
+          if (window._kavsHeroAutoTimer) {
+            clearInterval(window._kavsHeroAutoTimer);
+            window._kavsHeroAutoTimer = null;
+          }
+          if (slidesData.length > 1) {
+            prevBtn.style.display = '';
+            nextBtn.style.display = '';
+            dotsWrap.style.display = '';
+            let currentIndex = 0;
+            const dots = [];
+            dotsWrap.innerHTML = '';
+            for (let i = 0; i < slidesData.length; i++) {
+              const dot = document.createElement('button');
+              dot.type = 'button';
+              dot.className = 'kavs-hero-dot' + (i === 0 ? ' active' : '');
+              dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+              dot.addEventListener('click', () => { goToSlide(i); restartAutoPlay(); });
+              dotsWrap.appendChild(dot);
+              dots.push(dot);
+            }
+            function goToSlide(idx) {
+              currentIndex = (idx + slidesData.length) % slidesData.length;
+              track.style.transform = `translateX(-${currentIndex * 100}%)`;
+              dots.forEach((d, k) => d.classList.toggle('active', k === currentIndex));
+            }
+            function startAutoPlay() { window._kavsHeroAutoTimer = setInterval(() => goToSlide(currentIndex + 1), 5500); }
+            function stopAutoPlay() { if (window._kavsHeroAutoTimer) { clearInterval(window._kavsHeroAutoTimer); window._kavsHeroAutoTimer = null; } }
+            function restartAutoPlay() { stopAutoPlay(); startAutoPlay(); }
+            prevBtn.onclick = () => { goToSlide(currentIndex - 1); restartAutoPlay(); };
+            nextBtn.onclick = () => { goToSlide(currentIndex + 1); restartAutoPlay(); };
+            const carousel = document.getElementById('kavsHeroCarousel');
+            if (!carousel.dataset.heroTouchBound) {
+              carousel.dataset.heroTouchBound = '1';
+              carousel.addEventListener('mouseenter', stopAutoPlay);
+              carousel.addEventListener('mouseleave', startAutoPlay);
+              let touchStartX = 0;
+              carousel.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+              carousel.addEventListener('touchend', (e) => {
+                const diff = touchStartX - e.changedTouches[0].clientX;
+                if (Math.abs(diff) > 45) { goToSlide(diff > 0 ? currentIndex + 1 : currentIndex - 1); restartAutoPlay(); }
+              }, { passive: true });
+            }
+            startAutoPlay();
+          } else {
+            prevBtn.style.display = 'none';
+            nextBtn.style.display = 'none';
+            dotsWrap.style.display = 'none';
+          }
+        }
+
+        // Categories
+        document.getElementById('homeCategoriesTrack').innerHTML = (data.categories || []).map((c) => `
+          <a href="shop.html?category=${encodeURIComponent(c.slug)}" class="category-circle-item">
+            ${c.image
+              ? `<img src="${escapeHtml(mediaUrl(c.image, { w: 400, h: 400, fo: 'auto', f: 'webp' }))}" loading="lazy" decoding="async" class="category-circle-img" alt="${escapeHtml(c.name)}">`
+              : `<div class="category-circle-img" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--amz-orange);">🎁</div>`}
+            <span class="category-circle-name">${escapeHtml(c.name)}</span>
+          </a>
         `).join('');
 
-        if (slidesData.length > 1) {
-          prevBtn.style.display = '';
-          nextBtn.style.display = '';
-          dotsWrap.style.display = '';
-          let currentIndex = 0;
-          let autoTimer = null;
-          const dots = [];
-          dotsWrap.innerHTML = '';
-          for (let i = 0; i < slidesData.length; i++) {
-            const dot = document.createElement('button');
-            dot.type = 'button';
-            dot.className = 'kavs-hero-dot' + (i === 0 ? ' active' : '');
-            dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
-            dot.addEventListener('click', () => { goToSlide(i); restartAutoPlay(); });
-            dotsWrap.appendChild(dot);
-            dots.push(dot);
+        const newArrivals = data.new_arrivals || [];
+        const trending = data.trending_products || [];
+        const offerProds = data.offer_products || [];
+
+        function renderAmzCard(prod, mode) {
+          const cardImgUrl = prod.image_1 ? mediaUrl(prod.image_1, { w: 400, h: 400, fo: 'auto', f: 'webp' }) : '';
+          const img = cardImgUrl
+            ? `<img src="${escapeHtml(cardImgUrl)}" loading="lazy" decoding="async" class="amz-item-img" alt="${escapeHtml(prod.name)}">`
+            : `<div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>`;
+          const truncName = (prod.name || '').length > 35 ? prod.name.slice(0, 32) + '...' : (prod.name || '');
+          const discBadge = Number(prod.discount_percent) > 0 ? `${prod.discount_percent}% off` : 'Studio Pick';
+          const stockCue = prod.stock > 0 && prod.stock <= 5
+            ? `<span style="font-size:11px;color:#b45309;font-weight:600;margin-top:3px;">Only ${prod.stock} left</span>`
+            : '';
+
+          if (mode === 'keep') {
+            return `
+              <a href="product.html?slug=${encodeURIComponent(prod.slug)}" class="amz-item-card">
+                ${img}
+                <span class="amz-item-badge">${discBadge}</span>
+                <span class="amz-item-deal-text">Limited time deal</span>
+                <span style="color:var(--text-primary);font-size:16px;font-weight:500;line-height:1.3;margin-top:5px;">${escapeHtml(truncName)}</span>
+                <div style="font-size:18px;color:var(--text-primary);font-weight:700;margin-top:8px;">
+                  <span style="font-size:12px;position:relative;top:-5px;margin-right:2px;">₹</span>${Number(prod.final_price).toFixed(2)}
+                </div>
+                ${stockCue}
+              </a>
+            `;
           }
-          function goToSlide(idx) {
-            currentIndex = (idx + slidesData.length) % slidesData.length;
-            track.style.transform = `translateX(-${currentIndex * 100}%)`;
-            dots.forEach((d, k) => d.classList.toggle('active', k === currentIndex));
+          if (mode === 'bestseller') {
+            return `
+              <a href="product.html?slug=${encodeURIComponent(prod.slug)}" class="amz-item-card">
+                ${img}
+                <span style="color:var(--text-primary);font-size:16px;font-weight:500;line-height:1.3;margin-top:5px;">${escapeHtml(truncName)}</span>
+                <div style="font-size:18px;color:var(--text-primary);font-weight:700;margin-top:8px;">
+                  <span style="font-size:12px;position:relative;top:-5px;margin-right:2px;">₹</span>${Number(prod.final_price).toFixed(2)}
+                </div>
+                ${stockCue}
+              </a>
+            `;
           }
-          function startAutoPlay() { autoTimer = setInterval(() => goToSlide(currentIndex + 1), 5500); }
-          function stopAutoPlay() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
-          function restartAutoPlay() { stopAutoPlay(); startAutoPlay(); }
-          prevBtn.addEventListener('click', () => { goToSlide(currentIndex - 1); restartAutoPlay(); });
-          nextBtn.addEventListener('click', () => { goToSlide(currentIndex + 1); restartAutoPlay(); });
-          const carousel = document.getElementById('kavsHeroCarousel');
-          carousel.addEventListener('mouseenter', stopAutoPlay);
-          carousel.addEventListener('mouseleave', startAutoPlay);
-          let touchStartX = 0;
-          carousel.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
-          carousel.addEventListener('touchend', (e) => {
-            const diff = touchStartX - e.changedTouches[0].clientX;
-            if (Math.abs(diff) > 45) { goToSlide(diff > 0 ? currentIndex + 1 : currentIndex - 1); restartAutoPlay(); }
-          }, { passive: true });
-          startAutoPlay();
-        }
-      }
-
-      // Categories
-      document.getElementById('homeCategoriesTrack').innerHTML = (data.categories || []).map((c) => `
-        <a href="shop.html?category=${encodeURIComponent(c.slug)}" class="category-circle-item">
-          ${c.image
-            ? `<img src="${escapeHtml(mediaUrl(c.image, { w: 400, h: 400, fo: 'auto', f: 'webp' }))}" loading="lazy" class="category-circle-img" alt="${escapeHtml(c.name)}">`
-            : `<div class="category-circle-img" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--amz-orange);">🎁</div>`}
-          <span class="category-circle-name">${escapeHtml(c.name)}</span>
-        </a>
-      `).join('');
-
-      const newArrivals = data.new_arrivals || [];
-      const trending = data.trending_products || [];
-
-      function renderAmzCard(prod, mode) {
-        const cardImgUrl = prod.image_1 ? mediaUrl(prod.image_1, { w: 400, h: 400, fo: 'auto', f: 'webp' }) : '';
-        const img = cardImgUrl
-          ? `<img src="${escapeHtml(cardImgUrl)}" loading="lazy" class="amz-item-img" alt="${escapeHtml(prod.name)}">`
-          : `<div class="amz-item-img" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🎁</div>`;
-        const truncName = (prod.name || '').length > 35 ? prod.name.slice(0, 32) + '...' : (prod.name || '');
-
-        if (mode === 'keep') {
           return `
             <a href="product.html?slug=${encodeURIComponent(prod.slug)}" class="amz-item-card">
               ${img}
-              <span class="amz-item-badge">75% off</span>
-              <span class="amz-item-deal-text">Limited time deal</span>
-              <span style="color:var(--text-primary);font-size:16px;font-weight:500;line-height:1.3;margin-top:5px;">${escapeHtml(truncName)}</span>
-              <div style="font-size:18px;color:var(--text-primary);font-weight:700;margin-top:8px;">
+              <span class="amz-item-badge">Deal of the Day</span>
+              <span style="color:var(--text-primary);font-size:15px;font-weight:500;line-height:1.3;margin-top:6px;">${escapeHtml(truncName)}</span>
+              <div style="font-size:18px;color:var(--text-primary);font-weight:700;margin-top:6px;">
                 <span style="font-size:12px;position:relative;top:-5px;margin-right:2px;">₹</span>${Number(prod.final_price).toFixed(2)}
               </div>
+              ${prod.discount_price !== null ? `<span style="color:var(--text-muted);font-size:13px;font-weight:normal;margin-top:3px;text-decoration:line-through;">M.R.P: ₹${Number(prod.price).toFixed(2)}</span>` : ''}
             </a>
           `;
         }
-        if (mode === 'bestseller') {
-          return `
-            <a href="product.html?slug=${encodeURIComponent(prod.slug)}" class="amz-item-card">
-              ${img}
-              <span style="color:var(--text-primary);font-size:16px;font-weight:500;line-height:1.3;margin-top:5px;">${escapeHtml(truncName)}</span>
-              <div style="font-size:18px;color:var(--text-primary);font-weight:700;margin-top:8px;">
-                <span style="font-size:12px;position:relative;top:-5px;margin-right:2px;">₹</span>${Number(prod.final_price).toFixed(2)}
-              </div>
-            </a>
-          `;
-        }
-        return `
-          <a href="product.html?slug=${encodeURIComponent(prod.slug)}" class="amz-item-card">
-            ${img}
-            <span class="amz-item-badge">Deal of the Day</span>
-            <div style="font-size:18px;color:var(--text-primary);font-weight:700;margin-top:8px;">
-              <span style="font-size:12px;position:relative;top:-5px;margin-right:2px;">₹</span>${Number(prod.final_price).toFixed(2)}
-            </div>
-            <span style="color:var(--text-muted);font-size:13px;font-weight:normal;margin-top:3px;text-decoration:line-through;">M.R.P: ₹${Number(prod.price).toFixed(2)}</span>
-          </a>
-        `;
+
+        const dealList = offerProds.length ? offerProds : [...newArrivals].reverse();
+        document.getElementById('homeKeepShoppingTrack').innerHTML = newArrivals.map((p) => renderAmzCard(p, 'keep')).join('');
+        document.getElementById('homeBestsellersTrack').innerHTML = trending.map((p) => renderAmzCard(p, 'bestseller')).join('');
+        document.getElementById('homeDealsTrack').innerHTML = dealList.map((p) => renderAmzCard(p, 'deal')).join('');
+
+        scrollMap.forEach((left, id) => {
+          const el = document.getElementById(id);
+          if (el) el.scrollLeft = left;
+        });
+
+        window.KavsShell.initHorizontalScrollers();
+        if (window.refreshScrollButtons) window.refreshScrollButtons();
       }
 
-      document.getElementById('homeKeepShoppingTrack').innerHTML = newArrivals.map((p) => renderAmzCard(p, 'keep')).join('');
-      document.getElementById('homeBestsellersTrack').innerHTML = trending.map((p) => renderAmzCard(p, 'bestseller')).join('');
-      document.getElementById('homeDealsTrack').innerHTML = [...newArrivals].reverse().map((p) => renderAmzCard(p, 'deal')).join('');
-
-      window.KavsShell.initHorizontalScrollers();
-      if (window.refreshScrollButtons) window.refreshScrollButtons();
+      renderHome(data);
+      window.KavsAPI.startLiveSync(
+        () => window.KavsAPI.get('/api/home/'),
+        renderHome,
+        { intervalMs: 2000, initialData: data }
+      );
     })();
   </script>
 </body>

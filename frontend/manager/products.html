@@ -297,15 +297,21 @@
         }
       }
 
-      async function load() {
+      function fetchProductsData() {
         const qs = new URLSearchParams({
           q: state.q,
           alpha: state.alpha,
           page: String(state.page),
           per_page: String(state.per_page),
         });
-        const data = await window.MgrShell.get('/api/manager/products/?' + qs.toString());
+        return window.MgrShell.get('/api/manager/products/?' + qs.toString());
+      }
+
+      let liveSync = null;
+      async function load(preloaded = null) {
+        const data = preloaded || await fetchProductsData();
         cacheData = data;
+        if (liveSync) liveSync.updateSnapshot(data);
         state.per_page = data.per_page || state.per_page;
         state.page = data.page || 1;
 
@@ -585,6 +591,12 @@
       });
 
       await load();
+      liveSync = window.MgrShell.attachLiveSync({
+        fetchFn: fetchProductsData,
+        onUpdate: (nextData) => load(nextData),
+        initialData: cacheData,
+        bulkMgr,
+      });
     })();
   </script>
 </body>

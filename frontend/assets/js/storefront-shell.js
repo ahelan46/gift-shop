@@ -510,6 +510,29 @@
           }
         });
       }
+      // Live 2s background sync for cart count, categories, and footer
+      if (window.KavsAPI && typeof window.KavsAPI.startLiveSync === 'function') {
+        window.KavsAPI.startLiveSync(
+          () => window.KavsAPI.get('/api/bootstrap/'),
+          (nextBoot) => {
+            window.KAVS_BOOTSTRAP = nextBoot;
+            const badge = document.getElementById('navCartBadge');
+            if (badge && nextBoot.cart_count !== undefined) badge.textContent = nextBoot.cart_count;
+            const headerInputActive = document.activeElement && document.getElementById('kavsHeader')?.contains(document.activeElement);
+            const sidebarOpen = Boolean(document.querySelector('#amz-sidebar.active, .kavs-sidebar.active'));
+            if (!headerInputActive && !sidebarOpen) {
+              const searchVal = document.querySelector('#kavsHeader .kavs-search-input')?.value;
+              renderHeader(nextBoot, activePage);
+              if (searchVal) {
+                const inp = document.querySelector('#kavsHeader .kavs-search-input');
+                if (inp) inp.value = searchVal;
+              }
+            }
+            renderFooter(nextBoot.footer);
+          },
+          { intervalMs: 2000, initialData: bootstrap }
+        );
+      }
       return bootstrap;
     } catch (err) {
       const host = document.getElementById('kavsHeader');
