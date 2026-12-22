@@ -37,6 +37,13 @@ ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
     ".onrender.com",
+    ".catalystserverless.com",
+    ".catalystserverless.in",
+    ".catalystserverless.eu",
+    ".catalystserverless.com.au",
+    ".catalystserverless.jp",
+    ".onsails.com",
+    ".onsails.in",
 ]
 _extra_hosts = os.environ.get("ALLOWED_HOSTS", "").strip()
 if _extra_hosts:
@@ -51,6 +58,10 @@ CORS_ALLOWED_ORIGINS = [
 
 CSRF_TRUSTED_ORIGINS = [
     "https://*.onrender.com",
+    "https://*.catalystserverless.com",
+    "https://*.catalystserverless.in",
+    "https://*.onsails.com",
+    "https://*.onsails.in",
     "https://*.vercel.app",
     "http://localhost:5500",
     "http://127.0.0.1:5500",

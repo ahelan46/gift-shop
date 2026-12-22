@@ -1,0 +1,11 @@
+{
+  "command": "bash start-catalyst.sh",
+  "build_path": "./",
+  "stack": "python_3_9",
+  "env_variables": {
+    "DEBUG": "False",
+    "FRONTEND_URL": "https://kavs-gift-studio.vercel.app"
+  },
+  "memory": 512,
+  "scripts": {}
+}
