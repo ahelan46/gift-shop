@@ -36,7 +36,6 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
-    ".onrender.com",
     ".catalystserverless.com",
     ".catalystserverless.in",
     ".catalystserverless.eu",
@@ -44,24 +43,24 @@ ALLOWED_HOSTS = [
     ".catalystserverless.jp",
     ".onsails.com",
     ".onsails.in",
+    ".catalystappsail.com",
+    ".catalystappsail.in",
 ]
 _extra_hosts = os.environ.get("ALLOWED_HOSTS", "").strip()
 if _extra_hosts:
     ALLOWED_HOSTS.extend([h.strip() for h in _extra_hosts.split(",") if h.strip()])
-_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
-if _render_host and _render_host not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(_render_host)
 
 CORS_ALLOWED_ORIGINS = [
     o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://*.onrender.com",
     "https://*.catalystserverless.com",
     "https://*.catalystserverless.in",
     "https://*.onsails.com",
     "https://*.onsails.in",
+    "https://*.catalystappsail.com",
+    "https://*.catalystappsail.in",
     "https://*.vercel.app",
     "http://localhost:5500",
     "http://127.0.0.1:5500",
@@ -122,7 +121,7 @@ WSGI_APPLICATION = 'gf.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-_database_url = os.environ.get("DATABASE_URL", "").strip()
+_database_url = os.environ.get("DATABASE_URL", "").strip().strip('"').strip("'")
 if _database_url:
     DATABASES = {
         "default": dj_database_url.parse(
@@ -226,7 +225,7 @@ RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', 'rzp_test_T74UjNLpKNa4sH').s
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '7yX940vhaw7IYgIJ9u2x4XW8').strip()
 RAZORPAY_CURRENCY = os.environ.get('RAZORPAY_CURRENCY', 'INR').strip() or 'INR'
 
-# Decoupled deployment: Render runs backend-only (/api/, /admin/, /media/).
+# Decoupled deployment: Zoho Catalyst AppSail runs backend-only (/api/, /admin/, /media/).
 # Storefront & manager UI run on Vercel. Legacy Django SSR routes stay enabled
 # only during Django test runs or when SERVE_LEGACY_FRONTEND=True explicitly.
 FRONTEND_URL = os.environ.get(

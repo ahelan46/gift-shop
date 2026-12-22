@@ -27,7 +27,7 @@ def get_imagekit_client():
     if private_key.startswith("public_"):
         raise RuntimeError(
             "IMAGEKIT_PRIVATE_KEY is set to a Public Key (public_...). "
-            "Set your ImageKit Private Key (private_...) in Render Environment Variables."
+            "Set your ImageKit Private Key (private_...) in Zoho Catalyst AppSail Environment Variables."
         )
     return ImageKit(private_key=private_key)
 

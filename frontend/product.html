@@ -470,12 +470,22 @@
       const zoomPane = document.getElementById('zoomPane');
       const zoomLens = document.getElementById('zoomLens');
       document.querySelectorAll('.gallery-thumb').forEach((thumb) => {
-        thumb.addEventListener('mouseenter', () => {
-          if (primaryImg) primaryImg.src = thumb.dataset.src;
-          if (zoomPane) zoomPane.style.backgroundImage = `url(${thumb.dataset.src})`;
+        function activateThumb() {
+          const nextSrc = thumb.dataset.src;
+          if (!nextSrc) return;
+          if (primaryImg && primaryImg.src !== nextSrc) {
+            primaryImg.classList.add('kavs-img-swap');
+            window.setTimeout(() => {
+              primaryImg.src = nextSrc;
+              primaryImg.classList.remove('kavs-img-swap');
+            }, 90);
+          }
+          if (zoomPane) zoomPane.style.backgroundImage = `url(${nextSrc})`;
           document.querySelectorAll('.gallery-thumb').forEach((t) => t.classList.remove('active'));
           thumb.classList.add('active');
-        });
+        }
+        thumb.addEventListener('mouseenter', activateThumb);
+        thumb.addEventListener('click', activateThumb);
       });
       if (container && primaryImg && zoomPane && zoomLens) {
         container.addEventListener('mouseenter', () => {

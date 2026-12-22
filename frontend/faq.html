@@ -48,25 +48,18 @@
             <span style="font-weight: 600; font-size: 1.1rem; color: var(--text-primary);">${escapeHtml(f.question)}</span>
             <i class="fa fa-plus" style="font-size: 0.9rem; color: var(--accent-gold-dark); transition: transform 0.3s ease;"></i>
           </div>
-          <div class="faq-answer" style="display: none; margin-top: 12px; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; animation: slideDown 0.3s ease;">
-            ${escapeHtml(f.answer)}
+          <div class="faq-answer-wrap">
+            <div class="faq-answer-inner">${escapeHtml(f.answer)}</div>
           </div>
         </div>
       `).join('');
 
       host.querySelectorAll('.faq-question').forEach((q) => {
         q.addEventListener('click', function () {
-          const answer = this.nextElementSibling;
-          const icon = this.querySelector('i');
-          if (answer.style.display === 'block') {
-            answer.style.display = 'none';
-            icon.style.transform = 'rotate(0deg)';
-          } else {
-            host.querySelectorAll('.faq-answer').forEach((a) => a.style.display = 'none');
-            host.querySelectorAll('.faq-question i').forEach((i) => i.style.transform = 'rotate(0deg)');
-            answer.style.display = 'block';
-            icon.style.transform = 'rotate(45deg)';
-          }
+          const item = this.closest('.faq-item');
+          const wasOpen = item.classList.contains('is-open');
+          host.querySelectorAll('.faq-item.is-open').forEach((openItem) => openItem.classList.remove('is-open'));
+          if (!wasOpen) item.classList.add('is-open');
         });
       });
     })();

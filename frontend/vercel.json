@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://gift-shop-sqy7.onrender.com/api/:path*"
+      "destination": "https://kavs-gift-studio-backend-50049308824.development.catalystappsail.in/api/:path*"
     },
     {
       "source": "/media/:path*",
-      "destination": "https://gift-shop-sqy7.onrender.com/media/:path*"
+      "destination": "https://kavs-gift-studio-backend-50049308824.development.catalystappsail.in/media/:path*"
     }
   ]
 }

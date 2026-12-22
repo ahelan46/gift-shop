@@ -4,7 +4,7 @@
   const DEFAULT_HOST = window.location.hostname || '127.0.0.1';
   const DEFAULT_PROTO = window.location.protocol === 'https:' ? 'https:' : 'http:';
   const IS_LOCAL = DEFAULT_HOST === 'localhost' || DEFAULT_HOST === '127.0.0.1';
-  const PRODUCTION_API_BASE = 'https://gift-shop-sqy7.onrender.com';
+  const PRODUCTION_API_BASE = 'https://kavs-gift-studio-backend-50049308824.development.catalystappsail.in';
   const API_BASE = (
     window.KAVS_API_BASE ||
     localStorage.getItem('kavs_api_base') ||
@@ -133,9 +133,14 @@
     const toast = document.createElement('div');
     toast.className = `kavs-toast ${type === 'error' ? 'is-error' : type === 'success' ? 'is-success' : ''}`;
     toast.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;">&times;</button>`;
-    toast.querySelector('button').addEventListener('click', () => toast.remove());
+    function dismissToast() {
+      if (!toast.parentNode || toast.classList.contains('is-hiding')) return;
+      toast.classList.add('is-hiding');
+      setTimeout(() => { if (toast.parentNode) toast.remove(); }, 230);
+    }
+    toast.querySelector('button').addEventListener('click', dismissToast);
     stack.appendChild(toast);
-    setTimeout(() => { if (toast.parentNode) toast.remove(); }, 4200);
+    setTimeout(dismissToast, 4200);
   }
 
   function mapStoreUrl(rawUrl) {

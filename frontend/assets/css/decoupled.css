@@ -23,32 +23,378 @@ img {
   touch-action: pan-x pan-y;
 }
 
+/* ============================================================
+   SMOOTH PAGE-TO-PAGE & CLICK TRANSITION SYSTEM (Storefront)
+   ============================================================ */
+
+/* Cross-document View Transitions API (Chrome, Edge, Safari 18.2+) */
+@view-transition {
+  navigation: auto;
+}
+
+#kavs-header {
+  view-transition-name: kavs-header;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
+}
+
+.kavs-footer {
+  view-transition-name: kavs-footer;
+}
+
+.whatsapp-float {
+  view-transition-name: kavs-whatsapp;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, filter 0.2s ease !important;
+}
+
+.whatsapp-float:hover {
+  transform: translateY(-3px) scale(1.06);
+  filter: brightness(1.04);
+}
+
+main {
+  view-transition-name: kavs-main;
+  transform-origin: center top;
+  animation: kavsPageEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: opacity 0.16s cubic-bezier(0.4, 0, 1, 1), transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+}
+
+body.kavs-page-leaving main {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: translateY(-8px) !important;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+@keyframes kavsPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(kavs-main) {
+  animation: 0.18s cubic-bezier(0.4, 0, 1, 1) both kavsVtOut;
+}
+
+::view-transition-new(kavs-main) {
+  animation: 0.28s cubic-bezier(0.22, 1, 0.36, 1) both kavsVtIn;
+}
+
+@keyframes kavsVtOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes kavsVtIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Luxury Gold Navigation Progress Bar */
+.kavs-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 100001;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.kavs-nav-progress.is-active {
+  opacity: 1;
+}
+
+.kavs-nav-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #B68D4C 0%, #E7C98A 50%, #C2A26F 100%);
+  box-shadow: 0 0 10px rgba(194, 162, 111, 0.65);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kavs-nav-progress.is-loading .kavs-nav-progress-bar {
+  transform: scaleX(0.72);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kavs-nav-progress.is-done .kavs-nav-progress-bar {
+  transform: scaleX(1);
+  transition: transform 0.16s ease-out;
+}
+
+/* Staggered card & section entrance (initial load only — never flickers on live-sync) */
+.kavs-reveal-item {
+  animation: kavsCardReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--kavs-reveal-delay, 0ms);
+}
+
+@keyframes kavsCardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* GPU-accelerated sidebar drawer + blurred backdrop */
+.amz-sidebar-overlay {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease !important;
+}
+
+.amz-sidebar {
+  left: 0 !important;
+  transform: translateX(-102%);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: transform;
+}
+
+.amz-sidebar.active {
+  transform: translateX(0) !important;
+}
+
+/* Smooth account dropdown */
+.kavs-account-dropdown {
+  transform: translateY(8px) scale(0.98) !important;
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.22s ease !important;
+  transform-origin: top right;
+}
+
+.kavs-account-wrap:hover .kavs-account-dropdown,
+.kavs-account-wrap:focus-within .kavs-account-dropdown {
+  transform: translateY(0) scale(1) !important;
+}
+
 /* Subtle luxury micro-interactions that preserve existing card layout */
 .amz-item-card,
 .product-card,
 .category-circle-item,
-.glass-card {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+.glass-card,
+.byob-cat-btn,
+.byob-prod-card,
+.gallery-thumb {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.22s ease,
+              background-color 0.22s ease !important;
 }
 
-.amz-item-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(29, 27, 24, 0.08);
+.amz-item-card:hover,
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(29, 27, 24, 0.09);
+}
+
+.category-circle-item:hover .category-circle-img {
+  transform: scale(1.06);
+  box-shadow: 0 8px 20px rgba(194, 162, 111, 0.22);
+}
+
+.category-circle-img,
+.amz-item-img {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease !important;
+}
+
+.amz-item-card:hover .amz-item-img {
+  transform: scale(1.04);
+}
+
+.kavs-brand-logo,
+.kavs-icon-link,
+.kavs-nav-link,
+.kavs-menu-btn,
+.kavs-search-btn,
+.kavs-footer a,
+.kavs-footer-social-pill,
+.kavs-hero-arrow,
+.kavs-hero-dot,
+.kavs-scroll-btn,
+.amz-card-link,
+.amz-sidebar-item {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.2s ease,
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              opacity 0.2s ease,
+              box-shadow 0.22s ease,
+              padding-left 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.kavs-nav-link::after {
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .btn-primary,
+.btn-secondary,
 .kavs-hero-btn,
 .amz-btn-yellow,
-.amz-btn-orange {
+.amz-btn-orange,
+.byob-add-btn,
+.byob-soft-btn,
+.byob-stepper button {
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              filter 0.18s ease,
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease !important;
 }
 
 .btn-primary:active,
+.btn-secondary:active,
 .kavs-hero-btn:active,
 .amz-btn-yellow:active,
-.amz-btn-orange:active {
-  transform: scale(0.98);
+.amz-btn-orange:active,
+.byob-add-btn:active,
+.byob-soft-btn:active,
+.byob-cat-btn:active,
+.kavs-icon-link:active,
+.kavs-menu-btn:active,
+.kavs-scroll-btn:active,
+.kavs-hero-arrow:active,
+.amz-item-card:active,
+.category-circle-item:active {
+  transform: scale(0.965) !important;
+}
+
+/* Luxury gold click ripple */
+.kavs-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.kavs-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 180, 123, 0.45) 0%, rgba(212, 180, 123, 0.0) 72%);
+  transform: scale(0);
+  pointer-events: none;
+  animation: kavsRippleAnim 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 2;
+}
+
+@keyframes kavsRippleAnim {
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+/* Cart badge & wishlist heart pop */
+.kavs-badge-pop {
+  animation: kavsPopBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.kavs-heart-pop {
+  animation: kavsHeartBeat 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes kavsPopBounce {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.42); }
+  100% { transform: scale(1); }
+}
+
+@keyframes kavsHeartBeat {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.36); }
+  70%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+/* Smooth product gallery image cross-fade */
+#primaryImg {
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#primaryImg.kavs-img-swap {
+  opacity: 0.2;
+  transform: scale(0.985);
+}
+
+/* Smooth FAQ accordion (used by faq.html) */
+.faq-answer-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.26s ease,
+              margin-top 0.28s ease;
+  margin-top: 0;
+}
+
+.faq-item.is-open .faq-answer-wrap {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 12px;
+}
+
+.faq-answer-inner {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.faq-question i {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease !important;
+}
+
+.faq-item.is-open .faq-question i {
+  transform: rotate(45deg);
+  color: #B68D4C;
+}
+
+/* Toast dismiss transition */
+.kavs-toast {
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.kavs-toast.is-hiding {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  pointer-events: none;
+}
+
+/* Respect accessibility motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  html { scroll-behavior: auto; }
+  main,
+  .kavs-reveal-item,
+  .kavs-ripple,
+  .kavs-badge-pop,
+  .kavs-heart-pop,
+  .kavs-nav-progress-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+  .amz-sidebar,
+  .amz-sidebar-overlay,
+  .kavs-account-dropdown,
+  .faq-answer-wrap {
+    transition: none !important;
+  }
 }
 
 /* Responsive two-column helpers (Cart, Checkout, Profile, etc.) */
